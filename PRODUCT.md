@@ -12,7 +12,7 @@ People who want a plain, well-made print or piece of clothing that happens to be
 
 ## Voice
 
-Plain and factual. Say what the thing is, what it is made of and what it costs. No slogans, no invented claims, no reviews or "as seen in" until they are real. Prices include shipping, and the shop ships to the United States only. It says so in the footer, in the questions on the home page and on the shipping policy.
+Plain and factual. Say what the thing is, what it is made of and what it costs. No slogans, no invented claims, no reviews or "as seen in" until they are real. Prices include shipping to the United States. The shop also ships to Canada, the UK, Australia and the EU, where the extra shipping is added at checkout as its own line, never hidden in the price. It says so in the footer, in the questions on the home page and on the shipping policy.
 
 ## Range and money
 

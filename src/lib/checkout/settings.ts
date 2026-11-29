@@ -1,9 +1,12 @@
+import { SHIP_TO } from "../shipping";
 import { fnv1a } from "./shared";
 
 // Fill in per store. The one place for these: the checkout, product pages and
 // the server all read them here.
 export const CHECKOUT_SETTINGS = {
-	shipCountries: ["US"],
+	// The US, Canada, the UK, Australia and the EU. Outside the US the extra shipping is added to the quote
+	// (src/lib/shipping.ts); an item a country can't take is refused there.
+	shipCountries: [...SHIP_TO],
 	// Whop's API doesn't expose a seller's "require terms agreement" setting, so
 	// it is set here. A wallet sheet has no terms box, so product pages then show
 	// no wallet buttons.

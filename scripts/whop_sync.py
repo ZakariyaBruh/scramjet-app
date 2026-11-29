@@ -26,7 +26,7 @@ STATE_PATH = ROOT / "catalog/state.whop.json"
 ACCOUNT = CATALOG["whop_account_id"]
 
 SHIPPING_LINE = (
-    "Ships to the United States only, and shipping is included in the price. "
+    "Prices include shipping to the United States. To Canada, the UK, Australia and Europe the extra shipping is added at checkout. "
     "Production usually takes one to three business days; delivery time comes on top of that."
 )
 

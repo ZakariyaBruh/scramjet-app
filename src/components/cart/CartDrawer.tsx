@@ -251,7 +251,7 @@ export function CartDrawer({ open, onClose }: CartDrawerProps) {
 							</p>
 						) : null}
 						<p className="t-small t-muted">
-							Shipping to the United States is included. Each item is made to order:
+							Shipping to the United States is included; to other countries the extra is added at checkout. Each item is made to order:
 							it leaves us in one to three business days.
 						</p>
 						<p className="t-small t-muted">

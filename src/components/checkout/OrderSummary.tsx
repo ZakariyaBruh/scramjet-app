@@ -6,6 +6,7 @@ import {
 } from "../../lib/checkout/messages";
 import {
 	amountDue,
+	extraShipping,
 	inQuoteCurrency,
 	money,
 	type Order,
@@ -147,8 +148,10 @@ export function OrderSummary(props: {
 		};
 	});
 	const itemCount = lines.reduce((sum, line) => sum + line.quantity, 0);
+	// The extra shipping outside the US rides in the quote as a line of its own; it is shown as shipping, not as goods.
+	const shipped = extraShipping(order, quote);
 	const subtotal =
-		quote?.subtotal ?? lines.reduce((sum, line) => sum + (line.price ?? 0), 0);
+		(quote?.subtotal ?? lines.reduce((sum, line) => sum + (line.price ?? 0), 0)) - shipped;
 	const discount = quote?.discount ?? 0;
 	const total = amountDue(order, quote).amount;
 	const discountLabel = quote?.promoCode
@@ -204,8 +207,8 @@ export function OrderSummary(props: {
 					</div>
 				) : null}
 				<div className="ck-total-row">
-					<span>Shipping</span>
-					<span>Included</span>
+					<span>{shipped > 0 ? "Shipping outside the US" : "Shipping"}</span>
+					<span>{shipped > 0 ? money(shipped, shown) : "Included in the US"}</span>
 				</div>
 				{tax ? (
 					<div className="ck-total-row">

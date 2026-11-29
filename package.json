@@ -20,6 +20,7 @@
     "motion": "node scripts/motion.mjs",
     "contact": "node scripts/contact.mjs",
     "shop": "node scripts/shop.mjs",
+    "shipping": "node scripts/shipping.mjs",
     "fulfil": "node scripts/fulfil.mjs"
   },
   "dependencies": {

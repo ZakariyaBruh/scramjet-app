@@ -281,7 +281,7 @@ function ProductPage() {
 	const details = (product.description ?? "")
 		.split(/\n{2,}/)
 		.map((part) => part.trim())
-		.filter((part) => part && !part.startsWith("Ships to the United States"));
+		.filter((part) => part && !part.startsWith("Prices include shipping to the United States"));
 
 	return (
 		<section
@@ -496,7 +496,7 @@ function ProductPage() {
 						{sizeRows
 							? "Unisex fit. Made to order, so we can't take returns for size. "
 							: "Made to order. "}
-						Ships to the United States, and shipping is included in the price.
+						Prices include shipping to the United States. To other countries the extra shipping is added at checkout.
 					</p>
 
 					<div id="product-info">

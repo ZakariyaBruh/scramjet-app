@@ -1,6 +1,6 @@
 # Moonday
 
-A small shop for goods that show the real phases of the moon: posters (including every full moon of 2027 and the moon the day Apollo 11 landed), desk mats, a mug, sweatshirts, tees, a cap and totes, plus a candle, a 2027 wall calendar, a magnet, a pin, a puzzle and playing cards, plus eleven birthday versions (poster, mug, tote, tee, sweatshirt, cap, candle, desk mat, puzzle, magnet, pin) where the buyer picks a date and gets that day's moon made for them: 31 products in all. Made to order by Printify, sold through Whop, shipped within the United States. After a first order a customer can refer friends: the friend gets 8% off, the customer 10% for good ([docs/REFERRALS.md](docs/REFERRALS.md)). There is no email address on the site: questions go through a contact form.
+A small shop for goods that show the real phases of the moon: posters (including every full moon of 2027 and the moon the day Apollo 11 landed), desk mats, a mug, sweatshirts, tees, a cap and totes, plus a candle, a 2027 wall calendar, a magnet, a pin, a puzzle and playing cards, plus eleven birthday versions (poster, mug, tote, tee, sweatshirt, cap, candle, desk mat, puzzle, magnet, pin) where the buyer picks a date and gets that day's moon made for them: 31 products in all. Made to order by Printify, sold through Whop, shipped to the US, Canada, the UK, Australia and the EU. After a first order a customer can refer friends: the friend gets 8% off, the customer 10% for good ([docs/REFERRALS.md](docs/REFERRALS.md)). There is no email address on the site: questions go through a contact form.
 
 **The shop is live** at https://moonday.whop.site with all 31 products on sale. **Paid orders are placed on Printify automatically and sent to production** (a signed Whop webhook, [docs/LAUNCH.md](docs/LAUNCH.md) "Orders"). It has been tested end to end except for a real payment, so watch the first real order.
 
@@ -24,6 +24,7 @@ bun run shop        # the storefront against Whop: product count, prices, nothin
 bun run referral    # the referral page against Whop itself (needs the dev server started with REFERRAL_TEST_MODE=1; makes and archives one test code)
 bun run fulfil      # the order webhook, signed events against the dev server (start it with FULFIL_TEST_MODE=1; the Printify orders it makes are not sent, cancel them)
 bun run birthday    # the birthday products: pick a date, the variant Whop makes for it, the cart and checkout (makes and deletes test variants on Whop)
+bun run shipping    # the extra shipping outside the US against Printify's real rates and a Whop quote, and that every product earns as much abroad as in the US
 bun run contact     # the contact form: refusals, and ONE real test notification to the Whop team (only works on the deployed app, see docs/LAUNCH.md)
 bun run check:moon  # the moon engine against solar and lunar eclipses (new and full moon only)
 bun run typecheck
@@ -38,6 +39,7 @@ bun run typecheck
 | `src/components/fx/` | The page's movement: the night sky, the word-by-word headline, the ticker, the scroll-driven month, tilting cards |
 | `src/lib/birthday-art.ts`, `src/personalise.server.ts`, `src/components/product/BirthdayBuy.tsx`, `scripts/glyphs.py` | The birthday products: one function draws the artwork for the page's preview and the order's print file; picking a date makes a Whop variant for it; the text is drawn from font outlines (`src/lib/glyphs.ts`, generated) |
 | `src/fulfil.server.ts`, `src/routes/api.whop-webhook.ts`, `src/art.server.ts`, `src/routes/api.art.$name.ts` | Automatic orders: Whop's `payment.succeeded` webhook creates the Printify order and sends it to production; birthday items give Printify a signed link to their artwork |
+| `src/lib/shipping.ts`, `src/shipping.server.ts`, `scripts/shipping_setup.py` | Shipping outside the US: the extra Printify charges for the address, added to the quote as its own line (docs/LAUNCH.md, section 5) |
 | `src/worker.ts`, `src/cleanup.server.ts` | The app's entry on Whop (the storefront plus a nightly job that deletes old dated variants nobody bought) |
 | `src/contact.server.ts`, `src/lib/contact*.ts`, `src/routes/contact.tsx` | The contact form: a signed timing token, a hidden field and a rate limit against bots, delivered to the Whop team as a notification |
 | `catalog/catalog.json` | The one source of truth for products, prices and print art |

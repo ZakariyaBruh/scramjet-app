@@ -114,7 +114,7 @@ const STEPS = [
 	{
 		angle: 180,
 		title: "It ships to your address",
-		text: "We ship to the United States only, and shipping is already in the price.",
+		text: "Shipping to the United States is already in the price. To Canada, the UK, Australia and Europe the extra is added at checkout.",
 	},
 ];
 
@@ -123,6 +123,11 @@ const QUESTIONS = [
 		id: "delivery",
 		title: "Delivery time",
 		content: "Each item is made after you order. It usually leaves us in one to three business days, then the carrier's delivery time follows. We email tracking details once an order ships.",
+	},
+	{
+		id: "shipping",
+		title: "Where we ship",
+		content: "The United States, Canada, the United Kingdom, Australia and the countries of the European Union. Prices include shipping to the United States. For every other country the same shipping is already in the price and the extra it costs to send it further is added as its own line at checkout, once you enter your address, so you see it before you pay. Duties and import taxes, where a country charges them, are paid by the buyer.",
 	},
 	{
 		id: "returns",
@@ -187,7 +192,7 @@ function HomePage() {
 							</Link>
 						</div>
 						<p className="t-small t-muted m-0">
-							Good materials, fair prices, shipping to the US included.
+							Good materials, fair prices, US shipping included. We ship to Canada, the UK, Australia and Europe too.
 							{from ? ` From ${from}.` : ""}
 						</p>
 						{/* The goods, small, on the first screen: what the moon comes on. */}

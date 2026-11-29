@@ -872,6 +872,13 @@ export function quotedLinePrice(
 	return quoted ? quoted.subtotal : inQuoteCurrency(line.price, order, quote);
 }
 
+// What the quote charges beyond the order's own lines: the extra shipping to an address outside the US.
+export function extraShipping(order: Order, quote: Quote | null): number {
+	return (quote?.lines ?? [])
+		.filter((entry) => !order.lines.some((line) => line.planId === entry.planId))
+		.reduce((sum, entry) => sum + entry.subtotal, 0);
+}
+
 // The sheet's lines must add up to its total, so the discount and any added tax
 // get their own.
 export function walletLineItems(order: Order, quote: Quote | null) {
@@ -880,6 +887,8 @@ export function walletLineItems(order: Order, quote: Quote | null) {
 		return amount === null ? [] : [{ label: line.title, amount }];
 	});
 	if (!quote) return lines;
+	const shipped = extraShipping(order, quote);
+	if (shipped > 0) lines.push({ label: "Shipping outside the US", amount: shipped });
 	const discount =
 		quote.discount < 0
 			? [

@@ -1,6 +1,7 @@
 import { unwrapWebhook } from "@whop/sdk/helpers";
 import { birthdayArt, LAYOUTS, type LayoutName, parseBirthday } from "./lib/birthday-art.ts";
 import { artName } from "./art.server";
+import { SHIP_TO } from "./lib/shipping";
 import { SITE } from "./lib/site";
 import { storefrontAccountId, whopClient } from "./whop.server";
 
@@ -96,7 +97,7 @@ const splitName = (full: string): { first_name: string; last_name: string } => {
 
 // The Printify ids kept on a Whop variant, and the price the shop asked for it (dollars).
 type Personal = { birthday: string; layout: LayoutName; blueprint: number; provider: number };
-type Ids = { product: string; variant: number; price: number; personal: Personal | null };
+type Ids = { product: string; variant: number; price: number; personal: Personal | null; shipping?: true };
 
 async function printifyIdsOf(variantId: string): Promise<Ids | null> {
 	let variant;
@@ -108,6 +109,8 @@ async function printifyIdsOf(variantId: string): Promise<Ids | null> {
 		throw failure;
 	}
 	const meta = (variant.metadata ?? {}) as Record<string, unknown>;
+	// The extra shipping the checkout adds for an address outside the US (src/shipping.server.ts) is paid for, not made.
+	if (meta.kind === "shipping") return { product: "", variant: 0, price: 0, personal: null, shipping: true };
 	const product = String(meta.printify_product_id ?? "");
 	const id = Number(meta.printify_variant_id);
 	if (!product || !Number.isInteger(id)) return null;
@@ -134,7 +137,7 @@ export function problemWith(payment: PaymentLike): string | null {
 	if (!to.name?.trim() || !to.line1?.trim() || !to.city?.trim() || !to.state?.trim() || !to.postal_code?.trim()) {
 		return "the shipping address is incomplete";
 	}
-	if ((to.country ?? "").toUpperCase() !== "US") return `the shipping country is ${to.country ?? "missing"}; the shop ships to the US only`;
+	if (!(SHIP_TO as readonly string[]).includes((to.country ?? "").toUpperCase())) return `the shipping country is ${to.country ?? "missing"}, which the shop doesn't ship to`;
 	return null;
 }
 
@@ -227,6 +230,7 @@ export async function fulfil(payment: PaymentLike): Promise<Outcome> {
 	if (lines.length === 0) return refuse("the payment has no items");
 
 	const items: { ids: Ids; quantity: number }[] = [];
+	let shippingPaid = false;
 	let expected = 0;
 	const names: string[] = [];
 	for (const line of lines) {
@@ -234,10 +238,21 @@ export async function fulfil(payment: PaymentLike): Promise<Outcome> {
 		if (!Number.isInteger(quantity) || quantity < 1 || quantity > MAX_QUANTITY) return refuse(`an item has the quantity ${line.quantity}`);
 		const ids = await printifyIdsOf(String(line.variant_id));
 		if (!ids) return refuse(`${line.product_title ?? line.variant_id} has no Printify ids on its Whop variant`);
+		if (ids.shipping) {
+			shippingPaid = true;
+			continue;
+		}
 		items.push({ ids, quantity });
 		expected += ids.price * quantity;
 		names.push(`${quantity} x ${line.product_title ?? ""} ${line.variant_title ?? ""}`.trim());
 	}
+
+	// Prices have the US shipping inside them. An address elsewhere must have come with the extra shipping, or this
+	// order would sell at a loss: it is not made, and the team is told.
+	if ((payment.shipping_address?.country ?? "").toUpperCase() !== "US" && !shippingPaid) {
+		return refuse(`the address is in ${payment.shipping_address?.country} but no extra shipping was paid`);
+	}
+	if (items.length === 0) return refuse("the payment has nothing to make");
 
 	// The subtotal is what was charged for the goods, after any promo code (at most 10% off). Far under the
 	// list price means something is wrong (a wrong variant, a 100% code): look before paying for the item.
@@ -261,7 +276,7 @@ export async function fulfil(payment: PaymentLike): Promise<Outcome> {
 			...splitName(to.name!),
 			email: payment.customer_email ?? undefined,
 			phone: payment.customer_phone ?? undefined,
-			country: "US",
+			country: (to.country ?? "US").toUpperCase(),
 			region: to.state,
 			address1: to.line1,
 			address2: to.line2 ?? undefined,

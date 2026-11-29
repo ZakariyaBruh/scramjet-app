@@ -7,6 +7,7 @@
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
+import { SHIPPING_LADDER } from '../src/lib/shipping-ladder.ts';
 const require = createRequire(new URL('../', import.meta.url).pathname + 'node_modules/');
 const { Webhook } = require('standardwebhooks');
 const base = process.argv[2] || 'http://localhost:3000';
@@ -47,8 +48,13 @@ r = await post('payment.succeeded', payment(`pay_TEST_${stamp}_b`, { line_items:
 check('a two-line order is placed', r.code === 200 && r.text === 'ordered', `${r.code} ${r.text}   (external_id pay_TEST_${stamp}_b)`);
 r = await post('payment.succeeded', payment(`pay_TEST_${stamp}_c`, { status: 'pending' }));
 check('an unpaid payment is refused', r.code === 200 && r.text === 'refused', `${r.code} ${r.text}`);
-r = await post('payment.succeeded', payment(`pay_TEST_${stamp}_d`, { shipping_address: { ...address, country: 'CA' } }));
-check('a non-US address is refused', r.code === 200 && r.text === 'refused', `${r.code} ${r.text}`);
+const canada = { ...address, country: 'CA', state: 'ON', city: 'Toronto', postal_code: 'M5V 2T6' };
+r = await post('payment.succeeded', payment(`pay_TEST_${stamp}_d`, { shipping_address: canada }));
+check('a Canadian address without the extra shipping paid is refused (it would sell at a loss)', r.code === 200 && r.text === 'refused', `${r.code} ${r.text}`);
+r = await post('payment.succeeded', payment(`pay_TEST_${stamp}_d2`, { shipping_address: canada, line_items: [{ variant_id: mug.id, quantity: 1 }, { variant_id: SHIPPING_LADDER[11], quantity: 1 }] }));
+check('a Canadian address with the extra shipping paid is ordered (the shipping line is not an item)', r.code === 200 && r.text === 'ordered', `${r.code} ${r.text}   (external_id pay_TEST_${stamp}_d2)`);
+r = await post('payment.succeeded', payment(`pay_TEST_${stamp}_d3`, { shipping_address: { ...address, country: 'RU' } }));
+check('a country the shop does not ship to is refused', r.code === 200 && r.text === 'refused', `${r.code} ${r.text}`);
 r = await post('payment.succeeded', payment(`pay_TEST_${stamp}_e`, { shipping_address: { ...address, line1: '' } }));
 check('an incomplete address is refused', r.code === 200 && r.text === 'refused', `${r.code} ${r.text}`);
 r = await post('payment.succeeded', payment(`pay_TEST_${stamp}_f`, { line_items: [{ variant_id: 'plan_doesnotexist', quantity: 1 }] }));

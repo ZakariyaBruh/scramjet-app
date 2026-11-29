@@ -147,7 +147,7 @@ function NotFound() {
 	);
 }
 
-const DESCRIPTION = `Moon phase ${SITE.range} that look right because the moon is real. Well made, fairly priced, shipping to the United States included.`;
+const DESCRIPTION = `Moon phase ${SITE.range} that look right because the moon is real. Well made, fairly priced, US shipping included. We ship to Canada, the UK, Australia and Europe too.`;
 
 export const Route = createRootRoute({
 	head: () => ({

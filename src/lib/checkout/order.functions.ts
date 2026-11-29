@@ -64,6 +64,8 @@ import {
 	storeOrigins,
 } from "./order.server";
 
+import { shippingLineFor } from "../../shipping.server";
+
 const sellerReads = createKeptDocuments();
 
 // Server-side because only server code holds the API credential. Each input
@@ -117,6 +119,11 @@ export const quoteOrder = createServerFn({ method: "POST" })
 			try {
 				const store = storefrontAccountId();
 				const body = quoteBody(store, items, request, ip);
+				// Outside the US the price tag has no shipping in it beyond the US share: the extra is a line of its
+				// own (src/lib/shipping.ts), or a plain-words refusal when something can't go there.
+				const shipping = await shippingLineFor(items, request.shippingAddress?.country);
+				if ("refusal" in shipping) return { refusal: { code: "shipping_unavailable", message: shipping.refusal, status: 400 } };
+				if (shipping.line) body.line_items.push(shipping.line);
 				const variants = storeVariantApi({ calls: QUOTE_CALLS });
 				const answer = await quoteWithSaleCheck(
 					() => itemsRefusedForSale(variants, store, items, storeSales),

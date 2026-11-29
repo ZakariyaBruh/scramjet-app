@@ -20,8 +20,8 @@ export function Footer() {
 						moonday
 					</p>
 					<p className="t-small t-muted mt-3 max-w-[38ch]">
-						Moon phase {SITE.range}, made to order. We ship to the
-						United States only.
+						Moon phase {SITE.range}, made to order. We ship to the US, Canada, the UK,
+						Australia and Europe.
 					</p>
 				</div>
 				<nav aria-label="Shop" className="md:col-span-3">

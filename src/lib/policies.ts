@@ -19,8 +19,9 @@ export const POLICIES: PolicyPage[] = [
 			{
 				heading: "Where we ship",
 				paragraphs: [
-					"We ship to addresses in the United States only.",
-					"Shipping is included in the price you see. There is no separate shipping fee at checkout.",
+					"We ship to addresses in the United States, Canada, the United Kingdom, Australia and the countries of the European Union.",
+					"In the United States, shipping is included in the price you see. To every other country, the price you see has the same shipping in it as a US order, and the extra it costs to send it further is added as its own line at checkout, before you pay. Checkout shows it once you've entered your address.",
+					"Duties and import taxes, where a country charges them, are the buyer's to pay. They are collected by the carrier or the post office, not by us."
 				],
 			},
 			{
@@ -103,7 +104,7 @@ export const POLICIES: PolicyPage[] = [
 			{
 				paragraphs: [
 					"By placing an order you agree to these terms and to the shipping and refund policies.",
-					"Prices are in US dollars and include shipping to the United States. Tax is added at checkout where it applies.",
+					"Prices are in US dollars and include shipping to the United States. Shipping to other countries is added at checkout. Tax is added at checkout where it applies.",
 					"Photos on this site are product previews. Colors and placement vary slightly between screens and between production runs.",
 					"The designs and the Moonday name belong to the store. You may not copy or resell them.",
 					"Referral discounts: a referral link is for customers who have placed an order. A friend's code is for a new customer's first order, and the discount code a referrer earns once a friend has ordered is for the referrer's own orders. One code applies to each order. We may change or end the program for new codes at any time.",
@@ -120,7 +121,7 @@ export const POLICIES: PolicyPage[] = [
 			{
 				paragraphs: [
 					"Send us a message with your order number and a short description of the problem. We reply by email.",
-					"We ship to the United States only.",
+					"We ship to the United States, Canada, the United Kingdom, Australia and the countries of the European Union.",
 				],
 			},
 		],
