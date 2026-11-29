@@ -90,6 +90,24 @@ def variant_label(p, title):
     if kind == "mug":
         size = re.sub(r"(\d+)oz", r"\1 oz", parts[0])
         return size, {"size": size}
+    if kind == "candle":  # "Clean Cotton / 9oz"
+        return parts[0], {"scent": parts[0]}
+    if kind == "calendar":  # '11" x 8.5" / Matte'
+        size = parts[0].replace('"', "").replace("x", "x") + " in"
+        return size, {"size": size}
+    if kind == "cap":  # "Navy / One size"
+        return parts[0], {"color": parts[0]}
+    if kind == "magnet":  # '3" × 3"'
+        size = " x ".join(re.findall(r"\d+", parts[0])) + " in"
+        return size, {"size": size}
+    if kind == "pin":  # '2.25"'
+        size = parts[0].replace('"', "") + " in"
+        return size, {"size": size}
+    if kind == "puzzle":  # '10" × 8" (120 pcs)'
+        pieces = re.search(r"(\d+) pcs", parts[0]).group(1)
+        return f"{pieces} pieces", {"pieces": f"{pieces} pieces"}
+    if kind == "cards":  # one variant
+        return "Poker deck", {"deck": "Poker deck"}
     raise ValueError(kind)
 
 

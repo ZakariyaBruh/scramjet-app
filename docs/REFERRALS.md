@@ -27,7 +27,7 @@ Code: `src/referral.server.ts` (the logic), `src/lib/referral.functions.ts` (the
 
 ## Is it still profitable?
 
-`python3 scripts/printify.py margins --referral` applies the deepest discount (the sharer's 10%) to every variant and fails if any falls under the floor in `catalog/referral.json` ($4.00 and 20%). The lowest is the mug at $6.71 (31%), before ad spend and refunds. Run it again after any price or percentage change.
+`python3 scripts/printify.py margins --referral` applies the deepest discount (the sharer's 10%) to every variant and fails if any falls under the floor in `catalog/referral.json` ($4.00 and 20%). Every variant must clear both: the lowest is the 3 x 3 in magnet at $4.13 net (33%), before ad spend and refunds. Run it again after any price or percentage change.
 
 ## Limits you should know about
 

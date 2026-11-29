@@ -76,7 +76,7 @@ function CollectionPage() {
 			{ordered.length === 0 && !failed ? (
 				<p className="t-lead t-muted">Nothing is on the shelf in this collection yet.</p>
 			) : (
-				<ul className="m-0 grid list-none grid-cols-2 gap-x-4 gap-y-8 p-0 md:gap-x-6 md:gap-y-10 lg:grid-cols-3">
+				<ul className="m-0 grid list-none grid-cols-2 gap-x-4 gap-y-8 p-0 md:gap-x-6 md:gap-y-10 lg:grid-cols-4">
 					{ordered.map((item) => (
 						<li key={item.id}>
 							<ProductCard

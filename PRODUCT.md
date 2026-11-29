@@ -29,7 +29,23 @@ Prices are what the buyer pays, shipping included. Net is what is left after Pri
 
 The seven newer products reuse these blueprints and prices, so their margins match: the 2027 full moon, Apollo 11 and night-phases posters ($32 and $42, as the first poster), the phases desk mat ($40 and $48, as the calendar mat), the full moon tee and sweatshirt ($32 and $54, as the triple moon tee and the sweatshirt) and the eight phases tote ($26, as the crescent tote). `python3 scripts/printify.py margins` prints every variant.
 
-With the referral program's deepest discount (10% off) the lowest net is still $6.71, 31%, on the mug (`python3 scripts/printify.py margins --referral`). That is before ad spend and refunds.
+### The seven items added later
+
+Prices were set from Printify's real costs so that every variant still clears $4.00 net and 20% after the referral program's deepest discount (10% off). Printify Choice picks the provider for most of them.
+
+| Product | Variants | Price | Net at full price | Margin |
+| --- | --- | --- | --- | --- |
+| Moon phases candle, 9 oz soy wax | clean cotton, white sage and lavender, unscented | $34 | $10.57 | 31% |
+| 2027 moon calendar, wall, 11 x 8.5 in | one | $30 | $9.57 | 32% |
+| Triple moon dad cap, embroidered | Black, Navy | $40 | $11.75 | 29% |
+| Moon phases magnet | 3 x 3 in / 4 x 4 in | $14 / $16 | $5.48 / $7.00 | 39% / 44% |
+| Crescent moon pin | 1.25 in / 2.25 in | $14 / $15 | $6.07 / $6.87 | 43% / 46% |
+| Lunar month puzzle | 120 / 252 / 500 pieces | $32 / $38 / $46 | $9.46 / $11.06 / $13.06 | 30% / 29% / 28% |
+| Moon phases playing cards, poker deck | one | $32 | $9.46 | 30% |
+
+Shipping is most of the cost of the small things: a pin costs $2.25 to make and $4.79 to ship, so it sells at $14. The wall calendar is for 2027 only, like the desk mat. The cap's embroidery is expensive ($21.36), which is why it is the dearest garment per unit of cloth.
+
+With the referral program's deepest discount (10% off) the lowest net is $4.13, 33%, on the 3 x 3 in magnet (`python3 scripts/printify.py margins --referral`, which now checks every variant against both floors). That is before ad spend and refunds.
 
 Margins don't include refunds, reprints, returns or sales tax. Printify handles reprints for defects; check its current terms before relying on that.
 

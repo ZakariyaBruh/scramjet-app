@@ -4,7 +4,7 @@ export const SITE = {
 	origin: "https://moonday.whop.site",
 	year: 2026,
 	// What the shop sells, in the words every page uses for it.
-	range: "posters, mugs, clothes, totes and desk mats",
+	range: "posters, mugs, clothes, caps, totes, desk mats, candles, calendars, magnets, pins, puzzles and playing cards",
 } as const;
 
 // The order products appear in on the home page. Slugs the list doesn't name
@@ -21,8 +21,15 @@ export const PRODUCT_ORDER = [
 	"full-moon-sweatshirt",
 	"triple-moon-tee",
 	"full-moon-tee",
+	"triple-moon-cap",
 	"crescent-moon-tote",
 	"moon-phases-tote",
+	"moon-phases-candle",
+	"moon-calendar-2027",
+	"lunar-month-puzzle",
+	"moon-phases-playing-cards",
+	"moon-phases-magnet",
+	"crescent-moon-pin",
 ] as const;
 
 // The six shown as small pictures on the first screen: one of each kind of thing.

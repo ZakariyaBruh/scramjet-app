@@ -1,6 +1,6 @@
 # Launch
 
-The shop went live on November 29, 2026 at the owner's request, with all 13 products on sale. **Orders do not reach Printify automatically** (section 3), so fulfil each paid order by hand until that is built. The items below need your accounts, your money or your say-so; the order is the order I'd do them in.
+The shop went live on November 29, 2026 at the owner's request, with all 20 products on sale. **Orders do not reach Printify automatically** (section 3), so fulfil each paid order by hand until that is built. The items below need your accounts, your money or your say-so; the order is the order I'd do them in.
 
 ## 1. Things only you can do
 
@@ -52,8 +52,8 @@ A custom domain is `whop domains`, and `SITE.origin` in `src/lib/site.ts` should
 
 | | |
 | --- | --- |
-| Products on Whop | 13, all visible with unlimited stock |
-| Products on Printify | 13, created in the shop and never published to a sales channel; 0 orders (checked through the API) |
+| Products on Whop | 20, all visible with unlimited stock |
+| Products on Printify | 20, created in the shop and never published to a sales channel; 0 orders (checked through the API) |
 | Storefront | deployed at moonday.whop.site |
 | Referrals | on, after a first order: a friend gets 8% off, the customer 10% for good ([REFERRALS.md](REFERRALS.md)) |
 | Contact | a form at `/contact`, delivered as a Whop notification to the team. Accepted by Whop in a live test; arrival in your Whop not yet confirmed |

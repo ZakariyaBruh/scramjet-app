@@ -28,6 +28,16 @@ API = "https://api.printify.com"
 SHOP = CATALOG["shop_id"]
 
 
+def art_files(art):
+    """Every art entry (a dict with a `file`) in a catalog `art` value: one entry, a list of them, or
+    several print areas named in `positions` (a wall calendar has a page per month)."""
+    if isinstance(art, list):
+        return list(art)
+    if "positions" in art:
+        return list(art["positions"].values())
+    return [art]
+
+
 def load_state():
     if STATE_PATH.exists():
         return json.loads(STATE_PATH.read_text())
@@ -62,7 +72,7 @@ def cmd_upload(state):
     files = set()
     for p in CATALOG["products"]:
         for art in p["art"].values():
-            for a in (art if isinstance(art, list) else [art]):
+            for a in art_files(art):
                 files.add(a["file"])
     for name in sorted(files):
         if name in state["uploads"]:
@@ -101,9 +111,13 @@ def build_areas(p, state, vids, options):
             ids = [v for v in vids if options[v].get("color") == key]
             if not ids:
                 raise RuntimeError(f"{p['slug']}: no variants in colour {key}")
-        images = [{"id": state["uploads"][a["file"]]["id"], "x": a["x"], "y": a["y"],
-                   "scale": a["scale"], "angle": 0} for a in (art if isinstance(art, list) else [art])]
-        areas.append({"variant_ids": ids, "placeholders": [{"position": "front", "images": images}]})
+        image = lambda a: {"id": state["uploads"][a["file"]]["id"], "x": a["x"], "y": a["y"], "scale": a["scale"], "angle": 0}
+        if isinstance(art, dict) and "positions" in art:
+            placeholders = [{"position": pos, "images": [image(a)]} for pos, a in art["positions"].items()]
+        else:
+            placeholders = [{"position": art.get("position", "front") if isinstance(art, dict) else "front",
+                             "images": [image(a) for a in art_files(art)]}]
+        areas.append({"variant_ids": ids, "placeholders": placeholders})
     return areas
 
 
@@ -113,7 +127,7 @@ def cmd_art(state, slugs):
             continue
         rec = state["products"][p["slug"]]
         for art in p["art"].values():
-            for a in (art if isinstance(art, list) else [art]):
+            for a in art_files(art):
                 data = (ROOT / "pod/out" / a["file"]).read_bytes()
                 res = call("POST", "/v1/uploads/images.json",
                            {"file_name": a["file"], "contents": base64.b64encode(data).decode()})
@@ -225,6 +239,7 @@ def cmd_margins(state, args=()):
     fee_pct, fee_fixed = CATALOG["fees"]["percent"], CATALOG["fees"]["fixed_cents"]
     print(f"{'variant':<44}{'price':>7}{'cost':>7}{'ship':>7}{'fees':>7}{'net':>8}{'margin':>8}" + (f"   at {discount:g}% off" if discount else ""))
     worst = None
+    under = []  # variants under either floor
     for p in CATALOG["products"]:
         rec = state["products"][p["slug"]]
         ship = us_shipping(p, {v["id"] for v in rec["variants"]})
@@ -237,12 +252,16 @@ def cmd_margins(state, args=()):
             print(f"{name:<44}{price/100:>7.2f}{v['cost']/100:>7.2f}{ship[v['id']]/100:>7.2f}{fees/100:>7.2f}{net/100:>8.2f}{margin:>7.0f}%")
             if worst is None or net < worst[0]:
                 worst = (net, margin, name)
+            if net < ref["min_net_cents"] or margin < ref["min_margin_percent"]:
+                under.append(f"{name} (${net/100:.2f}, {margin:.1f}%)")
         time.sleep(0.5)
     net, margin, name = worst
     print(f"\nlowest net: ${net/100:.2f} ({margin:.0f}%) on {name}")
     if "--referral" in args:
-        ok = net >= ref["min_net_cents"] and margin >= ref["min_margin_percent"]
-        print(f"floor ${ref['min_net_cents']/100:.2f} and {ref['min_margin_percent']}%: {'OK' if ok else 'TOO LOW'}")
+        ok = not under
+        print(f"floor ${ref['min_net_cents']/100:.2f} and {ref['min_margin_percent']}% on every variant: {'OK' if ok else 'TOO LOW'}")
+        for u in under:
+            print("  under the floor:", u)
         sys.exit(0 if ok else 1)
 
 

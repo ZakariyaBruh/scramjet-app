@@ -92,12 +92,12 @@ const QUESTIONS = [
 	{
 		id: "sizing",
 		title: "Sizing",
-		content: "The sweatshirt and the tee each have a size guide on their page, with measurements in inches and centimeters.",
+		content: "The sweatshirt and the tee each have a size guide on their page, with measurements in inches and centimeters. The cap is one size and adjusts with a buckle.",
 	},
 	{
 		id: "materials",
 		title: "Materials",
-		content: "The sweatshirt is a 50/50 cotton and polyester blend. The tee and the tote are 100% cotton. The mug is white ceramic, the posters are matte archival paper, and the desk mat is 3 mm neoprene.",
+		content: "The sweatshirt is a 50/50 cotton and polyester blend. The tee and the tote are 100% cotton. The cap is 100% cotton. The mug is white ceramic, the posters are matte archival paper, and the desk mat is 3 mm neoprene. The candle is a soy wax blend in a glass jar with a cotton wick. The calendar is spiral-bound matte paper, the magnet is vinyl on a magnetic backing, the pin is metal with a glossy face, the puzzle is chipboard and the playing cards are 300 gsm card stock.",
 	},
 	{
 		id: "accuracy",
@@ -178,7 +178,7 @@ function HomePage() {
 					Put the moon on something
 				</h2>
 				<p className="t-lead t-muted mb-10 max-w-[44ch]">All {count} products. Well made, fairly priced, shipping included.</p>
-				<ul className="m-0 grid list-none grid-cols-2 gap-x-4 gap-y-8 p-0 md:gap-x-6 md:gap-y-10 lg:grid-cols-3">
+				<ul className="m-0 grid list-none grid-cols-2 gap-x-4 gap-y-8 p-0 md:gap-x-6 md:gap-y-10 lg:grid-cols-4">
 					{items.map((item, index) => (
 						<motion.li
 							key={item.id}

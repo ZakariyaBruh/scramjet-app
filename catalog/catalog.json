@@ -525,6 +525,307 @@
         "101409-93895",
         "101409-94286"
       ]
+    },
+    {
+      "slug": "moon-phases-candle",
+      "kind": "candle",
+      "collection": "home",
+      "title": "Moon phases candle, 9 oz",
+      "headline": "A soy wax candle with the eight phases of the moon, 9 oz, three scents",
+      "description": "Scented soy wax candle in a 9 oz glass jar (2.8 x 3.5 in), with a cotton wick and a label showing the eight phases of the moon on deep navy. Choose clean cotton, white sage and lavender, or unscented. Made to order.",
+      "blueprint_id": 1048,
+      "print_provider_id": 219,
+      "variant_ids": [
+        80301,
+        80303,
+        104683
+      ],
+      "price_cents": 3400,
+      "art": {
+        "all": {
+          "file": "candle-label.png",
+          "x": 0.5,
+          "y": 0.5,
+          "scale": 1
+        }
+      },
+      "gallery": [
+        "104683-110084",
+        "104683-110128",
+        "104683-110111",
+        "104683-110092"
+      ]
+    },
+    {
+      "slug": "moon-calendar-2027",
+      "kind": "calendar",
+      "collection": "home",
+      "title": "2027 moon calendar, wall",
+      "headline": "A wall calendar with each month's main moon phases and dates for 2027",
+      "description": "Spiral-bound wall calendar for 2027, 11 x 8.5 in on matte paper, with a hole for hanging. Each month's page shows the new moon, first quarter, full moon and last quarter that fall in it, with dates in UTC. Made to order.",
+      "blueprint_id": 1183,
+      "print_provider_id": 99,
+      "variant_ids": [
+        103467
+      ],
+      "price_cents": 3000,
+      "art": {
+        "all": {
+          "positions": {
+            "front_cover": {
+              "file": "calendar-cover.png",
+              "x": 0.5,
+              "y": 0.5,
+              "scale": 1
+            },
+            "january": {
+              "file": "calendar-01-january.png",
+              "x": 0.5,
+              "y": 0.5,
+              "scale": 1
+            },
+            "february": {
+              "file": "calendar-02-february.png",
+              "x": 0.5,
+              "y": 0.5,
+              "scale": 1
+            },
+            "march": {
+              "file": "calendar-03-march.png",
+              "x": 0.5,
+              "y": 0.5,
+              "scale": 1
+            },
+            "april": {
+              "file": "calendar-04-april.png",
+              "x": 0.5,
+              "y": 0.5,
+              "scale": 1
+            },
+            "may": {
+              "file": "calendar-05-may.png",
+              "x": 0.5,
+              "y": 0.5,
+              "scale": 1
+            },
+            "june": {
+              "file": "calendar-06-june.png",
+              "x": 0.5,
+              "y": 0.5,
+              "scale": 1
+            },
+            "july": {
+              "file": "calendar-07-july.png",
+              "x": 0.5,
+              "y": 0.5,
+              "scale": 1
+            },
+            "august": {
+              "file": "calendar-08-august.png",
+              "x": 0.5,
+              "y": 0.5,
+              "scale": 1
+            },
+            "september": {
+              "file": "calendar-09-september.png",
+              "x": 0.5,
+              "y": 0.5,
+              "scale": 1
+            },
+            "october": {
+              "file": "calendar-10-october.png",
+              "x": 0.5,
+              "y": 0.5,
+              "scale": 1
+            },
+            "november": {
+              "file": "calendar-11-november.png",
+              "x": 0.5,
+              "y": 0.5,
+              "scale": 1
+            },
+            "december": {
+              "file": "calendar-12-december.png",
+              "x": 0.5,
+              "y": 0.5,
+              "scale": 1
+            },
+            "back_cover": {
+              "file": "calendar-back.png",
+              "x": 0.5,
+              "y": 0.5,
+              "scale": 1
+            }
+          }
+        }
+      },
+      "gallery": [
+        "103467-98270",
+        "103467-60004",
+        "103467-99691",
+        "103467-98268"
+      ]
+    },
+    {
+      "slug": "triple-moon-cap",
+      "kind": "cap",
+      "collection": "apparel",
+      "title": "Triple moon dad cap",
+      "headline": "A soft cotton dad cap with the triple moon, stitched in pale thread",
+      "description": "Classic unstructured dad cap in 100% cotton, six panels, with an adjustable brass buckle. The triple moon (waxing crescent, full moon, waning crescent) is embroidered on the front in pale thread. One size. Made to order.",
+      "blueprint_id": 1447,
+      "print_provider_id": 99,
+      "variant_ids": [
+        105377,
+        105372
+      ],
+      "price_cents": 4000,
+      "art": {
+        "all": {
+          "file": "cap-triple-moon.png",
+          "x": 0.5,
+          "y": 0.5,
+          "scale": 0.62,
+          "position": "front"
+        }
+      },
+      "gallery": [
+        "105377-102307",
+        "105372-102307",
+        "105377-112104",
+        "105372-112104"
+      ],
+      "gallery_tags": [
+        "Navy",
+        "Black",
+        "Navy",
+        "Black"
+      ]
+    },
+    {
+      "slug": "moon-phases-magnet",
+      "kind": "magnet",
+      "collection": "home",
+      "title": "Moon phases magnet",
+      "headline": "The eight phases of the moon on a flat magnet, 3 or 4 in square",
+      "description": "Flat magnet with a magnetic backing and a white vinyl face, 3 x 3 in or 4 x 4 in. The eight phases of the moon in two rows on deep navy. Made to order.",
+      "blueprint_id": 428,
+      "print_provider_id": 99,
+      "variant_ids": [
+        62034,
+        62035
+      ],
+      "price_cents": 1400,
+      "variant_prices": {
+        "62034": 1400,
+        "62035": 1600
+      },
+      "art": {
+        "all": {
+          "file": "magnet-moon-phases.png",
+          "x": 0.5,
+          "y": 0.5,
+          "scale": 1
+        }
+      },
+      "gallery": [
+        "62034-3378",
+        "62034-3381",
+        "62035-3382"
+      ]
+    },
+    {
+      "slug": "crescent-moon-pin",
+      "kind": "pin",
+      "collection": "accessories",
+      "title": "Crescent moon pin",
+      "headline": "A pin-back button with a waxing crescent, 1.25 or 2.25 in across",
+      "description": "Round pin-back button in metal with a glossy, scratch-resistant face and a safety pin on the back, 1.25 in or 2.25 in across. A waxing crescent in pale ink on deep navy. Made to order.",
+      "blueprint_id": 430,
+      "print_provider_id": 99,
+      "variant_ids": [
+        62070,
+        62071
+      ],
+      "price_cents": 1400,
+      "variant_prices": {
+        "62070": 1400,
+        "62071": 1500
+      },
+      "art": {
+        "all": {
+          "file": "pin-crescent.png",
+          "x": 0.5,
+          "y": 0.5,
+          "scale": 1
+        }
+      },
+      "gallery": [
+        "62071-98418",
+        "62070-98420",
+        "62071-98421"
+      ]
+    },
+    {
+      "slug": "lunar-month-puzzle",
+      "kind": "puzzle",
+      "collection": "home",
+      "title": "Lunar month puzzle",
+      "headline": "Thirty moons, one lunar cycle: a jigsaw puzzle in 120, 252 or 500 pieces",
+      "description": "Jigsaw puzzle in chipboard, in a gift-ready box that carries the same picture. The thirty moons of one lunar cycle in five rows of six on deep navy, from new moon to new moon. 120 pieces (10 x 8 in), 252 pieces (14 x 11 in) or 500 pieces (20 x 16 in). Made to order.",
+      "blueprint_id": 616,
+      "print_provider_id": 99,
+      "variant_ids": [
+        72663,
+        72664,
+        72665
+      ],
+      "price_cents": 3200,
+      "variant_prices": {
+        "72663": 3200,
+        "72664": 3800,
+        "72665": 4600
+      },
+      "art": {
+        "all": {
+          "file": "puzzle-lunar-month.png",
+          "x": 0.5,
+          "y": 0.5,
+          "scale": 1
+        }
+      },
+      "gallery": [
+        "72663-16362",
+        "72663-16397",
+        "72663-16494"
+      ]
+    },
+    {
+      "slug": "moon-phases-playing-cards",
+      "kind": "cards",
+      "collection": "home",
+      "title": "Moon phases playing cards",
+      "headline": "A poker deck of 52 cards and 2 jokers, with a triple moon on the back",
+      "description": "Standard poker deck, 52 cards and 2 jokers, 2.5 x 3.5 in on smooth 300 gsm card stock, in a clear box. The back shows a waxing crescent, a full moon and a waning crescent on deep navy, and looks the same either way up. Made to order.",
+      "blueprint_id": 675,
+      "print_provider_id": 99,
+      "variant_ids": [
+        72763
+      ],
+      "price_cents": 3200,
+      "art": {
+        "all": {
+          "file": "cards-back.png",
+          "x": 0.5,
+          "y": 0.5,
+          "scale": 1
+        }
+      },
+      "gallery": [
+        "72763-16404",
+        "72763-16651",
+        "72763-16650"
+      ]
     }
   ],
   "fees": {

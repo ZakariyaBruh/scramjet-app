@@ -1,8 +1,8 @@
 # Moonday
 
-A small shop for goods that show the real phases of the moon: posters (including every full moon of 2027 and the moon the day Apollo 11 landed), desk mats, a mug, sweatshirts, tees and totes, 13 products in all. Made to order by Printify, sold through Whop, shipped within the United States. After a first order a customer can refer friends: the friend gets 8% off, the customer 10% for good ([docs/REFERRALS.md](docs/REFERRALS.md)). There is no email address on the site: questions go through a contact form.
+A small shop for goods that show the real phases of the moon: posters (including every full moon of 2027 and the moon the day Apollo 11 landed), desk mats, a mug, sweatshirts, tees, a cap and totes, plus a candle, a 2027 wall calendar, a magnet, a pin, a puzzle and playing cards, 20 products in all. Made to order by Printify, sold through Whop, shipped within the United States. After a first order a customer can refer friends: the friend gets 8% off, the customer 10% for good ([docs/REFERRALS.md](docs/REFERRALS.md)). There is no email address on the site: questions go through a contact form.
 
-**The shop is live** at https://moonday.whop.site with all 13 products on sale. **Orders do not reach Printify by themselves yet:** each paid order has to be placed on Printify by hand until the automation in [docs/LAUNCH.md](docs/LAUNCH.md) ("Orders") is built.
+**The shop is live** at https://moonday.whop.site with all 20 products on sale. **Orders do not reach Printify by themselves yet:** each paid order has to be placed on Printify by hand until the automation in [docs/LAUNCH.md](docs/LAUNCH.md) ("Orders") is built.
 
 ## Run it
 
