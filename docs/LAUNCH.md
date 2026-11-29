@@ -1,6 +1,6 @@
 # Launch
 
-The shop went live on November 29, 2026 at the owner's request, with all 20 products on sale. **Orders do not reach Printify automatically** (section 3), so fulfil each paid order by hand until that is built. The items below need your accounts, your money or your say-so; the order is the order I'd do them in.
+The shop went live on November 29, 2026 at the owner's request, with all 20 products on sale. **Paid orders go to Printify automatically** (section 3), but no real order has gone through yet. The items below need your accounts, your money or your say-so; the order is the order I'd do them in.
 
 ## 1. Things only you can do
 
@@ -25,14 +25,21 @@ The pictures on the site are Printify's mockups, not photographs, and nothing ha
 
 Replace the mockups with photographs of these once you have them. Real photographs are the biggest single improvement left on the site. Until then the site does not claim anything about how a product looks in the flesh beyond what the mockup shows.
 
-## 3. Orders: nothing is automatic yet
+## 3. Orders: automatic, not yet seen with a real payment
 
-When someone pays on Whop, nothing orders the item from Printify. This is the largest gap between here and a working shop. The options:
+When a payment succeeds, Whop posts `payment.succeeded` to `https://moonday.whop.site/api/whop-webhook` (webhook `hook_d7zwoJrtRGRSF`, "Moonday: order to Printify"). `src/fulfil.server.ts` checks the signature, reads the payment from Whop, creates the order on Printify from the buyer's shipping address and each item's Whop variant metadata (`printify_product_id`, `printify_variant_id`), sends it to production, and sends the shop's team a Whop notification ("Order sent to Printify").
 
-- **By hand.** For each paid order, create the order in Printify with the buyer's address. Each Whop variant has its Printify product and variant ids in its metadata (`printify_product_id`, `printify_variant_id`), so it's a lookup, not a guess. Fine for the first few orders.
-- **Automatic, in two steps.** A Whop webhook on a successful payment calls Printify and creates the order. I'd build it to create the order as a draft and tell you, so you approve each one at first and don't pay for a mis-sized print. It needs the Printify token stored as a secret on the deployed app, so I'll ask before doing that. I haven't built it, because I can't test it against a real payment and I don't want to ship an order handler I haven't seen work.
+It orders only if the payment is paid and not refunded, has a complete US address, every quantity is 1 to 10, every item has its Printify ids, and the amount charged for the goods is at least 80% of list price (a promo code takes at most 10%). If any check fails nothing is ordered and the team gets "Order needs attention" with the reason: place that one by hand. A repeated webhook can't order twice (Printify keeps the payment id as `metadata.shop_order_id` and the handler looks for it first). A passing problem, such as Printify being down, answers 503 so Whop sends the event again. Printify emails the buyer its tracking details (`send_shipping_notification`).
 
-Either way, add tracking numbers to the Whop order when Printify has them (`whop shipments`). Check on the test order whether buyers get an email from that.
+Secrets on the app: `WHOP_WEBHOOK_KEY` (the webhook's signing secret), `PRINTIFY_TOKEN` (the token pasted at the start of the chat, valid until about November 2027; rotate it and `whop apps secrets set --secret PRINTIFY_TOKEN=...` if it leaks) and `PRINTIFY_SHOP_ID`.
+
+**Tested:** `bun run fulfil` against the dev server in test mode: a wrong signature is refused, other events ignored, a one-line and a two-line order created on Printify (not sent, then cancelled), the same payment twice makes one order, and an unpaid payment, a non-US address, an incomplete address and an unknown variant are refused. On the live site, Whop's own test event reached the handler, was verified and answered "payment not found" (one notification, "Order webhook for an unknown payment", is the sign it worked).
+
+**Not tested, because it needs a real payment:** that a live payment carries the shipping address and line items the way Whop's types say, that Printify takes a real order into production, and the shipping email. Watch the first real order: it should appear on Printify as "in production" within a minute, with a notification. If it doesn't, check `whop webhooks deliveries hook_d7zwoJrtRGRSF` and `whop apps logs`, and place it by hand.
+
+**Money:** sending an order to production charges your Printify account straight away (an order of one mug costs about $15 including shipping), while the buyer's payment reaches you through Whop later and only after payouts are verified (section 1). Make sure the Printify account has a card or funds on it.
+
+Still by hand: nothing in the normal path. Tracking numbers are not copied back to the Whop order (`whop shipments`); buyers get Printify's email instead.
 
 ## 4. Pausing and resuming
 
@@ -58,4 +65,5 @@ A custom domain is `whop domains`, and `SITE.origin` in `src/lib/site.ts` should
 | Referrals | on, after a first order: a friend gets 8% off, the customer 10% for good ([REFERRALS.md](REFERRALS.md)) |
 | Contact | a form at `/contact`, delivered as a Whop notification to the team. Accepted by Whop in a live test; arrival in your Whop not yet confirmed |
 | Affiliates | off on every product. Commissions would cost more than the margin |
-| Open items | order automation, sales tax check, payouts verification, confirming contact messages reach you, the first real order (referral link, emails, print quality) |
+| Orders | automatic: a signed Whop webhook creates and sends the Printify order (tested except with a real payment) |
+| Open items | funds on the Printify account, the first real order, sales tax check, payouts verification, confirming contact messages reach you, the first real order (referral link, emails, print quality) |

@@ -57,7 +57,7 @@ Its date range is the point of it, and it stops being useful at the end of 2027.
 
 ## Next
 
-The home page already shows the moon on any date. A print of the moon on a date the buyer picks, such as a birthday, is the obvious next product. Selling it needs two things the shop doesn't have yet: a way to put the chosen date into the print file for each order, and automatic order fulfilment ([docs/LAUNCH.md](docs/LAUNCH.md), "Orders").
+The home page already shows the moon on any date. A print of the moon on a date the buyer picks, such as a birthday, is the obvious next product. Selling it needs one thing the shop doesn't have yet: a way to put the chosen date into the print file for each order. Orders themselves already go to Printify automatically ([docs/LAUNCH.md](docs/LAUNCH.md), "Orders"), so a per-order print file would have to be made inside that handler.
 
 ## What the site is not
 

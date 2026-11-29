@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as OrderCompleteRouteImport } from './routes/order-complete'
 import { Route as ReferRouteImport } from './routes/refer'
+import { Route as ApiWhopWebhookRouteImport } from './routes/api.whop-webhook'
 import { Route as CheckoutPlanIdRouteImport } from './routes/checkout.$planId'
 import { Route as CollectionsLabelRouteImport } from './routes/collections.$label'
 import { Route as PoliciesSlugRouteImport } from './routes/policies.$slug'
@@ -36,6 +37,11 @@ const OrderCompleteRoute = OrderCompleteRouteImport.update({
 const ReferRoute = ReferRouteImport.update({
   id: '/refer',
   path: '/refer',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiWhopWebhookRoute = ApiWhopWebhookRouteImport.update({
+  id: '/api/whop-webhook',
+  path: '/api/whop-webhook',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CheckoutPlanIdRoute = CheckoutPlanIdRouteImport.update({
@@ -64,6 +70,7 @@ export interface FileRoutesByFullPath {
   '/contact': typeof ContactRoute
   '/order-complete': typeof OrderCompleteRoute
   '/refer': typeof ReferRoute
+  '/api/whop-webhook': typeof ApiWhopWebhookRoute
   '/checkout/$planId': typeof CheckoutPlanIdRoute
   '/collections/$label': typeof CollectionsLabelRoute
   '/policies/$slug': typeof PoliciesSlugRoute
@@ -74,6 +81,7 @@ export interface FileRoutesByTo {
   '/contact': typeof ContactRoute
   '/order-complete': typeof OrderCompleteRoute
   '/refer': typeof ReferRoute
+  '/api/whop-webhook': typeof ApiWhopWebhookRoute
   '/checkout/$planId': typeof CheckoutPlanIdRoute
   '/collections/$label': typeof CollectionsLabelRoute
   '/policies/$slug': typeof PoliciesSlugRoute
@@ -85,6 +93,7 @@ export interface FileRoutesById {
   '/contact': typeof ContactRoute
   '/order-complete': typeof OrderCompleteRoute
   '/refer': typeof ReferRoute
+  '/api/whop-webhook': typeof ApiWhopWebhookRoute
   '/checkout/$planId': typeof CheckoutPlanIdRoute
   '/collections/$label': typeof CollectionsLabelRoute
   '/policies/$slug': typeof PoliciesSlugRoute
@@ -97,6 +106,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/order-complete'
     | '/refer'
+    | '/api/whop-webhook'
     | '/checkout/$planId'
     | '/collections/$label'
     | '/policies/$slug'
@@ -107,6 +117,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/order-complete'
     | '/refer'
+    | '/api/whop-webhook'
     | '/checkout/$planId'
     | '/collections/$label'
     | '/policies/$slug'
@@ -117,6 +128,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/order-complete'
     | '/refer'
+    | '/api/whop-webhook'
     | '/checkout/$planId'
     | '/collections/$label'
     | '/policies/$slug'
@@ -128,6 +140,7 @@ export interface RootRouteChildren {
   ContactRoute: typeof ContactRoute
   OrderCompleteRoute: typeof OrderCompleteRoute
   ReferRoute: typeof ReferRoute
+  ApiWhopWebhookRoute: typeof ApiWhopWebhookRoute
   CheckoutPlanIdRoute: typeof CheckoutPlanIdRoute
   CollectionsLabelRoute: typeof CollectionsLabelRoute
   PoliciesSlugRoute: typeof PoliciesSlugRoute
@@ -162,6 +175,13 @@ declare module '@tanstack/react-router' {
       path: '/refer'
       fullPath: '/refer'
       preLoaderRoute: typeof ReferRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/whop-webhook': {
+      id: '/api/whop-webhook'
+      path: '/api/whop-webhook'
+      fullPath: '/api/whop-webhook'
+      preLoaderRoute: typeof ApiWhopWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/checkout/$planId': {
@@ -200,6 +220,7 @@ const rootRouteChildren: RootRouteChildren = {
   ContactRoute: ContactRoute,
   OrderCompleteRoute: OrderCompleteRoute,
   ReferRoute: ReferRoute,
+  ApiWhopWebhookRoute: ApiWhopWebhookRoute,
   CheckoutPlanIdRoute: CheckoutPlanIdRoute,
   CollectionsLabelRoute: CollectionsLabelRoute,
   PoliciesSlugRoute: PoliciesSlugRoute,

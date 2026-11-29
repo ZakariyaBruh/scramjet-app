@@ -19,7 +19,8 @@
     "referral": "node scripts/referral.mjs",
     "motion": "node scripts/motion.mjs",
     "contact": "node scripts/contact.mjs",
-    "shop": "node scripts/shop.mjs"
+    "shop": "node scripts/shop.mjs",
+    "fulfil": "node scripts/fulfil.mjs"
   },
   "dependencies": {
     "@fontsource-variable/rethink-sans": "^5.3.0",
