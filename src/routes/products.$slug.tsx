@@ -259,6 +259,7 @@ function ProductPage() {
 	const [added, setAdded] = useState<ButtonStatusState>("idle");
 	const [info, setInfo] = useState<string[]>(["details"]);
 	const slug = Route.useParams().slug;
+	const opened = Route.useSearch() as Record<string, unknown>;
 	const sizeRows = SIZE_TABLES[slug];
 	// Opens the Sizing panel and brings it into view, for the Size guide link by the size options.
 	const showSizeGuide = () => {
@@ -422,6 +423,7 @@ function ProductPage() {
 											templatePlanId={plan.id}
 											productTitle={product.title}
 											image={product.image}
+											initialDate={typeof opened.date === "string" ? opened.date : undefined}
 											onAdd={() => trackProduct("add_to_cart", product.id, plan, quote)}
 										/>
 									) : (

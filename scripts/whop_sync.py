@@ -161,7 +161,7 @@ def cmd_sync(state):
                 "--headline", p["headline"], "--description", desc, "--route", p.get("whop_route", slug),
                 "--collect_shipping_address", "--custom_cta", "order_now", "--visibility", "hidden",
                 "--global_affiliate_status", "disabled", "--member_affiliate_status", "disabled",
-                "--labels", json.dumps([p["collection"]]),
+                "--labels", json.dumps([p["collection"]] + (["birthday"] if p.get("personalise") else [])),
                 "--metadata", json.dumps(product_metadata(p, rec, st)),
                 "--gallery_images", json.dumps(gallery),
             )

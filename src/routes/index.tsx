@@ -42,6 +42,46 @@ function Reveal({ children, className }: { children: React.ReactNode; className?
 	);
 }
 
+// What Moonday is, in three plain points: the first thing the front page has to say.
+const ABOUT = [
+	{
+		angle: 100,
+		title: "The real moon",
+		text: "Every moon here is worked out for its day: the phase, and how much of it was lit, for any date from 1900 to 2100. None of it is a stock picture.",
+	},
+	{
+		angle: 180,
+		title: "Your date, made for you",
+		text: "Pick a birthday or any day. We put that day's moon and the date on a poster, a mug, a tee, a candle and more, and make it once you order.",
+	},
+	{
+		angle: 300,
+		title: "Or the moon of the year",
+		text: "Ready-made pieces too: a 2027 wall calendar and desk mat, every full moon of 2027, the eight phases, the moon the day Apollo 11 landed.",
+	},
+];
+
+type ShelfItem = { id: string; title: string; slug: string; image: string | null; priceLabel: string | null };
+
+// A grid of products that rise into view as the page scrolls to them.
+function Shelf({ items }: { items: ShelfItem[] }) {
+	return (
+		<ul className="m-0 grid list-none grid-cols-2 gap-x-4 gap-y-8 p-0 md:gap-x-6 md:gap-y-10 lg:grid-cols-4">
+			{items.map((item, index) => (
+				<motion.li
+					key={item.id}
+					initial={{ opacity: 0, y: 24 }}
+					whileInView={{ opacity: 1, y: 0 }}
+					viewport={{ once: true, margin: "-60px" }}
+					transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1], delay: (index % 4) * 0.08 }}
+				>
+					<ProductCard title={item.title} slug={item.slug} image={item.image ?? undefined} priceLabel={item.priceLabel ?? undefined} />
+				</motion.li>
+			))}
+		</ul>
+	);
+}
+
 const COUNT_WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
 
 // The lowest price on the shelf, read from the labels Whop returns.
@@ -115,7 +155,10 @@ function HomePage() {
 	const shop = Route.useLoaderData();
 	const items = sortProducts(shop.items);
 	const from = lowestPrice(items.map((item) => item.priceLabel));
-	const count = COUNT_WORDS[items.length] ?? String(items.length);
+	// The shelf is two: what is made for a date the buyer picks, and what is ready-made.
+	const forDate = items.filter((item) => item.slug.startsWith("birthday-moon-"));
+	const ready = items.filter((item) => !item.slug.startsWith("birthday-moon-"));
+	const count = COUNT_WORDS[ready.length] ?? String(ready.length);
 
 	return (
 		<>
@@ -129,16 +172,24 @@ function HomePage() {
 						<h1 id="hero-title" className="t-display">
 							<SplitWords text="What did the moon look like the day you were born?" />
 						</h1>
-						<p className="t-lead t-muted max-w-[38ch]">
-							Pick any date and see it. Then keep it: good materials, fair prices,
-							shipping to the US included.
-							{from ? ` From ${from}.` : ""}
+						<p className="t-lead t-muted max-w-[40ch]">
+							Moonday puts the real moon on things you keep. Pick any date, see how the moon looked that
+							day, and have it made on a poster, a mug, a tee and more.
 						</p>
-						<Button asChild size="lg" variant="secondary" className="btn-shine h-12 px-6 text-base">
-							<Link to="/collections/$label" params={{ label: "all" }}>
+						<div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+							<Button asChild size="lg" variant="secondary" className="btn-shine h-12 px-6 text-base">
+								<Link to="/collections/$label" params={{ label: "birthday" }}>
+									Put your date on something
+								</Link>
+							</Button>
+							<Link to="/collections/$label" params={{ label: "all" }} className="link-draw inline-flex min-h-11 items-center">
 								Shop all products
 							</Link>
-						</Button>
+						</div>
+						<p className="t-small t-muted m-0">
+							Good materials, fair prices, shipping to the US included.
+							{from ? ` From ${from}.` : ""}
+						</p>
 						{/* The goods, small, on the first screen: what the moon comes on. */}
 						<ul
 							aria-label="Products"
@@ -173,29 +224,41 @@ function HomePage() {
 
 			<Ticker now={shop.now} />
 
-			<section aria-labelledby="products-title" className="wrap pb-10 pt-20">
-				<h2 id="products-title" className="t-title mb-3">
-					Put the moon on something
+			<section aria-labelledby="about-title" className="wrap pt-20">
+				<Reveal className="grid gap-x-6 gap-y-10 lg:grid-cols-12">
+					<h2 id="about-title" className="t-title lg:col-span-4">
+						What Moonday is
+					</h2>
+					<ol className="m-0 grid list-none gap-8 p-0 sm:grid-cols-3 lg:col-span-8">
+						{ABOUT.map((point) => (
+							<li key={point.title} className="flex flex-col gap-3">
+								<MoonDisc angle={point.angle} size={40} lit="var(--moon)" shadow="var(--deep)" ring="var(--deep)" ringWidth={3} className="size-10" />
+								<h3 className="t-h3">{point.title}</h3>
+								<p className="t-muted m-0">{point.text}</p>
+							</li>
+						))}
+					</ol>
+				</Reveal>
+			</section>
+
+			<section id="for-your-date" aria-labelledby="date-title" className="wrap pb-10 pt-20">
+				<h2 id="date-title" className="t-title mb-3">
+					Made for your date
 				</h2>
-				<p className="t-lead t-muted mb-10 max-w-[44ch]">All {count} products. Well made, fairly priced, shipping included.</p>
-				<ul className="m-0 grid list-none grid-cols-2 gap-x-4 gap-y-8 p-0 md:gap-x-6 md:gap-y-10 lg:grid-cols-4">
-					{items.map((item, index) => (
-						<motion.li
-							key={item.id}
-							initial={{ opacity: 0, y: 24 }}
-							whileInView={{ opacity: 1, y: 0 }}
-							viewport={{ once: true, margin: "-60px" }}
-							transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1], delay: (index % 3) * 0.08 }}
-						>
-							<ProductCard
-								title={item.title}
-								slug={item.slug}
-								image={item.image ?? undefined}
-								priceLabel={item.priceLabel ?? undefined}
-							/>
-						</motion.li>
-					))}
-				</ul>
+				<p className="t-lead t-muted mb-10 max-w-[48ch]">
+					Pick a birthday, an anniversary, any day. You see exactly what will be made before you order it, and it is made once you do.
+				</p>
+				<Shelf items={forDate} />
+			</section>
+
+			<section id="ready-made" aria-labelledby="products-title" className="wrap pb-10 pt-12">
+				<h2 id="products-title" className="t-title mb-3">
+					Ready-made
+				</h2>
+				<p className="t-lead t-muted mb-10 max-w-[48ch]">
+					{count.charAt(0).toUpperCase() + count.slice(1)} pieces with the moon already chosen: the phases, every full moon of 2027, the Apollo 11 moon. Well made, fairly priced, shipping included.
+				</p>
+				<Shelf items={ready} />
 			</section>
 
 			<LunarMonth />

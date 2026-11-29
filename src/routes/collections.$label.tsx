@@ -41,8 +41,13 @@ export const Route = createFileRoute("/collections/$label")({
 	component: CollectionPage,
 });
 
+const LEADS: Record<string, string> = {
+	birthday: "Pick a birthday, an anniversary, any day. We draw the moon as it looked that day and make it on the thing you choose.",
+};
+
 function titleFor(label: string): string {
 	if (label === "all") return "All products";
+	if (label === "birthday") return "Made for your date";
 	const words = label.replace(/-/g, " ");
 	return words.charAt(0).toUpperCase() + words.slice(1);
 }
@@ -70,9 +75,10 @@ function CollectionPage() {
 
 	return (
 		<section aria-labelledby="collection-title" className="wrap py-10 md:py-16">
-			<h1 id="collection-title" className="t-display mb-10 md:mb-14">
+			<h1 id="collection-title" className={`t-display ${LEADS[first.label] ? "mb-4" : "mb-10 md:mb-14"}`}>
 				{titleFor(first.label)}
 			</h1>
+			{LEADS[first.label] ? <p className="t-lead t-muted mb-10 max-w-[48ch] md:mb-14">{LEADS[first.label]}</p> : null}
 			{ordered.length === 0 && !failed ? (
 				<p className="t-lead t-muted">Nothing is on the shelf in this collection yet.</p>
 			) : (

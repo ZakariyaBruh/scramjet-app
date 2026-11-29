@@ -1,6 +1,6 @@
 import { ShoppingBagIcon } from "lucide-react";
 import { useEffect, useState } from "react";
-import { type LayoutName, LAYOUTS } from "../../lib/birthday-art.ts";
+import { type LayoutName, LAYOUTS, parseBirthday } from "../../lib/birthday-art.ts";
 import { makePersonalisedPlan } from "../../lib/personalise.functions";
 import { useCartStore } from "../../lib/cart";
 import { DatePicker } from "../ui/date-picker";
@@ -27,16 +27,22 @@ export function BirthdayBuy({
 	productTitle,
 	image,
 	onAdd,
+	initialDate,
 }: {
 	layout: LayoutName | null;
 	templatePlanId: string;
 	productTitle: string;
 	image: string | null;
 	onAdd: () => void;
+	/** A date the page was opened with ("1996-03-10"), as when the home page sends one. */
+	initialDate?: string;
 }) {
 	const addLine = useCartStore((state) => state.addLine);
 	const openCart = useCartStore((state) => state.openCart);
-	const [day, setDay] = useState<Date | null>(null);
+	const [day, setDay] = useState<Date | null>(() => {
+		const given = parseBirthday(initialDate);
+		return given ? new Date(given.year, given.month - 1, given.day) : null;
+	});
 	const [preview, setPreview] = useState<string | null>(null);
 	const [status, setStatus] = useState<ButtonStatusState>("idle");
 	const [problem, setProblem] = useState<string | null>(null);

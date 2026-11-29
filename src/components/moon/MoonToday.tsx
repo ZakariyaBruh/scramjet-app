@@ -1,4 +1,5 @@
 import { animate, useMotionValue, useMotionValueEvent, useReducedMotion } from "framer-motion";
+import { Link } from "@tanstack/react-router";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { elongation, moonPhase, nextPhaseAt, phaseAt } from "#/lib/moon";
@@ -23,6 +24,9 @@ function formats(local: boolean) {
 		short: new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone }),
 	};
 }
+
+// A date as the shop writes it ("1996-03-10"): the day the visitor sees, in their own time zone.
+const isoOf = (day: Date) => `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`;
 
 // A picked date means that day at noon; "now" is the current moment.
 function noonOf(day: Date): Date {
@@ -198,6 +202,16 @@ export function MoonToday({ now }: { now: number }) {
 					</dd>
 				</dl>
 				<p className="t-small t-muted">Seen from the northern hemisphere. Times are in your time zone.</p>
+				{date.getFullYear() >= 1900 && date.getFullYear() <= 2100 ? (
+					<Link
+						to="/products/$slug"
+						params={{ slug: "birthday-moon-poster" }}
+						search={{ date: isoOf(date) } as never}
+						className="link-draw inline-flex min-h-11 w-fit items-center text-base"
+					>
+						Put {shortDate.format(date)} on a poster
+					</Link>
+				) : null}
 			</div>
 		</div>
 	);

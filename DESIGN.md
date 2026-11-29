@@ -41,7 +41,7 @@ One typeface, Rethink Sans (variable), at weight 600 for display and headings. B
 
 ## Layout
 
-One container (`.wrap`, 80 rem, fluid gutter). The first screen is exactly one screen under the header at 1440 x 900: headline, lead, the main action, the six products and the moon with its controls. Product grids are two across on a phone and three from the large breakpoint. Controls are 44 px or more, except the calendar (days and selects 36 px, month arrows 40 px) and two small text buttons (Size guide and the new and full moon dates, 32 px). All clear the 24 px minimum of WCAG 2.5.8.
+One container (`.wrap`, 80 rem, fluid gutter). The home page runs: the first screen, the ticker, "What Moonday is" (three short points, each with a moon), the birthday shelf, the ready-made shelf, the pinned month, the 2027 calendar, how an order works, the referral band, the questions and a closing line. The first screen is exactly one screen under the header at 1440 x 900: headline, lead, the main action, the six products and the moon with its controls. Product grids are two across on a phone and three from the large breakpoint. Controls are 44 px or more, except the calendar (days and selects 36 px, month arrows 40 px) and two small text buttons (Size guide and the new and full moon dates, 32 px). All clear the 24 px minimum of WCAG 2.5.8.
 
 ## Motion
 
