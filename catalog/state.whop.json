@@ -435,6 +435,24 @@
     "moon-phases-candle": {
       "id": "prod_XvAGHgD7yHrKF",
       "variants": {
+        "104681": {
+          "attributes": {
+            "scent": "Coconut Cream + Cardamom"
+          },
+          "id": "plan_064U7Gt1Gy8j8",
+          "price_cents": 3400,
+          "purchase_url": "https://whop.com/checkout/plan_064U7Gt1Gy8j8",
+          "title": "Coconut Cream + Cardamom"
+        },
+        "104682": {
+          "attributes": {
+            "scent": "Peppered Passionfruit"
+          },
+          "id": "plan_JxHup30UxNpal",
+          "price_cents": 3400,
+          "purchase_url": "https://whop.com/checkout/plan_JxHup30UxNpal",
+          "title": "Peppered Passionfruit"
+        },
         "104683": {
           "attributes": {
             "scent": "Unscented"
@@ -453,6 +471,15 @@
           "purchase_url": "https://whop.com/checkout/plan_z1XMrTn5XTbpm",
           "title": "Clean Cotton"
         },
+        "80302": {
+          "attributes": {
+            "scent": "Sea Salt + Orchid"
+          },
+          "id": "plan_AaUW52ifzCGgk",
+          "price_cents": 3400,
+          "purchase_url": "https://whop.com/checkout/plan_AaUW52ifzCGgk",
+          "title": "Sea Salt + Orchid"
+        },
         "80303": {
           "attributes": {
             "scent": "White Sage and Lavender"
@@ -461,6 +488,24 @@
           "price_cents": 3400,
           "purchase_url": "https://whop.com/checkout/plan_yzHJOTcjMvjGK",
           "title": "White Sage and Lavender"
+        },
+        "93541": {
+          "attributes": {
+            "scent": "Apple Harvest"
+          },
+          "id": "plan_UmVgfhP2Srqxi",
+          "price_cents": 3400,
+          "purchase_url": "https://whop.com/checkout/plan_UmVgfhP2Srqxi",
+          "title": "Apple Harvest"
+        },
+        "93542": {
+          "attributes": {
+            "scent": "Cinnamon Vanilla"
+          },
+          "id": "plan_Pm0uKnDVKu4sz",
+          "price_cents": 3400,
+          "purchase_url": "https://whop.com/checkout/plan_Pm0uKnDVKu4sz",
+          "title": "Cinnamon Vanilla"
         }
       }
     },

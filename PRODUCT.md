@@ -35,7 +35,7 @@ Prices were set from Printify's real costs so that every variant still clears $4
 
 | Product | Variants | Price | Net at full price | Margin |
 | --- | --- | --- | --- | --- |
-| Moon phases candle, 9 oz soy wax | clean cotton, white sage and lavender, unscented | $34 | $10.57 | 31% |
+| Moon phases candle, 9 oz soy wax | eight scents (same cost each) | $34 | $10.57 | 31% |
 | 2027 moon calendar, wall, 11 x 8.5 in | one | $30 | $9.57 | 32% |
 | Triple moon dad cap, embroidered | Black, Navy | $40 | $11.75 | 29% |
 | Moon phases magnet | 3 x 3 in / 4 x 4 in | $14 / $16 | $5.48 / $7.00 | 39% / 44% |

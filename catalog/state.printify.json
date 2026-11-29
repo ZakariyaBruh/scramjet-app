@@ -1067,6 +1067,166 @@
           "variant_ids": [
             80303
           ]
+        },
+        {
+          "default": true,
+          "position": "other",
+          "src": "https://images-api.printify.com/mockup/6b0c18c520b6f52a68041e0c/93541/47078/moon-phases-candle-9-oz.jpg?camera_label=front",
+          "variant_ids": [
+            93541
+          ]
+        },
+        {
+          "default": false,
+          "position": "other",
+          "src": "https://images-api.printify.com/mockup/6b0c18c520b6f52a68041e0c/93541/58810/moon-phases-candle-9-oz.jpg?camera_label=open",
+          "variant_ids": [
+            93541
+          ]
+        },
+        {
+          "default": false,
+          "position": "other",
+          "src": "https://images-api.printify.com/mockup/6b0c18c520b6f52a68041e0c/93541/47327/moon-phases-candle-9-oz.jpg?camera_label=context-1",
+          "variant_ids": [
+            93541
+          ]
+        },
+        {
+          "default": false,
+          "position": "other",
+          "src": "https://images-api.printify.com/mockup/6b0c18c520b6f52a68041e0c/93541/47328/moon-phases-candle-9-oz.jpg?camera_label=context-2",
+          "variant_ids": [
+            93541
+          ]
+        },
+        {
+          "default": true,
+          "position": "other",
+          "src": "https://images-api.printify.com/mockup/6b0c18c520b6f52a68041e0c/93542/110079/moon-phases-candle-9-oz.jpg?camera_label=front",
+          "variant_ids": [
+            93542
+          ]
+        },
+        {
+          "default": false,
+          "position": "other",
+          "src": "https://images-api.printify.com/mockup/6b0c18c520b6f52a68041e0c/93542/110087/moon-phases-candle-9-oz.jpg?camera_label=open",
+          "variant_ids": [
+            93542
+          ]
+        },
+        {
+          "default": false,
+          "position": "other",
+          "src": "https://images-api.printify.com/mockup/6b0c18c520b6f52a68041e0c/93542/110097/moon-phases-candle-9-oz.jpg?camera_label=context-1",
+          "variant_ids": [
+            93542
+          ]
+        },
+        {
+          "default": false,
+          "position": "other",
+          "src": "https://images-api.printify.com/mockup/6b0c18c520b6f52a68041e0c/93542/110106/moon-phases-candle-9-oz.jpg?camera_label=context-2",
+          "variant_ids": [
+            93542
+          ]
+        },
+        {
+          "default": true,
+          "position": "other",
+          "src": "https://images-api.printify.com/mockup/6b0c18c520b6f52a68041e0c/104681/110081/moon-phases-candle-9-oz.jpg?camera_label=front",
+          "variant_ids": [
+            104681
+          ]
+        },
+        {
+          "default": false,
+          "position": "other",
+          "src": "https://images-api.printify.com/mockup/6b0c18c520b6f52a68041e0c/104681/110089/moon-phases-candle-9-oz.jpg?camera_label=open",
+          "variant_ids": [
+            104681
+          ]
+        },
+        {
+          "default": false,
+          "position": "other",
+          "src": "https://images-api.printify.com/mockup/6b0c18c520b6f52a68041e0c/104681/110099/moon-phases-candle-9-oz.jpg?camera_label=context-1",
+          "variant_ids": [
+            104681
+          ]
+        },
+        {
+          "default": false,
+          "position": "other",
+          "src": "https://images-api.printify.com/mockup/6b0c18c520b6f52a68041e0c/104681/110108/moon-phases-candle-9-oz.jpg?camera_label=context-2",
+          "variant_ids": [
+            104681
+          ]
+        },
+        {
+          "default": true,
+          "position": "other",
+          "src": "https://images-api.printify.com/mockup/6b0c18c520b6f52a68041e0c/104682/110082/moon-phases-candle-9-oz.jpg?camera_label=front",
+          "variant_ids": [
+            104682
+          ]
+        },
+        {
+          "default": false,
+          "position": "other",
+          "src": "https://images-api.printify.com/mockup/6b0c18c520b6f52a68041e0c/104682/110090/moon-phases-candle-9-oz.jpg?camera_label=open",
+          "variant_ids": [
+            104682
+          ]
+        },
+        {
+          "default": false,
+          "position": "other",
+          "src": "https://images-api.printify.com/mockup/6b0c18c520b6f52a68041e0c/104682/110100/moon-phases-candle-9-oz.jpg?camera_label=context-1",
+          "variant_ids": [
+            104682
+          ]
+        },
+        {
+          "default": false,
+          "position": "other",
+          "src": "https://images-api.printify.com/mockup/6b0c18c520b6f52a68041e0c/104682/110109/moon-phases-candle-9-oz.jpg?camera_label=context-2",
+          "variant_ids": [
+            104682
+          ]
+        },
+        {
+          "default": true,
+          "position": "other",
+          "src": "https://images-api.printify.com/mockup/6b0c18c520b6f52a68041e0c/80302/110083/moon-phases-candle-9-oz.jpg?camera_label=front",
+          "variant_ids": [
+            80302
+          ]
+        },
+        {
+          "default": false,
+          "position": "other",
+          "src": "https://images-api.printify.com/mockup/6b0c18c520b6f52a68041e0c/80302/110091/moon-phases-candle-9-oz.jpg?camera_label=open",
+          "variant_ids": [
+            80302
+          ]
+        },
+        {
+          "default": false,
+          "position": "other",
+          "src": "https://images-api.printify.com/mockup/6b0c18c520b6f52a68041e0c/80302/110101/moon-phases-candle-9-oz.jpg?camera_label=context-1",
+          "variant_ids": [
+            80302
+          ]
+        },
+        {
+          "default": false,
+          "position": "other",
+          "src": "https://images-api.printify.com/mockup/6b0c18c520b6f52a68041e0c/80302/110110/moon-phases-candle-9-oz.jpg?camera_label=context-2",
+          "variant_ids": [
+            80302
+          ]
         }
       ],
       "variants": [
@@ -1083,10 +1243,55 @@
           "available": true,
           "cost": 1355,
           "enabled": true,
+          "id": 80302,
+          "price": 3400,
+          "sku": "85835731198246873142",
+          "title": "Sea Salt + Orchid / 9oz"
+        },
+        {
+          "available": true,
+          "cost": 1355,
+          "enabled": true,
           "id": 80303,
           "price": 3400,
           "sku": "18348895471497322734",
           "title": "White Sage and Lavender / 9oz"
+        },
+        {
+          "available": true,
+          "cost": 1355,
+          "enabled": true,
+          "id": 93541,
+          "price": 3400,
+          "sku": "26748905591918348442",
+          "title": "Apple Harvest / 9oz"
+        },
+        {
+          "available": true,
+          "cost": 1355,
+          "enabled": true,
+          "id": 93542,
+          "price": 3400,
+          "sku": "93782971572760558201",
+          "title": "Cinnamon Vanilla / 9oz"
+        },
+        {
+          "available": true,
+          "cost": 1355,
+          "enabled": true,
+          "id": 104681,
+          "price": 3400,
+          "sku": "19332267694832950738",
+          "title": "Coconut Cream + Cardamom / 9oz"
+        },
+        {
+          "available": true,
+          "cost": 1355,
+          "enabled": true,
+          "id": 104682,
+          "price": 3400,
+          "sku": "19240164397358222991",
+          "title": "Peppered Passionfruit / 9oz"
         },
         {
           "available": true,

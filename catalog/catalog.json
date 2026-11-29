@@ -531,14 +531,19 @@
       "kind": "candle",
       "collection": "home",
       "title": "Moon phases candle, 9 oz",
-      "headline": "A soy wax candle with the eight phases of the moon, 9 oz, three scents",
-      "description": "Scented soy wax candle in a 9 oz glass jar (2.8 x 3.5 in), with a cotton wick and a label showing the eight phases of the moon on deep navy. Choose clean cotton, white sage and lavender, or unscented. Made to order.",
+      "headline": "A soy wax candle with the eight phases of the moon, 9 oz, eight scents",
+      "description": "Scented soy wax candle in a 9 oz glass jar (2.8 x 3.5 in), with a cotton wick and a label showing the eight phases of the moon on deep navy. Eight scents: clean cotton, white sage and lavender, sea salt and orchid, cinnamon vanilla, apple harvest, coconut cream and cardamom, peppered passionfruit, or unscented. Made to order.",
       "blueprint_id": 1048,
       "print_provider_id": 219,
       "variant_ids": [
         80301,
         80303,
-        104683
+        104683,
+        93541,
+        93542,
+        104681,
+        104682,
+        80302
       ],
       "price_cents": 3400,
       "art": {
