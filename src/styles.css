@@ -1,0 +1,367 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "@fontsource-variable/rethink-sans";
+
+/*
+ * Moonday: one typeface, one navy, plain paper, and the moon's own colours.
+ * The ground and the typeface came from the taste skill's deal (retail: off-white
+ * ground, Rethink Sans). The navy is the ink of the printed goods, and the deep
+ * night and pale moon are the colours of the desk mat, so the site and the
+ * products read as one thing.
+ */
+
+@theme inline {
+	--font-sans: "Rethink Sans Variable", ui-sans-serif, system-ui, sans-serif;
+	--font-heading: var(--font-sans);
+
+	--color-background: var(--background);
+	--color-foreground: var(--foreground);
+	--color-card: var(--card);
+	--color-card-foreground: var(--card-foreground);
+	--color-popover: var(--popover);
+	--color-popover-foreground: var(--popover-foreground);
+	--color-primary: var(--primary);
+	--color-primary-foreground: var(--primary-foreground);
+	--color-secondary: var(--secondary);
+	--color-secondary-foreground: var(--secondary-foreground);
+	--color-muted: var(--muted);
+	--color-muted-foreground: var(--muted-foreground);
+	--color-accent: var(--accent);
+	--color-accent-foreground: var(--accent-foreground);
+	--color-destructive: var(--destructive);
+	--color-border: var(--border);
+	--color-input: var(--input);
+	--color-ring: var(--ring);
+
+	--radius-sm: calc(var(--radius) - 4px);
+	--radius-md: calc(var(--radius) - 2px);
+	--radius-lg: var(--radius);
+	--radius-xl: calc(var(--radius) + 4px);
+	--radius-2xl: calc(var(--radius) + 8px);
+}
+
+:root {
+	/* Palette. On paper: ink 16:1, muted 7.8:1 (7.0:1 on surface), night 12:1. */
+	--paper: #f7f7f5;
+	--surface: #ebebe8;
+	--ink: #141b30;
+	--ink-muted: #434d6b;
+	--night: #1f2b4d;
+	--deep: #0f1730;
+	--deep-raised: #19224a;
+	--moon: #efe8d2;
+	--moon-muted: #a7b2cf;
+	--hairline: #d9d9d6;
+
+	--radius: 0.5rem;
+
+	/* shadcn semantic tokens, mapped onto the palette. */
+	--background: var(--paper);
+	--foreground: var(--ink);
+	--card: var(--paper);
+	--card-foreground: var(--ink);
+	--popover: var(--paper);
+	--popover-foreground: var(--ink);
+	--primary: var(--night);
+	--primary-foreground: var(--paper);
+	--secondary: var(--surface);
+	--secondary-foreground: var(--ink);
+	--muted: var(--surface);
+	--muted-foreground: var(--ink-muted);
+	--accent: var(--surface);
+	--accent-foreground: var(--ink);
+	--destructive: #a52a1e;
+	--border: var(--hairline);
+	/* Edges of controls that carry meaning (option buttons): 3.5:1 on paper. */
+	--input: #7b839c;
+	--ring: var(--night);
+
+	/* Motion: one signature easing, three durations, one entrance. Anything the
+	   visitor causes (hover, press, open) stays under 300ms; only the hero's
+	   entrance on load runs longer. */
+	--ease: cubic-bezier(0.4, 0, 0.2, 1);
+	--ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
+	--t-quick: 150ms;
+	--t-std: 250ms;
+	--t-slow: 600ms;
+
+	--gutter: clamp(1rem, 4vw, 3rem);
+	--header-h: 4.5rem;
+}
+
+@layer base {
+	* {
+		border-color: var(--border);
+	}
+
+	html {
+		color-scheme: light;
+		-webkit-text-size-adjust: 100%;
+		text-size-adjust: 100%;
+		scroll-padding-top: calc(var(--header-h) + 1rem);
+	}
+
+	body {
+		margin: 0;
+		background: var(--background);
+		color: var(--foreground);
+		font-family: var(--font-sans);
+		font-size: 1.0625rem;
+		line-height: 1.55;
+		font-optical-sizing: auto;
+		-webkit-font-smoothing: antialiased;
+		-moz-osx-font-smoothing: grayscale;
+		text-rendering: optimizeLegibility;
+		font-synthesis: none;
+		caret-color: var(--night);
+		accent-color: var(--night);
+	}
+
+	/* Browser surfaces carry the palette too. */
+	::selection {
+		background: var(--night);
+		color: var(--paper);
+	}
+
+	:focus-visible {
+		outline: 2px solid var(--night);
+		outline-offset: 3px;
+	}
+
+	a {
+		color: inherit;
+		text-underline-offset: 0.2em;
+		text-decoration-thickness: 1px;
+	}
+
+	img {
+		display: block;
+		max-width: 100%;
+		height: auto;
+	}
+
+	h1,
+	h2,
+	h3 {
+		margin: 0;
+		text-wrap: balance;
+	}
+
+	p {
+		margin: 0;
+		text-wrap: pretty;
+	}
+
+	.has-scrollbar,
+	body {
+		scrollbar-color: var(--ink-muted) var(--paper);
+		scrollbar-width: thin;
+	}
+}
+
+@layer components {
+	.wrap {
+		width: 100%;
+		max-width: 80rem;
+		margin-inline: auto;
+		padding-inline: var(--gutter);
+	}
+
+	/* Type scale. Display tops out at 4.5rem; tracking never below -0.04em. */
+	.t-display {
+		font-size: clamp(2.5rem, 1.35rem + 4.6vw, 4.5rem);
+		font-weight: 600;
+		letter-spacing: -0.035em;
+		line-height: 1.02;
+	}
+
+	.t-title {
+		font-size: clamp(1.75rem, 1.15rem + 2vw, 2.75rem);
+		font-weight: 600;
+		letter-spacing: -0.03em;
+		line-height: 1.08;
+	}
+
+	.t-line {
+		font-size: clamp(1.875rem, 0.8rem + 3.3vw, 3.5rem);
+		font-weight: 600;
+		letter-spacing: -0.035em;
+		line-height: 1;
+	}
+
+	.t-lead {
+		font-size: clamp(1.125rem, 1rem + 0.5vw, 1.3125rem);
+		line-height: 1.5;
+	}
+
+	.t-h3 {
+		font-size: 1.125rem;
+		font-weight: 600;
+		letter-spacing: -0.01em;
+		line-height: 1.35;
+	}
+
+	.t-small {
+		font-size: 0.9375rem;
+		line-height: 1.45;
+	}
+
+	.t-muted {
+		color: var(--ink-muted);
+	}
+
+	.measure {
+		max-width: 65ch;
+	}
+
+	/* The night panel: the hero's moon and the closing band sit on it. */
+	.night {
+		background: var(--deep);
+		color: var(--moon);
+	}
+	.night .t-muted {
+		color: var(--moon-muted);
+	}
+	/* Focus on the night panel shows in the moon's colour: the navy ring is
+	   1.27:1 on this ground. Paper surfaces inside it (the date picker's
+	   popover) keep the navy one. */
+	.night {
+		--ring: var(--moon);
+	}
+	.night :focus-visible {
+		outline-color: var(--moon);
+	}
+	.night .on-paper {
+		--ring: var(--night);
+	}
+	.night .on-paper :focus-visible {
+		outline-color: var(--night);
+	}
+
+	.wordmark {
+		font-size: 1.375rem;
+		font-weight: 600;
+		letter-spacing: -0.035em;
+		color: var(--night);
+		text-decoration: none;
+	}
+
+	/* Links: the underline draws in on hover and focus. */
+	.link-draw {
+		text-decoration: none;
+		background-image: linear-gradient(currentColor, currentColor);
+		background-repeat: no-repeat;
+		background-position: 0 100%;
+		background-size: 0 1px;
+		padding-bottom: 0.1em;
+		transition: background-size var(--t-quick) var(--ease);
+	}
+	.link-draw:hover,
+	.link-draw:focus-visible {
+		background-size: 100% 1px;
+	}
+
+	.nav-link {
+		display: inline-flex;
+		min-height: 2.75rem;
+		align-items: center;
+		padding-inline: 0.75rem;
+		font-weight: 500;
+		text-decoration: none;
+	}
+	.nav-link span {
+		background-image: linear-gradient(currentColor, currentColor);
+		background-repeat: no-repeat;
+		background-position: 0 100%;
+		background-size: 0 1px;
+		padding-bottom: 0.1em;
+		transition: background-size var(--t-quick) var(--ease);
+	}
+	.nav-link:hover span,
+	.nav-link:focus-visible span,
+	.nav-link[aria-current="page"] span {
+		background-size: 100% 1px;
+	}
+
+	.skip-link {
+		position: absolute;
+		left: var(--gutter);
+		top: 0.5rem;
+		z-index: 100;
+		padding: 0.75rem 1rem;
+		border-radius: var(--radius);
+		background: var(--ink);
+		color: var(--paper);
+		font-weight: 500;
+		transform: translateY(-200%);
+	}
+	.skip-link:focus {
+		transform: none;
+	}
+
+	/* Picture frames: a flat ground, the photo fills it, and zooms 1.02 on hover. */
+	.frame {
+		position: relative;
+		overflow: hidden;
+		background: var(--surface);
+	}
+	.frame img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		transition: transform var(--t-std) var(--ease);
+	}
+	.zoom:hover .frame img,
+	.zoom:focus-visible .frame img {
+		transform: scale(1.025);
+	}
+
+	/* A linked card lifts 2px. */
+	.lift {
+		transition: transform var(--t-quick) var(--ease);
+	}
+	.lift:hover,
+	.lift:focus-visible {
+		transform: translateY(-2px);
+	}
+	.lift:active {
+		transform: scale(0.99);
+	}
+}
+
+/* The hero enters once on load: each child rises 12px and fades in, 40ms apart. */
+@keyframes enter {
+	from {
+		opacity: 0;
+		transform: translateY(12px);
+	}
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+
+[data-enter] > * {
+	animation: enter var(--t-slow) var(--ease-enter) both;
+}
+[data-enter] > *:nth-child(2) {
+	animation-delay: 40ms;
+}
+[data-enter] > *:nth-child(3) {
+	animation-delay: 80ms;
+}
+[data-enter] > *:nth-child(4) {
+	animation-delay: 120ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.01ms !important;
+		animation-delay: 0ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.01ms !important;
+		scroll-behavior: auto !important;
+	}
+}

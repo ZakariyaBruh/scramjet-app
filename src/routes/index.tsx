@@ -1,0 +1,262 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { createServerFn } from "@tanstack/react-start";
+import { MoonDisc } from "../components/moon/MoonDisc";
+import { MoonToday } from "../components/moon/MoonToday";
+import { ProductCard } from "../components/product/ProductCard";
+import { Button } from "../components/ui/button";
+import { UnfoldAccordion } from "../components/ui/unfold-accordion";
+import { SITE, sortProducts } from "../lib/site";
+import { type CollectionStretch, loadCollectionStretch } from "../whop.server";
+
+const loadShop = createServerFn({ method: "GET" }).handler(
+	(): Promise<CollectionStretch> => loadCollectionStretch("all", null),
+);
+
+export const Route = createFileRoute("/")({
+	// `now` is read once, where the page is first rendered, and travels with the page's data:
+	// the server's HTML and the browser's first render then draw the same moon. (Each calling
+	// new Date() itself would differ by the seconds between them, and so would the drawing.)
+	loader: async () => ({ ...(await loadShop()), now: Date.now() }),
+	component: HomePage,
+});
+
+const COUNT_WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+
+// The lowest price on the shelf, read from the labels Whop returns.
+function lowestPrice(labels: (string | null)[]): string | null {
+	const amounts = labels.flatMap((label) => {
+		const found = label?.match(/\d[\d,]*(?:\.\d+)?/);
+		return found ? [Number(found[0].replace(/,/g, ""))] : [];
+	});
+	if (amounts.length === 0) return null;
+	return new Intl.NumberFormat("en-US", {
+		style: "currency",
+		currency: "USD",
+		maximumFractionDigits: 0,
+	}).format(Math.min(...amounts));
+}
+
+// Each step is drawn as a moon that fills as the order goes on: a crescent, a
+// half and a full moon. They are decoration; the list's own numbering stands.
+const STEPS = [
+	{
+		angle: 50,
+		title: "Choose a product",
+		text: "Pick a size, and a color for the clothes. Color never changes the price.",
+	},
+	{
+		angle: 100,
+		title: "It is printed after you order",
+		text: "Nothing waits in a warehouse. Production usually takes one to three business days.",
+	},
+	{
+		angle: 180,
+		title: "It ships to your address",
+		text: "We ship to the United States only, and shipping is already in the price.",
+	},
+];
+
+const QUESTIONS = [
+	{
+		id: "delivery",
+		title: "Delivery time",
+		content: "Items are printed after you order. Production usually takes one to three business days, then the carrier's delivery time follows. We email tracking details once an order ships.",
+	},
+	{
+		id: "returns",
+		title: "Returns",
+		content: "Not for a wrong size or a change of mind, because each item is printed to order. If one arrives damaged or misprinted, email us within 30 days of delivery with a photo and we'll replace it or refund you.",
+	},
+	{
+		id: "sizing",
+		title: "Sizing",
+		content: "The sweatshirt and the tee each have a size guide on their page, with measurements in inches and centimeters.",
+	},
+	{
+		id: "materials",
+		title: "Materials",
+		content: "The sweatshirt is a 50/50 cotton and polyester blend. The tee and the tote are 100% cotton. The mug is white ceramic, the posters are matte archival paper, and the desk mat is 3 mm neoprene.",
+	},
+	{
+		id: "accuracy",
+		title: "Moon accuracy",
+		content: "Phases are calculated from the moon's position using the method in Jean Meeus's Astronomical Algorithms. Checked against the new and full moons of five eclipses between 2025 and 2027, it matched to within 15 minutes. The four main phases are named on the day the moon is closest to them, and the days between are crescent or gibbous. On the calendar each day shows the moon at 12:00 UTC, so in your time zone a phase can fall a day either side.",
+	},
+	{
+		id: "name",
+		title: "The name",
+		content: "Monday comes from Old English Mōnandæg, which means the moon's day.",
+	},
+];
+
+function HomePage() {
+	const shop = Route.useLoaderData();
+	const items = sortProducts(shop.items);
+	const from = lowestPrice(items.map((item) => item.priceLabel));
+	const count = COUNT_WORDS[items.length] ?? String(items.length);
+
+	return (
+		<>
+			<section aria-labelledby="hero-title" className="night">
+				<div
+					data-enter
+					className="wrap grid items-center gap-x-6 gap-y-12 py-12 lg:min-h-[calc(100svh-var(--header-h)-1px)] lg:grid-cols-12 lg:py-10"
+				>
+					<div className="flex flex-col items-start gap-6 lg:col-span-6">
+						<h1 id="hero-title" className="t-display">
+							Moon phase {SITE.range}
+						</h1>
+						<p className="t-lead t-muted max-w-[36ch]">
+							Real moon phases, printed to order. Pick any date to see its moon.
+							{from ? ` From ${from}, with shipping to the US included.` : ""}
+						</p>
+						<Button asChild size="lg" variant="secondary" className="h-12 px-6 text-base">
+							<Link to="/collections/$label" params={{ label: "all" }}>
+								Shop all products
+							</Link>
+						</Button>
+						{/* The goods, small, on the first screen: this is what the moon is printed on. */}
+						<ul
+							aria-label="Products"
+							className="m-0 grid w-full list-none grid-cols-6 gap-2 p-0"
+						>
+							{items.map((item) => (
+								<li key={item.id}>
+									<Link
+										to="/products/$slug"
+										params={{ slug: item.slug }}
+										aria-label={item.title}
+										className="frame zoom block aspect-square rounded-lg"
+									>
+										<img
+											src={`/img/thumbs/${item.slug}.webp`}
+											alt=""
+											width={96}
+											height={96}
+										/>
+									</Link>
+								</li>
+							))}
+						</ul>
+					</div>
+					<div className="lg:col-span-6">
+						<MoonToday now={shop.now} />
+					</div>
+				</div>
+			</section>
+
+			<section aria-labelledby="products-title" className="wrap pb-10 pt-20">
+				<h2 id="products-title" className="t-title mb-10">
+					All {count} products
+				</h2>
+				<ul className="m-0 grid list-none grid-cols-2 gap-x-4 gap-y-8 p-0 md:gap-x-6 md:gap-y-10 lg:grid-cols-3">
+					{items.map((item) => (
+						<li key={item.id}>
+							<ProductCard
+								title={item.title}
+								slug={item.slug}
+								image={item.image ?? undefined}
+								priceLabel={item.priceLabel ?? undefined}
+							/>
+						</li>
+					))}
+				</ul>
+			</section>
+
+			<section aria-labelledby="year-title" className="wrap pb-20 pt-10">
+				<div className="grid items-center gap-x-6 gap-y-10 lg:grid-cols-12">
+					<div className="flex flex-col items-start gap-5 lg:col-span-5">
+						<h2 id="year-title" className="t-title">
+							The 2027 moon calendar
+						</h2>
+						<p className="t-lead t-muted measure">
+							Every day of 2027 is one moon, in twelve rows, one for each month. The
+							diagonal bands are the lunar cycles, each a run from new moon to full
+							moon and back. It is printed on the desk mat.
+						</p>
+						<Button asChild size="lg" className="h-12 px-6 text-base">
+							<Link to="/products/$slug" params={{ slug: "moon-calendar-desk-mat-2027" }}>
+								See the desk mat
+							</Link>
+						</Button>
+					</div>
+					<div className="lg:col-span-7">
+						<div className="frame rounded-xl bg-[var(--deep)]">
+							<img
+								src="/img/moon-calendar-2027.webp"
+								width={1800}
+								height={943}
+								loading="lazy"
+								alt="A grid of moons, one for every day of 2027, with a row for each month. The lit parts form diagonal bands running from new moon to full moon."
+								className="!h-auto"
+							/>
+						</div>
+					</div>
+				</div>
+			</section>
+
+			<section aria-labelledby="order-title" className="bg-secondary">
+				<div className="wrap grid gap-x-6 gap-y-10 py-20 lg:grid-cols-12">
+					<h2 id="order-title" className="t-title lg:col-span-5">
+						How an order works
+					</h2>
+					<ol className="m-0 grid list-none gap-8 p-0 lg:col-span-7">
+						{STEPS.map((step) => (
+							<li key={step.title} className="grid grid-cols-[2.5rem_1fr] gap-4">
+								<MoonDisc
+									angle={step.angle}
+									size={40}
+									lit="var(--moon)"
+									shadow="var(--deep)"
+									ring="var(--deep)"
+									ringWidth={3}
+									className="mt-0.5 size-10"
+								/>
+								<div>
+									<h3 className="t-h3">{step.title}</h3>
+									<p className="t-muted measure mt-1">{step.text}</p>
+								</div>
+							</li>
+						))}
+					</ol>
+				</div>
+			</section>
+
+			<section aria-labelledby="faq-title" className="wrap py-20">
+				<div className="grid gap-x-6 gap-y-10 lg:grid-cols-12">
+					<h2 id="faq-title" className="t-title lg:col-span-5">
+						Questions
+					</h2>
+					<div className="lg:col-span-7">
+						<UnfoldAccordion items={QUESTIONS} />
+					</div>
+				</div>
+			</section>
+
+			<section aria-labelledby="close-title" className="night">
+				<div className="wrap flex flex-col items-start gap-10 py-20">
+					<div className="flex w-full items-center justify-between gap-2" aria-hidden="true">
+						{[0, 45, 90, 135, 180, 225, 270, 315].map((angle) => (
+							<MoonDisc
+								key={angle}
+								angle={angle}
+								size={56}
+								lit="var(--moon)"
+								shadow="var(--deep-raised)"
+								className="size-[clamp(2rem,8vw,6rem)]"
+							/>
+						))}
+					</div>
+					<h2 id="close-title" className="t-line max-w-[22ch]">
+						Printed to order. Shipping to the US is included.
+					</h2>
+					<Button asChild size="lg" variant="secondary" className="h-12 px-6 text-base">
+						<Link to="/collections/$label" params={{ label: "all" }}>
+							Shop all products
+						</Link>
+					</Button>
+				</div>
+			</section>
+		</>
+	);
+}

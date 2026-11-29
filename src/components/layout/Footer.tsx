@@ -1,0 +1,68 @@
+import { Link } from "@tanstack/react-router";
+import { MoonDisc } from "#/components/moon/MoonDisc";
+import { SITE } from "#/lib/site";
+
+const policyLinks = [
+	{ label: "Shipping policy", slug: "shipping-policy" },
+	{ label: "Refund policy", slug: "refund-policy" },
+	{ label: "Privacy policy", slug: "privacy-policy" },
+	{ label: "Terms of service", slug: "terms-of-service" },
+] as const;
+
+export function Footer() {
+	return (
+		<footer className="mt-auto border-t border-border">
+			<div className="wrap grid gap-10 py-14 md:grid-cols-12">
+				<div className="md:col-span-5">
+					<p className="wordmark inline-flex items-center gap-2.5">
+						<MoonDisc angle={235} size={22} lit="var(--paper)" shadow="currentColor" ring="currentColor" ringWidth={5} />
+						moonday
+					</p>
+					<p className="t-small t-muted mt-3 max-w-[38ch]">
+						Moon phase {SITE.range}, printed to order. We ship to the
+						United States only.
+					</p>
+				</div>
+				<nav aria-label="Shop" className="md:col-span-3">
+					<ul className="t-small m-0 flex list-none flex-col gap-1 p-0">
+						<li>
+							<Link
+								to="/collections/$label"
+								params={{ label: "all" }}
+								className="link-draw inline-flex min-h-11 items-center"
+							>
+								All products
+							</Link>
+						</li>
+						<li>
+							<a
+								href={`mailto:${SITE.supportEmail}`}
+								className="link-draw inline-flex min-h-11 items-center"
+							>
+								Email us
+							</a>
+						</li>
+					</ul>
+				</nav>
+				<nav aria-label="Policies" className="md:col-span-4">
+					<ul className="t-small m-0 flex list-none flex-col gap-1 p-0">
+						{policyLinks.map((link) => (
+							<li key={link.slug}>
+								<Link
+									to="/policies/$slug"
+									params={{ slug: link.slug }}
+									className="link-draw inline-flex min-h-11 items-center"
+								>
+									{link.label}
+								</Link>
+							</li>
+						))}
+					</ul>
+				</nav>
+			</div>
+			<div className="wrap t-small t-muted pb-10">
+				&copy; {SITE.year} {SITE.name}
+			</div>
+		</footer>
+	);
+}
