@@ -471,8 +471,8 @@ function ProductPage() {
 
 					<p className="t-small t-muted">
 						{sizeRows
-							? "Unisex fit. Printed to order, so we can't take returns for size. "
-							: "Printed to order. "}
+							? "Unisex fit. Made to order, so we can't take returns for size. "
+							: "Made to order. "}
 						Ships to the United States, and shipping is included in the price.
 					</p>
 
@@ -512,12 +512,12 @@ function ProductPage() {
 								content: (
 									<div className="flex flex-col gap-3">
 										<p>
-											Each item is printed after you order. Production usually
-											takes one to three business days, then the carrier delivers.
+											Each item is made after you order. It usually leaves us in
+											one to three business days, then the carrier delivers.
 										</p>
 										<p>
 											We can't take returns for size or a change of mind. If an
-											item arrives damaged or misprinted, we replace it or refund
+											item arrives damaged or faulty, we replace it or refund
 											you. Read the{" "}
 											<Link
 												to="/policies/$slug"

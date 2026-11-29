@@ -7,7 +7,8 @@
   printify.py art [S..] re-upload the art and update the print areas of products (all, or the slugs given)
   printify.py delete S remove product S (a slug) from the shop and the state file
   printify.py prices   apply catalog prices to the Printify variants (informational; sales run on Whop)
-  printify.py margins  print the margin table: price - cost - US shipping - Whop fees
+  printify.py margins [--discount N | --referral]  the margin table: price - cost - US shipping - Whop fees,
+                       optionally after a discount; --referral applies the deepest referral discount and checks the floor
 
 Requests carry no credentials: the sandbox proxy adds the Printify token for
 api.printify.com. Nothing here publishes a product or places an order.
@@ -211,19 +212,38 @@ def us_shipping(p, ids):
     return out
 
 
-def cmd_margins(state):
+def cmd_margins(state, args=()):
+    """Margin table. `--discount N` takes N% off every price first; `--referral` uses the deepest
+    discount the referral program can give and exits non-zero if any variant falls under the
+    catalog's floor (min_net_cents and min_margin_percent)."""
+    ref = json.loads((ROOT / "catalog/referral.json").read_text())
+    discount = 0.0
+    if "--referral" in args:
+        discount = max(ref["friend_percent"], ref["referrer_percent"])
+    elif "--discount" in args:
+        discount = float(args[args.index("--discount") + 1])
     fee_pct, fee_fixed = CATALOG["fees"]["percent"], CATALOG["fees"]["fixed_cents"]
-    print(f"{'variant':<44}{'price':>7}{'cost':>7}{'ship':>7}{'fees':>7}{'net':>8}{'margin':>8}")
+    print(f"{'variant':<44}{'price':>7}{'cost':>7}{'ship':>7}{'fees':>7}{'net':>8}{'margin':>8}" + (f"   at {discount:g}% off" if discount else ""))
+    worst = None
     for p in CATALOG["products"]:
         rec = state["products"][p["slug"]]
         ship = us_shipping(p, {v["id"] for v in rec["variants"]})
         for v in rec["variants"]:
-            price = price_for(p, v)
+            price = round(price_for(p, v) * (1 - discount / 100))
             fees = round(price * fee_pct / 100 + fee_fixed)
             net = price - v["cost"] - ship[v["id"]] - fees
+            margin = net / price * 100
             name = f"{p['slug']} {v['title']}"[:43]
-            print(f"{name:<44}{price/100:>7.2f}{v['cost']/100:>7.2f}{ship[v['id']]/100:>7.2f}{fees/100:>7.2f}{net/100:>8.2f}{net/price*100:>7.0f}%")
+            print(f"{name:<44}{price/100:>7.2f}{v['cost']/100:>7.2f}{ship[v['id']]/100:>7.2f}{fees/100:>7.2f}{net/100:>8.2f}{margin:>7.0f}%")
+            if worst is None or net < worst[0]:
+                worst = (net, margin, name)
         time.sleep(0.5)
+    net, margin, name = worst
+    print(f"\nlowest net: ${net/100:.2f} ({margin:.0f}%) on {name}")
+    if "--referral" in args:
+        ok = net >= ref["min_net_cents"] and margin >= ref["min_margin_percent"]
+        print(f"floor ${ref['min_net_cents']/100:.2f} and {ref['min_margin_percent']}%: {'OK' if ok else 'TOO LOW'}")
+        sys.exit(0 if ok else 1)
 
 
 if __name__ == "__main__":
@@ -235,7 +255,10 @@ if __name__ == "__main__":
         cmd_delete(load_state(), sys.argv[2])
         sys.exit(0)
     fn = {"upload": cmd_upload, "create": cmd_create, "fetch": cmd_fetch,
-          "prices": cmd_prices, "margins": cmd_margins}.get(action)
+          "prices": cmd_prices}.get(action)
+    if action == "margins":
+        cmd_margins(load_state(), sys.argv[2:])
+        sys.exit(0)
     if not fn:
         sys.exit(__doc__)
     fn(load_state())

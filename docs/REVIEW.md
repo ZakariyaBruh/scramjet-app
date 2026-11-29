@@ -12,7 +12,7 @@ What was checked, by what, what it found and what was done. This is the state at
 | `bun run check:moon` | Worst error 0.09 degrees (about 11 minutes of the moon's motion) against five eclipses |
 | `bun run typecheck` | Clean |
 
-Stock was verified at zero on all 26 variants, every Whop product hidden, and no Printify orders exist.
+At the time of this review the shop was closed: every Whop product hidden at zero stock, and no Printify orders. It was opened afterwards at the owner's request (see [LAUNCH.md](LAUNCH.md)).
 
 ## Independent reviews
 

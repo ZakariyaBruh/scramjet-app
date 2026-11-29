@@ -251,11 +251,11 @@ export function CartDrawer({ open, onClose }: CartDrawerProps) {
 							</p>
 						) : null}
 						<p className="t-small t-muted">
-							Shipping to the United States is included. Each item is printed to order:
-							production takes one to three business days, then it ships.
+							Shipping to the United States is included. Each item is made to order:
+							it leaves us in one to three business days.
 						</p>
 						<p className="t-small t-muted">
-							We can't take returns for size or a change of mind. Damaged or misprinted
+							We can't take returns for size or a change of mind. Damaged or faulty
 							items are replaced or refunded.
 						</p>
 						{checkout ? (

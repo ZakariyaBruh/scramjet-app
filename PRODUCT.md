@@ -27,6 +27,10 @@ Prices are what the buyer pays, shipping included. Net is what is left after Pri
 | Triple moon tee | Navy, Natural; S to 2XL | $32 (2XL $34) | $12.44 Navy, $15.48 Natural | 37 to 39%, 46 to 48% |
 | Crescent moon tote | one | $26 | $9.77 | 38% |
 
+The seven newer products reuse these blueprints and prices, so their margins match: the 2027 full moon, Apollo 11 and night-phases posters ($32 and $42, as the first poster), the phases desk mat ($40 and $48, as the calendar mat), the full moon tee and sweatshirt ($32 and $54, as the triple moon tee and the sweatshirt) and the eight phases tote ($26, as the crescent tote). `python3 scripts/printify.py margins` prints every variant.
+
+With the referral program's deepest discount (10% off) the lowest net is still $6.71, 31%, on the mug (`python3 scripts/printify.py margins --referral`). That is before ad spend and refunds.
+
 Margins don't include refunds, reprints, returns or sales tax. Printify handles reprints for defects; check its current terms before relying on that.
 
 Printify quotes a higher US shipping rate for the Navy tee than for the Natural one ($7.99 against $4.95), which is why its margin is lower. I don't know why the rates differ. Raise the Navy price or drop the colour if that matters.

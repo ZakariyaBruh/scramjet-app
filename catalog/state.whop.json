@@ -1,14 +1,34 @@
 {
   "files": {
+    "catalog/images/apollo-11-moon-poster/43138-94683.jpg": "file_Jht6wEAt3VlHY",
+    "catalog/images/apollo-11-moon-poster/43147-94700.jpg": "file_sexb5ZucK22d6",
+    "catalog/images/apollo-11-moon-poster/artwork.jpg": "file_fQ9Uk18oa7jUJ",
     "catalog/images/crescent-moon-tote/101409-93895.jpg": "file_1IpG4JNR1SM0o",
     "catalog/images/crescent-moon-tote/101409-94286.jpg": "file_Jh11BK3XFUhws",
+    "catalog/images/full-moon-sweatshirt/25450-100648.jpg": "file_c1tywWKN204s0",
+    "catalog/images/full-moon-sweatshirt/25450-98502.jpg": "file_lidjgeaZ5UmWm",
+    "catalog/images/full-moon-sweatshirt/25456-100648.jpg": "file_533obxwGujlmj",
+    "catalog/images/full-moon-sweatshirt/25456-98502.jpg": "file_4uSoMUB73PNVe",
+    "catalog/images/full-moon-tee/11980-102001.jpg": "file_QDDkWcXn5Y6d6",
+    "catalog/images/full-moon-tee/11980-102005.jpg": "file_mMpddvHEsvnVb",
+    "catalog/images/full-moon-tee/11986-102001.jpg": "file_YRxKVtLh44J6R",
+    "catalog/images/full-moon-tee/11986-102005.jpg": "file_gzvUIQZuTclzh",
+    "catalog/images/full-moons-2027-poster/43138-94683.jpg": "file_EQWdORkz3v1XF",
+    "catalog/images/full-moons-2027-poster/43147-94700.jpg": "file_c86skBSoeHPBT",
+    "catalog/images/full-moons-2027-poster/artwork.jpg": "file_enokYxI6TFCRL",
     "catalog/images/moon-calendar-desk-mat-2027/65241-6575.jpg": "file_kOPB5DU0SDouR",
     "catalog/images/moon-calendar-desk-mat-2027/72580-16170.jpg": "file_BdZfeU02qAanc",
     "catalog/images/moon-calendar-desk-mat-2027/72580-16172.jpg": "file_BL1YuCCFUzE5D",
     "catalog/images/moon-calendar-desk-mat-2027/72580-16173.jpg": "file_pNJnbXLKTgXK2",
     "catalog/images/moon-calendar-desk-mat-2027/artwork.jpg": "file_mZXWXIYvkdXwQ",
+    "catalog/images/moon-phases-desk-mat/72580-16172.jpg": "file_jxuYKFVdpjc7W",
+    "catalog/images/moon-phases-desk-mat/72580-16173.jpg": "file_Qvxrbvu1XzzUx",
+    "catalog/images/moon-phases-desk-mat/artwork.jpg": "file_56AJsT6rihykh",
     "catalog/images/moon-phases-mug/33719-10395.jpg": "file_XQnbzhFg0PmKO",
     "catalog/images/moon-phases-mug/33719-6402.jpg": "file_VzFup3Mz65kix",
+    "catalog/images/moon-phases-night-poster/43138-94683.jpg": "file_YJXZ7MC638wR8",
+    "catalog/images/moon-phases-night-poster/43147-94700.jpg": "file_CxT9lWriOsmc5",
+    "catalog/images/moon-phases-night-poster/artwork.jpg": "file_iBK6h0JlX5kuE",
     "catalog/images/moon-phases-poster/43138-94683.jpg": "file_fwcjSDvPQmDe3",
     "catalog/images/moon-phases-poster/43138-94724.jpg": "file_UbG0iE8vwGfCJ",
     "catalog/images/moon-phases-poster/43147-94700.jpg": "file_QSpt7oezOoNyE",
@@ -17,12 +37,37 @@
     "catalog/images/moon-phases-sweatshirt/25450-98502.jpg": "file_xRK27Zwj6XKNE",
     "catalog/images/moon-phases-sweatshirt/25456-100648.jpg": "file_kCcyoWiD6HK4U",
     "catalog/images/moon-phases-sweatshirt/25456-98502.jpg": "file_QLfJ1r105lcOw",
+    "catalog/images/moon-phases-tote/101409-93895.jpg": "file_BEQpSY2qeG09a",
+    "catalog/images/moon-phases-tote/101409-94286.jpg": "file_DJEM6KePlQF1n",
     "catalog/images/triple-moon-tee/11980-102001.jpg": "file_aHlepi2WSJM5Y",
     "catalog/images/triple-moon-tee/11980-102005.jpg": "file_nR8OzcccqW5Xm",
     "catalog/images/triple-moon-tee/11986-102001.jpg": "file_iSS4bmWqvFxZ7",
     "catalog/images/triple-moon-tee/11986-102005.jpg": "file_5NSmYMPpKk3R8"
   },
   "products": {
+    "apollo-11-moon-poster": {
+      "id": "prod_zBSXFjmxOUIx4",
+      "variants": {
+        "43138": {
+          "attributes": {
+            "size": "12 x 18 in"
+          },
+          "id": "plan_ZJI8sPDyoKMsK",
+          "price_cents": 3200,
+          "purchase_url": "https://whop.com/checkout/plan_ZJI8sPDyoKMsK",
+          "title": "12 x 18 in"
+        },
+        "43147": {
+          "attributes": {
+            "size": "20 x 30 in"
+          },
+          "id": "plan_MtVitO8NbRgN4",
+          "price_cents": 4200,
+          "purchase_url": "https://whop.com/checkout/plan_MtVitO8NbRgN4",
+          "title": "20 x 30 in"
+        }
+      }
+    },
     "crescent-moon-tote": {
       "id": "prod_vEjCWGlhTt8Z9",
       "variants": {
@@ -35,6 +80,239 @@
           "price_cents": 2600,
           "purchase_url": "https://whop.com/checkout/plan_jB4T3pvu34jZr",
           "title": "Natural / 15 x 16 in"
+        }
+      }
+    },
+    "full-moon-sweatshirt": {
+      "id": "prod_7TyKP5BIfJt5G",
+      "variants": {
+        "25388": {
+          "attributes": {
+            "color": "Navy",
+            "size": "S"
+          },
+          "id": "plan_vclMmoXTx70bc",
+          "price_cents": 5400,
+          "purchase_url": "https://whop.com/checkout/plan_vclMmoXTx70bc",
+          "title": "Navy / S"
+        },
+        "25394": {
+          "attributes": {
+            "color": "Sand",
+            "size": "S"
+          },
+          "id": "plan_yfghZpl05Jl34",
+          "price_cents": 5400,
+          "purchase_url": "https://whop.com/checkout/plan_yfghZpl05Jl34",
+          "title": "Sand / S"
+        },
+        "25419": {
+          "attributes": {
+            "color": "Navy",
+            "size": "M"
+          },
+          "id": "plan_LMi8jhOaGoNdm",
+          "price_cents": 5400,
+          "purchase_url": "https://whop.com/checkout/plan_LMi8jhOaGoNdm",
+          "title": "Navy / M"
+        },
+        "25425": {
+          "attributes": {
+            "color": "Sand",
+            "size": "M"
+          },
+          "id": "plan_flsBRiY2AVnpX",
+          "price_cents": 5400,
+          "purchase_url": "https://whop.com/checkout/plan_flsBRiY2AVnpX",
+          "title": "Sand / M"
+        },
+        "25450": {
+          "attributes": {
+            "color": "Navy",
+            "size": "L"
+          },
+          "id": "plan_S1VTRYfckEv4B",
+          "price_cents": 5400,
+          "purchase_url": "https://whop.com/checkout/plan_S1VTRYfckEv4B",
+          "title": "Navy / L"
+        },
+        "25456": {
+          "attributes": {
+            "color": "Sand",
+            "size": "L"
+          },
+          "id": "plan_lpUNzbYwzjcg7",
+          "price_cents": 5400,
+          "purchase_url": "https://whop.com/checkout/plan_lpUNzbYwzjcg7",
+          "title": "Sand / L"
+        },
+        "25481": {
+          "attributes": {
+            "color": "Navy",
+            "size": "XL"
+          },
+          "id": "plan_tmB8I0rY07821",
+          "price_cents": 5400,
+          "purchase_url": "https://whop.com/checkout/plan_tmB8I0rY07821",
+          "title": "Navy / XL"
+        },
+        "25487": {
+          "attributes": {
+            "color": "Sand",
+            "size": "XL"
+          },
+          "id": "plan_A8UhKtFkFSfY6",
+          "price_cents": 5400,
+          "purchase_url": "https://whop.com/checkout/plan_A8UhKtFkFSfY6",
+          "title": "Sand / XL"
+        },
+        "25512": {
+          "attributes": {
+            "color": "Navy",
+            "size": "2XL"
+          },
+          "id": "plan_O5CP2gWqICZFg",
+          "price_cents": 5400,
+          "purchase_url": "https://whop.com/checkout/plan_O5CP2gWqICZFg",
+          "title": "Navy / 2XL"
+        },
+        "25518": {
+          "attributes": {
+            "color": "Sand",
+            "size": "2XL"
+          },
+          "id": "plan_KczgbAV5pAdij",
+          "price_cents": 5400,
+          "purchase_url": "https://whop.com/checkout/plan_KczgbAV5pAdij",
+          "title": "Sand / 2XL"
+        }
+      }
+    },
+    "full-moon-tee": {
+      "id": "prod_4leXs9dBWoIij",
+      "variants": {
+        "11980": {
+          "attributes": {
+            "color": "Natural",
+            "size": "L"
+          },
+          "id": "plan_NvlhOTpY8eqYV",
+          "price_cents": 3200,
+          "purchase_url": "https://whop.com/checkout/plan_NvlhOTpY8eqYV",
+          "title": "Natural / L"
+        },
+        "11981": {
+          "attributes": {
+            "color": "Natural",
+            "size": "M"
+          },
+          "id": "plan_BjxjbgeT2HXbo",
+          "price_cents": 3200,
+          "purchase_url": "https://whop.com/checkout/plan_BjxjbgeT2HXbo",
+          "title": "Natural / M"
+        },
+        "11982": {
+          "attributes": {
+            "color": "Natural",
+            "size": "S"
+          },
+          "id": "plan_VP1VwgWilqugM",
+          "price_cents": 3200,
+          "purchase_url": "https://whop.com/checkout/plan_VP1VwgWilqugM",
+          "title": "Natural / S"
+        },
+        "11983": {
+          "attributes": {
+            "color": "Natural",
+            "size": "XL"
+          },
+          "id": "plan_dSjqoqNPzDE4p",
+          "price_cents": 3200,
+          "purchase_url": "https://whop.com/checkout/plan_dSjqoqNPzDE4p",
+          "title": "Natural / XL"
+        },
+        "11984": {
+          "attributes": {
+            "color": "Natural",
+            "size": "2XL"
+          },
+          "id": "plan_TArM9fsWtKire",
+          "price_cents": 3200,
+          "purchase_url": "https://whop.com/checkout/plan_TArM9fsWtKire",
+          "title": "Natural / 2XL"
+        },
+        "11986": {
+          "attributes": {
+            "color": "Navy",
+            "size": "L"
+          },
+          "id": "plan_Qrgo7GMMLMcAe",
+          "price_cents": 3200,
+          "purchase_url": "https://whop.com/checkout/plan_Qrgo7GMMLMcAe",
+          "title": "Navy / L"
+        },
+        "11987": {
+          "attributes": {
+            "color": "Navy",
+            "size": "M"
+          },
+          "id": "plan_L2AFgqLVSJwDq",
+          "price_cents": 3200,
+          "purchase_url": "https://whop.com/checkout/plan_L2AFgqLVSJwDq",
+          "title": "Navy / M"
+        },
+        "11988": {
+          "attributes": {
+            "color": "Navy",
+            "size": "S"
+          },
+          "id": "plan_y38aYcAuWTlxO",
+          "price_cents": 3200,
+          "purchase_url": "https://whop.com/checkout/plan_y38aYcAuWTlxO",
+          "title": "Navy / S"
+        },
+        "11989": {
+          "attributes": {
+            "color": "Navy",
+            "size": "XL"
+          },
+          "id": "plan_Zano1Mo86AD0v",
+          "price_cents": 3200,
+          "purchase_url": "https://whop.com/checkout/plan_Zano1Mo86AD0v",
+          "title": "Navy / XL"
+        },
+        "11990": {
+          "attributes": {
+            "color": "Navy",
+            "size": "2XL"
+          },
+          "id": "plan_MWU92RMnITTaq",
+          "price_cents": 3200,
+          "purchase_url": "https://whop.com/checkout/plan_MWU92RMnITTaq",
+          "title": "Navy / 2XL"
+        }
+      }
+    },
+    "full-moons-2027-poster": {
+      "id": "prod_3pOzShkmSJJje",
+      "variants": {
+        "43138": {
+          "attributes": {
+            "size": "12 x 18 in"
+          },
+          "id": "plan_KoLO9OUuah1hc",
+          "price_cents": 3200,
+          "purchase_url": "https://whop.com/checkout/plan_KoLO9OUuah1hc",
+          "title": "12 x 18 in"
+        },
+        "43147": {
+          "attributes": {
+            "size": "20 x 30 in"
+          },
+          "id": "plan_zc60UFASkp5UG",
+          "price_cents": 4200,
+          "purchase_url": "https://whop.com/checkout/plan_zc60UFASkp5UG",
+          "title": "20 x 30 in"
         }
       }
     },
@@ -61,6 +339,29 @@
         }
       }
     },
+    "moon-phases-desk-mat": {
+      "id": "prod_jmOKSwDUtMjcc",
+      "variants": {
+        "65241": {
+          "attributes": {
+            "size": "12 x 22 in"
+          },
+          "id": "plan_OKYyzcrEguG38",
+          "price_cents": 4000,
+          "purchase_url": "https://whop.com/checkout/plan_OKYyzcrEguG38",
+          "title": "12 x 22 in"
+        },
+        "72580": {
+          "attributes": {
+            "size": "16 x 32 in"
+          },
+          "id": "plan_pEmIsn51M1xN3",
+          "price_cents": 4800,
+          "purchase_url": "https://whop.com/checkout/plan_pEmIsn51M1xN3",
+          "title": "16 x 32 in"
+        }
+      }
+    },
     "moon-phases-mug": {
       "id": "prod_yGhB8froXQ5In",
       "variants": {
@@ -72,6 +373,29 @@
           "price_cents": 2400,
           "purchase_url": "https://whop.com/checkout/plan_qpb1gc5bYutQE",
           "title": "11 oz"
+        }
+      }
+    },
+    "moon-phases-night-poster": {
+      "id": "prod_wv0gi0SAfllLh",
+      "variants": {
+        "43138": {
+          "attributes": {
+            "size": "12 x 18 in"
+          },
+          "id": "plan_jx20GEKUj2vdP",
+          "price_cents": 3200,
+          "purchase_url": "https://whop.com/checkout/plan_jx20GEKUj2vdP",
+          "title": "12 x 18 in"
+        },
+        "43147": {
+          "attributes": {
+            "size": "20 x 30 in"
+          },
+          "id": "plan_KdIkNPsIxDKMt",
+          "price_cents": 4200,
+          "purchase_url": "https://whop.com/checkout/plan_KdIkNPsIxDKMt",
+          "title": "20 x 30 in"
         }
       }
     },
@@ -200,6 +524,21 @@
           "price_cents": 5800,
           "purchase_url": "https://whop.com/checkout/plan_BkAiElJ2c4dr8",
           "title": "Sand / 2XL"
+        }
+      }
+    },
+    "moon-phases-tote": {
+      "id": "prod_A5gcOxf931FxB",
+      "variants": {
+        "101409": {
+          "attributes": {
+            "color": "Natural",
+            "size": "15 x 16 in"
+          },
+          "id": "plan_9CGTP32JgLtQw",
+          "price_cents": 2600,
+          "purchase_url": "https://whop.com/checkout/plan_9CGTP32JgLtQw",
+          "title": "Natural / 15 x 16 in"
         }
       }
     },

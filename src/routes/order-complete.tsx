@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState } from "react";
 import { Stepper } from "../components/ui/stepper";
+import { FRIEND_PERCENT, REFERRER_PERCENT } from "../lib/referral";
 import { onCartUnreadable, useCartStore } from "../lib/cart";
 import {
 	attemptPageFor,
@@ -64,7 +65,7 @@ const STORE = {
 	// Keep it true to how orders are really fulfilled (see docs/LAUNCH.md).
 	steps: [
 		{ title: "Order placed", description: "A receipt is in your inbox." },
-		{ title: "Printing", description: "One to three business days." },
+		{ title: "Being made", description: "One to three business days." },
 		{ title: "Shipped", description: "We email your tracking details." },
 		{ title: "Delivered", description: "Time depends on the carrier and your address." },
 	],
@@ -740,6 +741,19 @@ function OrderCompletePage() {
 								steps={STORE.steps}
 								label="What happens to your order"
 							/>
+						</div>
+					) : null}
+
+					{face.nextSteps ? (
+						<div className="oc-section">
+							<h2 className="oc-heading">Share Moonday</h2>
+							<p className="oc-lede">
+								A friend who orders with your link gets {FRIEND_PERCENT}% off. Once they have, you get{" "}
+								{REFERRER_PERCENT}% off everything you buy.
+							</p>
+							<a className="oc-button oc-button-ghost" href="/refer">
+								Get your link
+							</a>
 						</div>
 					) : null}
 

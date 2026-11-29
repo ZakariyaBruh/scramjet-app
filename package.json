@@ -15,7 +15,8 @@
     "check:moon": "node scripts/check-moon.mjs",
     "a11y": "node scripts/a11y.mjs",
     "keyboard": "node scripts/keyboard.mjs",
-    "console": "node scripts/console.mjs"
+    "console": "node scripts/console.mjs",
+    "referral": "node scripts/referral.mjs"
   },
   "dependencies": {
     "@fontsource-variable/rethink-sans": "^5.3.0",

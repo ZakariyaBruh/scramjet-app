@@ -145,7 +145,7 @@ function NotFound() {
 	);
 }
 
-const DESCRIPTION = `Moon phase ${SITE.range}, printed to order with the real phases of the moon. Shipping to the United States is included.`;
+const DESCRIPTION = `Moon phase ${SITE.range} that look right because the moon is real. Well made, fairly priced, shipping to the United States included.`;
 
 export const Route = createRootRoute({
 	head: () => ({

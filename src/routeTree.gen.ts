@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as OrderCompleteRouteImport } from './routes/order-complete'
+import { Route as ReferRouteImport } from './routes/refer'
 import { Route as CheckoutPlanIdRouteImport } from './routes/checkout.$planId'
 import { Route as CollectionsLabelRouteImport } from './routes/collections.$label'
 import { Route as PoliciesSlugRouteImport } from './routes/policies.$slug'
@@ -24,6 +25,11 @@ const IndexRoute = IndexRouteImport.update({
 const OrderCompleteRoute = OrderCompleteRouteImport.update({
   id: '/order-complete',
   path: '/order-complete',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReferRoute = ReferRouteImport.update({
+  id: '/refer',
+  path: '/refer',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CheckoutPlanIdRoute = CheckoutPlanIdRouteImport.update({
@@ -50,6 +56,7 @@ const ProductsSlugRoute = ProductsSlugRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/order-complete': typeof OrderCompleteRoute
+  '/refer': typeof ReferRoute
   '/checkout/$planId': typeof CheckoutPlanIdRoute
   '/collections/$label': typeof CollectionsLabelRoute
   '/policies/$slug': typeof PoliciesSlugRoute
@@ -58,6 +65,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/order-complete': typeof OrderCompleteRoute
+  '/refer': typeof ReferRoute
   '/checkout/$planId': typeof CheckoutPlanIdRoute
   '/collections/$label': typeof CollectionsLabelRoute
   '/policies/$slug': typeof PoliciesSlugRoute
@@ -67,6 +75,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/order-complete': typeof OrderCompleteRoute
+  '/refer': typeof ReferRoute
   '/checkout/$planId': typeof CheckoutPlanIdRoute
   '/collections/$label': typeof CollectionsLabelRoute
   '/policies/$slug': typeof PoliciesSlugRoute
@@ -77,6 +86,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/order-complete'
+    | '/refer'
     | '/checkout/$planId'
     | '/collections/$label'
     | '/policies/$slug'
@@ -85,6 +95,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/order-complete'
+    | '/refer'
     | '/checkout/$planId'
     | '/collections/$label'
     | '/policies/$slug'
@@ -93,6 +104,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/order-complete'
+    | '/refer'
     | '/checkout/$planId'
     | '/collections/$label'
     | '/policies/$slug'
@@ -102,6 +114,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   OrderCompleteRoute: typeof OrderCompleteRoute
+  ReferRoute: typeof ReferRoute
   CheckoutPlanIdRoute: typeof CheckoutPlanIdRoute
   CollectionsLabelRoute: typeof CollectionsLabelRoute
   PoliciesSlugRoute: typeof PoliciesSlugRoute
@@ -122,6 +135,13 @@ declare module '@tanstack/react-router' {
       path: '/order-complete'
       fullPath: '/order-complete'
       preLoaderRoute: typeof OrderCompleteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/refer': {
+      id: '/refer'
+      path: '/refer'
+      fullPath: '/refer'
+      preLoaderRoute: typeof ReferRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/checkout/$planId': {
@@ -158,6 +178,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   OrderCompleteRoute: OrderCompleteRoute,
+  ReferRoute: ReferRoute,
   CheckoutPlanIdRoute: CheckoutPlanIdRoute,
   CollectionsLabelRoute: CollectionsLabelRoute,
   PoliciesSlugRoute: PoliciesSlugRoute,

@@ -176,12 +176,13 @@ def cmd_gallery(state, slugs):
 
 
 def cmd_meta(state, slugs):
-    """Refresh the headline and metadata of products that already exist on Whop."""
+    """Refresh the headline, description and metadata of products that already exist on Whop."""
     for p in CATALOG["products"]:
         if slugs and p["slug"] not in slugs:
             continue
         st = state["products"][p["slug"]]
         whop("products", "update", st["id"], "--headline", p["headline"],
+             "--description", p["description"] + "\n\n" + SHIPPING_LINE,
              "--metadata", json.dumps(product_metadata(p, PF["products"][p["slug"]])))
         print("meta", p["slug"])
 

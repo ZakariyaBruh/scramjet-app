@@ -1,8 +1,8 @@
 # Moonday
 
-A small shop for things printed with the real phases of the moon: a poster of the eight phases, a desk mat with every day of 2027, a mug, a sweatshirt, a tee and a tote. Printed to order by Printify, sold through Whop, shipped within the United States.
+A small shop for goods that show the real phases of the moon: posters (including every full moon of 2027 and the moon the day Apollo 11 landed), desk mats, a mug, sweatshirts, tees and totes, 13 products in all. Made to order by Printify, sold through Whop, shipped within the United States. Customers can refer friends: give 10%, get 5% for good ([docs/REFERRALS.md](docs/REFERRALS.md)).
 
-**Nothing is live.** Every product is hidden on Whop with zero stock, and no Printify product has been published to a sales channel, so nobody can buy anything yet. [docs/LAUNCH.md](docs/LAUNCH.md) lists what stands between this and a first sale.
+**The shop is live** at https://moonday.whop.site with all 13 products on sale. **Orders do not reach Printify by themselves yet:** each paid order has to be placed on Printify by hand until the automation in [docs/LAUNCH.md](docs/LAUNCH.md) ("Orders") is built.
 
 ## Run it
 
@@ -19,6 +19,7 @@ Checks. All but `check:moon` and `typecheck` need the dev server running. The sh
 bun run a11y        # axe-core over six pages at two widths, plus open states
 bun run keyboard    # 26 hands-on checks: keyboard, focus contrast, focus return, reflow, reduced motion
 bun run console     # every key page at two widths: fails on any console error or hydration mismatch
+bun run referral    # the referral page against Whop itself (makes and archives one test code)
 bun run check:moon  # the moon engine against solar and lunar eclipses (new and full moon only)
 bun run typecheck
 ```
@@ -30,6 +31,7 @@ bun run typecheck
 | `src/` | The storefront: TanStack Start, React 19, Tailwind v4, shadcn/ui and EasyUI components |
 | `src/lib/moon.ts` | Moon phase maths (Meeus, ch. 48). The hero and every moon on the site is computed, not drawn |
 | `catalog/catalog.json` | The one source of truth for products, prices and print art |
+| `catalog/referral.json`, `docs/REFERRALS.md` | The referral program's percentages and how it works |
 | `catalog/state.*.json` | Ids created on Printify and Whop. No secrets |
 | `scripts/printify.py`, `scripts/whop_sync.py` | Create and update the Printify products and Whop listings from the catalog |
 | `scripts/mockups.py`, `scripts/artwork.py` | Download Printify's mockups and build contact sheets; make the flat artwork pictures and the home page's small product pictures |

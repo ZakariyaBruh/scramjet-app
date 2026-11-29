@@ -1,6 +1,6 @@
-# Before the first sale
+# Launch
 
-Nothing here has been done on your behalf, because each item needs your accounts, your money or your say-so. The order is the order I'd do them in.
+The shop went live on November 29, 2026 at the owner's request, with all 13 products on sale. **Orders do not reach Printify automatically** (section 3), so fulfil each paid order by hand until that is built. The items below need your accounts, your money or your say-so; the order is the order I'd do them in.
 
 ## 1. Things only you can do
 
@@ -10,8 +10,8 @@ Nothing here has been done on your behalf, because each item needs your accounts
 - [ ] **Read the policies.** `src/lib/policies.ts` holds drafts of the shipping, refund, privacy, terms and contact pages. They describe how the shop is set up (US only, made to order, shipping included), but I'm not a lawyer and have not checked them against Printify's current terms on reprints and returns.
 - [ ] **Keep the promises the site makes, or change the words.** It says production takes one to three business days, that tracking details are emailed once an order ships, that damaged or misprinted items are replaced or refunded within 30 days, and that there are no returns for size or a change of mind. Those lines are in the FAQ, the cart, the product pages, the order confirmation and `src/lib/policies.ts`.
 - [ ] **Rotate the credentials that were pasted into the chat.** The Whop API key and the Printify token were both typed into the conversation, so they're in its history. Create new ones and sign in again (`whop login`; replace the Printify credential on the cloud environment).
-- [ ] **Check sales tax.** I haven't configured it. Whop's `payment-quotes` include a tax line; look at how your account handles US sales tax before taking orders.
-- [ ] **Look at payment methods.** Cards and bank payments are on, buy-now-pay-later is off. Turn on any wallets you want in Whop's settings. I haven't verified which are available to the account.
+- [ ] **Check sales tax.** Whop adds tax to a quote: a $24 mug shipped to Texas came to $25.98. I haven't configured anything, so look at what your account collects and where before you rely on it.
+- [ ] **Look at payment methods.** Cards and bank payments are on, buy-now-pay-later is off. PayPal is not enabled: product pages ask Whop for it and get a 404, which does no harm but shows in the browser console. Turn on any wallets you want in Whop's settings.
 
 ## 2. Proof the products
 
@@ -51,8 +51,9 @@ A custom domain is `whop domains`, and `SITE.origin` in `src/lib/site.ts` should
 
 | | |
 | --- | --- |
-| Products on Whop | 6, all hidden, all 26 variants at zero stock (verified) |
+| Products on Whop | 13, all visible with unlimited stock |
 | Products on Printify | 6, created in the shop and never published to a sales channel; 0 orders (checked through the API) |
-| Storefront | built, previewed locally, not deployed |
+| Storefront | deployed at moonday.whop.site |
+| Referrals | on: give 10%, get 5% for good ([REFERRALS.md](REFERRALS.md)) |
 | Affiliates | off on every product. Commissions would cost more than the margin |
-| Open items | everything above |
+| Open items | order automation, sales tax check, payouts verification, the placeholder support email |

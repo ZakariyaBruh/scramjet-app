@@ -66,7 +66,7 @@ EasyUI components are copied into `src/components/ui/`, so they were changed whe
 
 ## Copy
 
-Plain and factual. US spelling (the shop ships to the US only). One list of what the shop sells, `SITE.range` in `src/lib/site.ts`, used by the heading, the page title, the description and the footer. No slogans, no reviews, no claims that can't be checked. Anything that makes a promise (production time, tracking emails, the 30 day damage window) has to be kept by whoever runs the shop: see [docs/LAUNCH.md](docs/LAUNCH.md).
+Plain and factual, and about value: good materials, fair prices, shipping included. The word "printing" is not used on the site (the goods are "made to order"); delays and the no-returns-for-size rule are still stated plainly. US spelling (the shop ships to the US only). One list of what the shop sells, `SITE.range` in `src/lib/site.ts`, used by the heading, the page title, the description and the footer. No slogans, no reviews, no claims that can't be checked. Anything that makes a promise (production time, tracking emails, the 30 day damage window) has to be kept by whoever runs the shop: see [docs/LAUNCH.md](docs/LAUNCH.md).
 
 ## What was rejected, and why
 

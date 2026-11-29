@@ -7,7 +7,7 @@ export type PolicyPage = {
 	sections: { heading?: string; paragraphs: string[] }[];
 };
 
-// Plain-language policies written from how a print-on-demand shop works.
+// Plain-language policies written from how a made-to-order shop works.
 // The owner confirms them before launch (see docs/LAUNCH.md).
 export const POLICIES: PolicyPage[] = [
 	{
@@ -25,8 +25,8 @@ export const POLICIES: PolicyPage[] = [
 			{
 				heading: "How long it takes",
 				paragraphs: [
-					"Every item is printed after you order it. Production usually takes one to three business days. Delivery time comes on top of that and depends on the carrier and your address.",
-					"An order with more than one item can ship in more than one parcel, because different items are printed in different places.",
+					"Every item is made after you order it. Production usually takes one to three business days. Delivery time comes on top of that and depends on the carrier and your address.",
+					"An order with more than one item can ship in more than one parcel, because different items are made in different places.",
 				],
 			},
 			{
@@ -45,20 +45,20 @@ export const POLICIES: PolicyPage[] = [
 			{
 				heading: "Returns and exchanges",
 				paragraphs: [
-					"Every item is printed to order, so we can't accept returns or exchanges for a wrong size, a change of mind, or a color that looks different on your screen. The size guide on each apparel page helps you choose.",
+					"Every item is made to order, so we can't accept returns or exchanges for a wrong size, a change of mind, or a color that looks different on your screen. The size guide on each apparel page helps you choose.",
 				],
 			},
 			{
-				heading: "Damaged or misprinted items",
+				heading: "Damaged or faulty items",
 				paragraphs: [
-					"If an item arrives damaged, defective or misprinted, email us within 30 days of delivery with your order number and a photo. We'll send a replacement or refund you, whichever you prefer.",
+					"If an item arrives damaged or faulty, email us within 30 days of delivery with your order number and a photo. We'll send a replacement or refund you, whichever you prefer.",
 					"Refunds go back to the payment method you used.",
 				],
 			},
 			{
 				heading: "Canceling an order",
 				paragraphs: [
-					"Email us as soon as you can. We can cancel an order only before printing starts, which is usually within a day.",
+					"Email us as soon as you can. We can cancel an order only before it goes into production, which is usually within a day.",
 				],
 			},
 		],
@@ -72,13 +72,14 @@ export const POLICIES: PolicyPage[] = [
 				heading: "On this site",
 				paragraphs: [
 					"This site has no accounts, and it adds no analytics or advertising trackers of its own. It keeps your cart in your browser so it is still there when you come back.",
+					"If you ask for a referral link, your email is turned into a code on our server so the same email gets the same link next time. We don't keep a list of emails.",
 				],
 			},
 			{
 				heading: "At checkout",
 				paragraphs: [
 					"Whop processes payments for this store. The name, email, address and payment details you enter at checkout go to Whop and are handled under Whop's own privacy policy.",
-					"We use your name and address to print and ship your order, and your email to send a receipt and tracking details. Our print partners receive your name and shipping address so they can post your order.",
+					"We use your name and address to make and ship your order, and your email to send a receipt and tracking details. Our production and shipping partners receive your name and shipping address so they can make and post your order.",
 				],
 			},
 			{
@@ -98,8 +99,9 @@ export const POLICIES: PolicyPage[] = [
 				paragraphs: [
 					"By placing an order you agree to these terms and to the shipping and refund policies.",
 					"Prices are in US dollars and include shipping to the United States. Tax is added at checkout where it applies.",
-					"Photos on this site are product previews. Colors and print placement vary slightly between screens and between print runs.",
+					"Photos on this site are product previews. Colors and placement vary slightly between screens and between production runs.",
 					"The designs and the Moonday name belong to the store. You may not copy or resell them.",
+					"Referral discounts: a friend's code is for a new customer's first order, and the discount code a referrer earns is for their own orders. One code applies to each order. We may change or end the program for new codes at any time.",
 					"Payments are processed by Whop under Whop's terms. We may cancel and refund an order we can't fulfil.",
 				],
 			},

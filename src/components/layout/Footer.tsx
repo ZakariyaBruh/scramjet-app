@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { MoonDisc } from "#/components/moon/MoonDisc";
+import { FRIEND_PERCENT, REFERRER_PERCENT } from "#/lib/referral";
 import { SITE } from "#/lib/site";
 
 const policyLinks = [
@@ -19,7 +20,7 @@ export function Footer() {
 						moonday
 					</p>
 					<p className="t-small t-muted mt-3 max-w-[38ch]">
-						Moon phase {SITE.range}, printed to order. We ship to the
+						Moon phase {SITE.range}, made to order. We ship to the
 						United States only.
 					</p>
 				</div>
@@ -32,6 +33,11 @@ export function Footer() {
 								className="link-draw inline-flex min-h-11 items-center"
 							>
 								All products
+							</Link>
+						</li>
+						<li>
+							<Link to="/refer" className="link-draw inline-flex min-h-11 items-center">
+								Give {FRIEND_PERCENT}%, get {REFERRER_PERCENT}%
 							</Link>
 						</li>
 						<li>

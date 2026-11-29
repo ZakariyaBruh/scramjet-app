@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { elongation, litPath, PHASE_NAMES } from '../../src/lib/moon.ts';
+import { elongation, litPath, moonPhase, nextPhaseAt, PHASE_NAMES } from '../../src/lib/moon.ts';
 
 const require = createRequire('/opt/node-tools/node_modules/');
 const { chromium } = require('playwright');
@@ -161,6 +161,86 @@ try {
       }
     }
     await shootFixed(browser, `deskmat-moon-calendar-2027-${label}`, svgWrap(W, H, inner, C.deep), W, H);
+  }
+
+  // ================= More products =================
+
+  // ---- Tee and sweatshirt: one full moon. Light cloth: an outline (the shadow rule); dark cloth: a pale disc.
+  for (const [tone, ink, line, mode] of [['day', C.night, C.night, 'shadow'], ['night', C.moon, C.moon, 'lit']]) {
+    const r = 420, stroke = 17, w = r * 2, h = r * 2;
+    await shootTransparent(browser, `tee-full-moon-${tone}`, svgWrap(w, h, moon(r, r, r, 180, ink, line, stroke, mode)), w, h);
+  }
+
+  // ---- Posters on a deep ground (pale ink): every full moon of 2027, the moon the day Apollo 11 landed, and the eight phases.
+  const fullMoons2027 = [];
+  for (let t = new Date(Date.UTC(2026, 11, 31, 12)); ; ) {
+    t = nextPhaseAt(180, new Date(t.getTime() + 86400000));
+    if (t.getUTCFullYear() > 2027) break;
+    fullMoons2027.push(t);
+  }
+  const shortDay = (d) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+  for (const [W, H, label] of [[3600, 5400, '12x18'], [6000, 9000, '20x30']]) {
+    const u = W / 3600;
+    const mx = 330 * u;
+    const head = (title, sub) =>
+      `<text x="${mx}" y="${400 * u}" font-size="${112 * u}" font-weight="600" fill="${C.moon}" letter-spacing="-0.03em">${title}</text>` +
+      `<text x="${mx}" y="${520 * u}" font-size="${58 * u}" font-weight="400" fill="${C.label}">${sub}</text>`;
+    const foot = (right) =>
+      `<text x="${mx}" y="${H - 330 * u}" font-size="${44 * u}" font-weight="500" fill="${C.label}">Moonday</text>` +
+      `<text x="${W - mx}" y="${H - 330 * u}" text-anchor="end" font-size="${44 * u}" font-weight="400" fill="${C.label}">${right}</text>`;
+
+    // Every full moon of 2027: twelve discs, three across.
+    {
+      const gw = W - 2 * mx, colW = gw / 3, r = 300 * u, gy0 = 1150 * u, rowPitch = 1020 * u;
+      let inner = head('Every full moon of 2027', 'Dates in UTC. As seen from the northern hemisphere.');
+      fullMoons2027.forEach((d, i) => {
+        const cx = mx + (i % 3 + 0.5) * colW, cy = gy0 + Math.floor(i / 3) * rowPitch + r;
+        inner += moon(cx, cy, r, 180, C.moon, C.moonLine, 9 * u, 'lit');
+        inner += `<text x="${cx}" y="${cy + r + 110 * u}" text-anchor="middle" font-size="${66 * u}" font-weight="500" fill="${C.moon}">${shortDay(d)}</text>`;
+      });
+      inner += foot('Twelve full moons');
+      await shootFixed(browser, `poster-full-moons-2027-${label}`, svgWrap(W, H, inner, C.deep), W, H);
+    }
+
+    // The moon the day Apollo 11 landed: 20:17 UTC on July 20, 1969.
+    {
+      const when = new Date(Date.UTC(1969, 6, 20, 20, 17));
+      const ph = moonPhase(when);
+      const r = 1150 * u, cx = W / 2, cy = 2750 * u;
+      let inner = head('July 20, 1969', 'The moon the day Apollo 11 landed.');
+      inner += moon(cx, cy, r, elongation(when), C.moon, C.moonLine, 12 * u, 'lit');
+      inner += `<text x="${cx}" y="${cy + r + 230 * u}" text-anchor="middle" font-size="${96 * u}" font-weight="600" fill="${C.moon}">${ph.name}, ${Math.round(ph.lit * 100)}% lit</text>`;
+      inner += `<text x="${cx}" y="${cy + r + 340 * u}" text-anchor="middle" font-size="${54 * u}" font-weight="400" fill="${C.label}">20:17 UTC, as seen from the northern hemisphere</text>`;
+      inner += foot('Apollo 11');
+      await shootFixed(browser, `poster-apollo-11-moon-${label}`, svgWrap(W, H, inner, C.deep), W, H);
+    }
+
+    // The eight phases, named, pale on deep navy.
+    {
+      const gx0 = mx, gw = W - 2 * mx, gy0 = 1180 * u, rowPitch = 950 * u, r = 300 * u;
+      let inner = head('Phases of the moon', 'One cycle takes 29.5 days.');
+      PHASE_ANGLES.forEach((a, i) => {
+        const col = i % 2, row = Math.floor(i / 2);
+        const cx = gx0 + (col + 0.5) * (gw / 2), cy = gy0 + row * rowPitch + r;
+        inner += moon(cx, cy, r, a, C.moon, C.moonLine, 9 * u, 'lit');
+        inner += `<text x="${cx}" y="${cy + r + 105 * u}" text-anchor="middle" font-size="${58 * u}" font-weight="500" fill="${C.moon}">${PHASE_NAMES[i]}</text>`;
+      });
+      inner += foot('As seen from the northern hemisphere');
+      await shootFixed(browser, `poster-moon-phases-night-${label}`, svgWrap(W, H, inner, C.deep), W, H);
+    }
+  }
+
+  // ---- Desk mat: the eight phases across the mat, named.
+  for (const [W, H, label] of [[6791, 3839, '12x22'], [9921, 5197, '16x32']]) {
+    const m = Math.round(W * 0.06), pitch = (W - 2 * m) / 8, r = pitch * 0.36, cy = H * 0.54;
+    let inner = `<text x="${m}" y="${H * 0.24}" font-size="${pitch * 0.34}" font-weight="600" fill="${C.moon}" letter-spacing="-0.02em">Phases of the moon</text>`;
+    PHASE_ANGLES.forEach((a, i) => {
+      const cx = m + (i + 0.5) * pitch;
+      inner += moon(cx, cy, r, a, C.moon, C.moonLine, Math.max(4, pitch * 0.02), 'lit');
+      inner += `<text x="${cx}" y="${cy + r + pitch * 0.3}" text-anchor="middle" font-size="${pitch * 0.115}" font-weight="500" fill="${C.label}">${PHASE_NAMES[i]}</text>`;
+    });
+    inner += `<text x="${W - m}" y="${H * 0.24}" text-anchor="end" font-size="${pitch * 0.14}" font-weight="400" fill="${C.label}">As seen from the northern hemisphere</text>`;
+    await shootFixed(browser, `deskmat-moon-phases-${label}`, svgWrap(W, H, inner, C.deep), W, H);
   }
 } finally {
   await browser.close();

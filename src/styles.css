@@ -365,3 +365,37 @@
 		scroll-behavior: auto !important;
 	}
 }
+
+/* Night sky: a field of stars that twinkles slowly, and a moon that breathes. */
+.stars::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	background-image:
+		radial-gradient(1.5px 1.5px at 8% 14%, #efe8d2, transparent),
+		radial-gradient(1px 1px at 22% 62%, #efe8d2, transparent),
+		radial-gradient(1.5px 1.5px at 35% 28%, #a7b2cf, transparent),
+		radial-gradient(1px 1px at 48% 85%, #efe8d2, transparent),
+		radial-gradient(2px 2px at 61% 8%, #efe8d2, transparent),
+		radial-gradient(1px 1px at 74% 46%, #a7b2cf, transparent),
+		radial-gradient(1.5px 1.5px at 88% 72%, #efe8d2, transparent),
+		radial-gradient(1px 1px at 93% 20%, #efe8d2, transparent),
+		radial-gradient(1px 1px at 15% 90%, #a7b2cf, transparent),
+		radial-gradient(1.5px 1.5px at 55% 55%, #efe8d2, transparent);
+	animation: twinkle 6s ease-in-out infinite alternate;
+}
+.stars > * {
+	position: relative;
+}
+@keyframes twinkle {
+	from { opacity: 0.35; }
+	to { opacity: 0.9; }
+}
+@keyframes breathe {
+	from { filter: drop-shadow(0 0 40px rgba(239, 232, 210, 0.08)); }
+	to { filter: drop-shadow(0 0 90px rgba(239, 232, 210, 0.28)); }
+}
+.stars svg[role="img"] {
+	animation: breathe 5s ease-in-out infinite alternate;
+}

@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 const require = createRequire('/opt/node-tools/node_modules/');
 const { chromium } = require('playwright');
 const base = process.argv[2] || 'http://localhost:3000';
-const pages = ['/', '/collections/all', '/products/moon-phases-poster', '/products/moon-phases-sweatshirt', '/products/triple-moon-tee', '/products/moon-phases-mug', '/policies/refund-policy', '/no-such-page'];
+const pages = ['/', '/collections/all', '/products/moon-phases-poster', '/products/moon-phases-sweatshirt', '/products/triple-moon-tee', '/products/moon-phases-mug', '/policies/refund-policy', '/refer', '/no-such-page'];
 const browser = await chromium.launch();
 let bad = 0;
 for (const [w, h] of [[1440, 900], [390, 844]]) {
@@ -17,6 +17,9 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
       if (m.type() !== 'error') return;
       const text = m.text();
       if (path === '/no-such-page' && /status of 404/.test(text)) return;
+      // PayPal isn't switched on for the Whop business, so its express button's two lookups fail. The page
+      // shows nothing for it. Turn PayPal on in Whop's payment settings and these stop.
+      if (m.location().url.includes('payment_method_types/paypal_express')) return;
       errors.push(text.split('\n')[0].slice(0, 200));
     });
     page.on('pageerror', (e) => errors.push('uncaught: ' + String(e).slice(0, 200)));

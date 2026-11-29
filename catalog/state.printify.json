@@ -1,5 +1,103 @@
 {
   "products": {
+    "apollo-11-moon-poster": {
+      "id": "6b0bf7947082a8aacc0815d1",
+      "images": [
+        {
+          "default": true,
+          "file": "catalog/images/apollo-11-moon-poster/43138-94683.jpg",
+          "position": "other",
+          "src": "https://images-api.printify.com/mockup/6b0bf7947082a8aacc0815d1/43138/94683/apollo-11-moon-poster.jpg?camera_label=front",
+          "variant_ids": [
+            43138
+          ]
+        },
+        {
+          "default": false,
+          "file": "catalog/images/apollo-11-moon-poster/43138-94724.jpg",
+          "position": "other",
+          "src": "https://images-api.printify.com/mockup/6b0bf7947082a8aacc0815d1/43138/94724/apollo-11-moon-poster.jpg?camera_label=front-2",
+          "variant_ids": [
+            43138
+          ]
+        },
+        {
+          "default": false,
+          "file": "catalog/images/apollo-11-moon-poster/43138-99402.jpg",
+          "position": "other",
+          "src": "https://images-api.printify.com/mockup/6b0bf7947082a8aacc0815d1/43138/99402/apollo-11-moon-poster.jpg?camera_label=close-up",
+          "variant_ids": [
+            43138
+          ]
+        },
+        {
+          "default": false,
+          "file": "catalog/images/apollo-11-moon-poster/43138-95144.jpg",
+          "position": "other",
+          "src": "https://images-api.printify.com/mockup/6b0bf7947082a8aacc0815d1/43138/95144/apollo-11-moon-poster.jpg?camera_label=context-1",
+          "variant_ids": [
+            43138
+          ]
+        },
+        {
+          "default": true,
+          "file": "catalog/images/apollo-11-moon-poster/43147-94700.jpg",
+          "position": "other",
+          "src": "https://images-api.printify.com/mockup/6b0bf7947082a8aacc0815d1/43147/94700/apollo-11-moon-poster.jpg?camera_label=front",
+          "variant_ids": [
+            43147
+          ]
+        },
+        {
+          "default": false,
+          "file": "catalog/images/apollo-11-moon-poster/43147-94738.jpg",
+          "position": "other",
+          "src": "https://images-api.printify.com/mockup/6b0bf7947082a8aacc0815d1/43147/94738/apollo-11-moon-poster.jpg?camera_label=front-2",
+          "variant_ids": [
+            43147
+          ]
+        },
+        {
+          "default": false,
+          "file": "catalog/images/apollo-11-moon-poster/43147-99413.jpg",
+          "position": "other",
+          "src": "https://images-api.printify.com/mockup/6b0bf7947082a8aacc0815d1/43147/99413/apollo-11-moon-poster.jpg?camera_label=close-up",
+          "variant_ids": [
+            43147
+          ]
+        },
+        {
+          "default": false,
+          "file": "catalog/images/apollo-11-moon-poster/43147-95157.jpg",
+          "position": "other",
+          "src": "https://images-api.printify.com/mockup/6b0bf7947082a8aacc0815d1/43147/95157/apollo-11-moon-poster.jpg?camera_label=context-1",
+          "variant_ids": [
+            43147
+          ]
+        }
+      ],
+      "variants": [
+        {
+          "available": true,
+          "cost": 1034,
+          "enabled": true,
+          "id": 43138,
+          "price": 3200,
+          "sku": "16508477246664099233",
+          "title": "12\u2033 x 18\u2033 / Matte"
+        },
+        {
+          "available": true,
+          "cost": 1380,
+          "enabled": true,
+          "id": 43147,
+          "price": 4200,
+          "sku": "21575522387068948822",
+          "title": "20\u2033 x 30\u2033 / Matte"
+        }
+      ],
+      "visible": true
+    },
     "crescent-moon-tote": {
       "id": "6b0ba48f2808f4b79f09a32c",
       "images": [
@@ -49,6 +147,534 @@
           "price": 2600,
           "sku": "17370205194074497301",
           "title": "Natural / 15\" x 16\""
+        }
+      ],
+      "visible": true
+    },
+    "full-moon-sweatshirt": {
+      "id": "6b0bf7a07082a8aacc0815e8",
+      "images": [
+        {
+          "default": true,
+          "file": "catalog/images/full-moon-sweatshirt/25456-98502.jpg",
+          "position": "front",
+          "src": "https://images-api.printify.com/mockup/6b0bf7a07082a8aacc0815e8/25456/98502/full-moon-sweatshirt.jpg?camera_label=front",
+          "variant_ids": [
+            25394,
+            25425,
+            25456,
+            25487,
+            25518
+          ]
+        },
+        {
+          "default": false,
+          "file": "catalog/images/full-moon-sweatshirt/25456-98503.jpg",
+          "position": "back",
+          "src": "https://images-api.printify.com/mockup/6b0bf7a07082a8aacc0815e8/25456/98503/full-moon-sweatshirt.jpg?camera_label=back",
+          "variant_ids": [
+            25394,
+            25425,
+            25456,
+            25487,
+            25518
+          ]
+        },
+        {
+          "default": false,
+          "file": "catalog/images/full-moon-sweatshirt/25456-100648.jpg",
+          "position": "neck",
+          "src": "https://images-api.printify.com/mockup/6b0bf7a07082a8aacc0815e8/25456/100648/full-moon-sweatshirt.jpg?camera_label=folded",
+          "variant_ids": [
+            25394,
+            25425,
+            25456,
+            25487,
+            25518
+          ]
+        },
+        {
+          "default": false,
+          "file": "catalog/images/full-moon-sweatshirt/25456-128101.jpg",
+          "position": "other",
+          "src": "https://images-api.printify.com/mockup/6b0bf7a07082a8aacc0815e8/25456/128101/full-moon-sweatshirt.jpg?camera_label=folded-2",
+          "variant_ids": [
+            25394,
+            25425,
+            25456,
+            25487,
+            25518
+          ]
+        },
+        {
+          "default": true,
+          "file": "catalog/images/full-moon-sweatshirt/25450-98502.jpg",
+          "position": "front",
+          "src": "https://images-api.printify.com/mockup/6b0bf7a07082a8aacc0815e8/25450/98502/full-moon-sweatshirt.jpg?camera_label=front",
+          "variant_ids": [
+            25388,
+            25419,
+            25450,
+            25481,
+            25512
+          ]
+        },
+        {
+          "default": false,
+          "file": "catalog/images/full-moon-sweatshirt/25450-98503.jpg",
+          "position": "back",
+          "src": "https://images-api.printify.com/mockup/6b0bf7a07082a8aacc0815e8/25450/98503/full-moon-sweatshirt.jpg?camera_label=back",
+          "variant_ids": [
+            25388,
+            25419,
+            25450,
+            25481,
+            25512
+          ]
+        },
+        {
+          "default": false,
+          "file": "catalog/images/full-moon-sweatshirt/25450-100648.jpg",
+          "position": "neck",
+          "src": "https://images-api.printify.com/mockup/6b0bf7a07082a8aacc0815e8/25450/100648/full-moon-sweatshirt.jpg?camera_label=folded",
+          "variant_ids": [
+            25388,
+            25419,
+            25450,
+            25481,
+            25512
+          ]
+        },
+        {
+          "default": false,
+          "file": "catalog/images/full-moon-sweatshirt/25450-128101.jpg",
+          "position": "other",
+          "src": "https://images-api.printify.com/mockup/6b0bf7a07082a8aacc0815e8/25450/128101/full-moon-sweatshirt.jpg?camera_label=folded-2",
+          "variant_ids": [
+            25388,
+            25419,
+            25450,
+            25481,
+            25512
+          ]
+        },
+        {
+          "default": false,
+          "file": "catalog/images/full-moon-sweatshirt/25450-110127.jpg",
+          "position": "other",
+          "src": "https://images-api.printify.com/mockup/6b0bf7a07082a8aacc0815e8/25450/110127/full-moon-sweatshirt.jpg?camera_label=size-chart",
+          "variant_ids": [
+            25388,
+            25419,
+            25450,
+            25481,
+            25512
+          ]
+        }
+      ],
+      "variants": [
+        {
+          "available": true,
+          "cost": 1945,
+          "enabled": true,
+          "id": 25388,
+          "price": 5400,
+          "sku": "17370931009044155624",
+          "title": "S / Navy"
+        },
+        {
+          "available": true,
+          "cost": 1945,
+          "enabled": true,
+          "id": 25394,
+          "price": 5400,
+          "sku": "93108942393612209925",
+          "title": "S / Sand"
+        },
+        {
+          "available": true,
+          "cost": 1945,
+          "enabled": true,
+          "id": 25419,
+          "price": 5400,
+          "sku": "26750793002518534238",
+          "title": "M / Navy"
+        },
+        {
+          "available": true,
+          "cost": 1945,
+          "enabled": true,
+          "id": 25425,
+          "price": 5400,
+          "sku": "32702836228520976696",
+          "title": "M / Sand"
+        },
+        {
+          "available": true,
+          "cost": 1945,
+          "enabled": true,
+          "id": 25450,
+          "price": 5400,
+          "sku": "29105637139827815797",
+          "title": "L / Navy"
+        },
+        {
+          "available": true,
+          "cost": 1945,
+          "enabled": true,
+          "id": 25456,
+          "price": 5400,
+          "sku": "40645084876619972740",
+          "title": "L / Sand"
+        },
+        {
+          "available": true,
+          "cost": 1945,
+          "enabled": true,
+          "id": 25481,
+          "price": 5400,
+          "sku": "17305365829704772569",
+          "title": "XL / Navy"
+        },
+        {
+          "available": true,
+          "cost": 1945,
+          "enabled": true,
+          "id": 25487,
+          "price": 5400,
+          "sku": "46135054261007412097",
+          "title": "XL / Sand"
+        },
+        {
+          "available": true,
+          "cost": 2235,
+          "enabled": true,
+          "id": 25512,
+          "price": 5400,
+          "sku": "93686726840465328457",
+          "title": "2XL / Navy"
+        },
+        {
+          "available": true,
+          "cost": 2235,
+          "enabled": true,
+          "id": 25518,
+          "price": 5400,
+          "sku": "72367758225759117581",
+          "title": "2XL / Sand"
+        }
+      ],
+      "visible": true
+    },
+    "full-moon-tee": {
+      "id": "6b0bf79cda4a0a215e040566",
+      "images": [
+        {
+          "default": true,
+          "file": "catalog/images/full-moon-tee/11980-102005.jpg",
+          "position": "front",
+          "src": "https://images-api.printify.com/mockup/6b0bf79cda4a0a215e040566/11980/102005/full-moon-tee.jpg?camera_label=front-2",
+          "variant_ids": [
+            11980,
+            11981,
+            11982,
+            11983,
+            11984
+          ]
+        },
+        {
+          "default": false,
+          "file": "catalog/images/full-moon-tee/11980-102006.jpg",
+          "position": "back",
+          "src": "https://images-api.printify.com/mockup/6b0bf79cda4a0a215e040566/11980/102006/full-moon-tee.jpg?camera_label=back-2",
+          "variant_ids": [
+            11980,
+            11981,
+            11982,
+            11983,
+            11984
+          ]
+        },
+        {
+          "default": false,
+          "file": "catalog/images/full-moon-tee/11980-102001.jpg",
+          "position": "other",
+          "src": "https://images-api.printify.com/mockup/6b0bf79cda4a0a215e040566/11980/102001/full-moon-tee.jpg?camera_label=folded",
+          "variant_ids": [
+            11980,
+            11981,
+            11982,
+            11983,
+            11984
+          ]
+        },
+        {
+          "default": false,
+          "file": "catalog/images/full-moon-tee/11980-127735.jpg",
+          "position": "other",
+          "src": "https://images-api.printify.com/mockup/6b0bf79cda4a0a215e040566/11980/127735/full-moon-tee.jpg?camera_label=folded-2",
+          "variant_ids": [
+            11980,
+            11981,
+            11982,
+            11983,
+            11984
+          ]
+        },
+        {
+          "default": true,
+          "file": "catalog/images/full-moon-tee/11986-102005.jpg",
+          "position": "front",
+          "src": "https://images-api.printify.com/mockup/6b0bf79cda4a0a215e040566/11986/102005/full-moon-tee.jpg?camera_label=front-2",
+          "variant_ids": [
+            11986,
+            11987,
+            11988,
+            11989,
+            11990
+          ]
+        },
+        {
+          "default": false,
+          "file": "catalog/images/full-moon-tee/11986-102006.jpg",
+          "position": "back",
+          "src": "https://images-api.printify.com/mockup/6b0bf79cda4a0a215e040566/11986/102006/full-moon-tee.jpg?camera_label=back-2",
+          "variant_ids": [
+            11986,
+            11987,
+            11988,
+            11989,
+            11990
+          ]
+        },
+        {
+          "default": false,
+          "file": "catalog/images/full-moon-tee/11986-102001.jpg",
+          "position": "other",
+          "src": "https://images-api.printify.com/mockup/6b0bf79cda4a0a215e040566/11986/102001/full-moon-tee.jpg?camera_label=folded",
+          "variant_ids": [
+            11986,
+            11987,
+            11988,
+            11989,
+            11990
+          ]
+        },
+        {
+          "default": false,
+          "file": "catalog/images/full-moon-tee/11986-127735.jpg",
+          "position": "other",
+          "src": "https://images-api.printify.com/mockup/6b0bf79cda4a0a215e040566/11986/127735/full-moon-tee.jpg?camera_label=folded-2",
+          "variant_ids": [
+            11986,
+            11987,
+            11988,
+            11989,
+            11990
+          ]
+        },
+        {
+          "default": false,
+          "file": "catalog/images/full-moon-tee/11986-101998.jpg",
+          "position": "other",
+          "src": "https://images-api.printify.com/mockup/6b0bf79cda4a0a215e040566/11986/101998/full-moon-tee.jpg?camera_label=size-chart",
+          "variant_ids": [
+            11986,
+            11987,
+            11988,
+            11989,
+            11990
+          ]
+        }
+      ],
+      "variants": [
+        {
+          "available": true,
+          "cost": 1005,
+          "enabled": true,
+          "id": 11980,
+          "price": 3200,
+          "sku": "23740605362206211623",
+          "title": "Natural / L"
+        },
+        {
+          "available": true,
+          "cost": 1005,
+          "enabled": true,
+          "id": 11981,
+          "price": 3200,
+          "sku": "16406357924527681858",
+          "title": "Natural / M"
+        },
+        {
+          "available": true,
+          "cost": 1005,
+          "enabled": true,
+          "id": 11982,
+          "price": 3200,
+          "sku": "10781106596699435054",
+          "title": "Natural / S"
+        },
+        {
+          "available": true,
+          "cost": 1005,
+          "enabled": true,
+          "id": 11983,
+          "price": 3200,
+          "sku": "28661480304971090981",
+          "title": "Natural / XL"
+        },
+        {
+          "available": true,
+          "cost": 1190,
+          "enabled": true,
+          "id": 11984,
+          "price": 3200,
+          "sku": "14494770901785130028",
+          "title": "Natural / 2XL"
+        },
+        {
+          "available": true,
+          "cost": 1005,
+          "enabled": true,
+          "id": 11986,
+          "price": 3200,
+          "sku": "19298994828012745274",
+          "title": "Navy / L"
+        },
+        {
+          "available": true,
+          "cost": 1005,
+          "enabled": true,
+          "id": 11987,
+          "price": 3200,
+          "sku": "14159271984120871623",
+          "title": "Navy / M"
+        },
+        {
+          "available": true,
+          "cost": 1005,
+          "enabled": true,
+          "id": 11988,
+          "price": 3200,
+          "sku": "33971114719787775542",
+          "title": "Navy / S"
+        },
+        {
+          "available": true,
+          "cost": 1005,
+          "enabled": true,
+          "id": 11989,
+          "price": 3200,
+          "sku": "22112412049390187150",
+          "title": "Navy / XL"
+        },
+        {
+          "available": true,
+          "cost": 1190,
+          "enabled": true,
+          "id": 11990,
+          "price": 3200,
+          "sku": "13479797673670124083",
+          "title": "Navy / 2XL"
+        }
+      ],
+      "visible": true
+    },
+    "full-moons-2027-poster": {
+      "id": "6b0bf7917082a8aacc0815cc",
+      "images": [
+        {
+          "default": true,
+          "file": "catalog/images/full-moons-2027-poster/43138-94683.jpg",
+          "position": "other",
+          "src": "https://images-api.printify.com/mockup/6b0bf7917082a8aacc0815cc/43138/94683/2027-full-moon-poster.jpg?camera_label=front",
+          "variant_ids": [
+            43138
+          ]
+        },
+        {
+          "default": false,
+          "file": "catalog/images/full-moons-2027-poster/43138-94724.jpg",
+          "position": "other",
+          "src": "https://images-api.printify.com/mockup/6b0bf7917082a8aacc0815cc/43138/94724/2027-full-moon-poster.jpg?camera_label=front-2",
+          "variant_ids": [
+            43138
+          ]
+        },
+        {
+          "default": false,
+          "file": "catalog/images/full-moons-2027-poster/43138-99402.jpg",
+          "position": "other",
+          "src": "https://images-api.printify.com/mockup/6b0bf7917082a8aacc0815cc/43138/99402/2027-full-moon-poster.jpg?camera_label=close-up",
+          "variant_ids": [
+            43138
+          ]
+        },
+        {
+          "default": false,
+          "file": "catalog/images/full-moons-2027-poster/43138-95144.jpg",
+          "position": "other",
+          "src": "https://images-api.printify.com/mockup/6b0bf7917082a8aacc0815cc/43138/95144/2027-full-moon-poster.jpg?camera_label=context-1",
+          "variant_ids": [
+            43138
+          ]
+        },
+        {
+          "default": true,
+          "file": "catalog/images/full-moons-2027-poster/43147-94700.jpg",
+          "position": "other",
+          "src": "https://images-api.printify.com/mockup/6b0bf7917082a8aacc0815cc/43147/94700/2027-full-moon-poster.jpg?camera_label=front",
+          "variant_ids": [
+            43147
+          ]
+        },
+        {
+          "default": false,
+          "file": "catalog/images/full-moons-2027-poster/43147-94738.jpg",
+          "position": "other",
+          "src": "https://images-api.printify.com/mockup/6b0bf7917082a8aacc0815cc/43147/94738/2027-full-moon-poster.jpg?camera_label=front-2",
+          "variant_ids": [
+            43147
+          ]
+        },
+        {
+          "default": false,
+          "file": "catalog/images/full-moons-2027-poster/43147-99413.jpg",
+          "position": "other",
+          "src": "https://images-api.printify.com/mockup/6b0bf7917082a8aacc0815cc/43147/99413/2027-full-moon-poster.jpg?camera_label=close-up",
+          "variant_ids": [
+            43147
+          ]
+        },
+        {
+          "default": false,
+          "file": "catalog/images/full-moons-2027-poster/43147-95157.jpg",
+          "position": "other",
+          "src": "https://images-api.printify.com/mockup/6b0bf7917082a8aacc0815cc/43147/95157/2027-full-moon-poster.jpg?camera_label=context-1",
+          "variant_ids": [
+            43147
+          ]
+        }
+      ],
+      "variants": [
+        {
+          "available": true,
+          "cost": 1034,
+          "enabled": true,
+          "id": 43138,
+          "price": 3200,
+          "sku": "23736296786700800177",
+          "title": "12\u2033 x 18\u2033 / Matte"
+        },
+        {
+          "available": true,
+          "cost": 1380,
+          "enabled": true,
+          "id": 43147,
+          "price": 4200,
+          "sku": "26837805096248169170",
+          "title": "20\u2033 x 30\u2033 / Matte"
         }
       ],
       "visible": true
@@ -151,6 +777,104 @@
       ],
       "visible": true
     },
+    "moon-phases-desk-mat": {
+      "id": "6b0bf7997082a8aacc0815dd",
+      "images": [
+        {
+          "default": true,
+          "file": "catalog/images/moon-phases-desk-mat/65241-6569.jpg",
+          "position": "front",
+          "src": "https://images-api.printify.com/mockup/6b0bf7997082a8aacc0815dd/65241/6569/moon-phases-desk-mat.jpg?camera_label=front",
+          "variant_ids": [
+            65241
+          ]
+        },
+        {
+          "default": false,
+          "file": "catalog/images/moon-phases-desk-mat/65241-6571.jpg",
+          "position": "front",
+          "src": "https://images-api.printify.com/mockup/6b0bf7997082a8aacc0815dd/65241/6571/moon-phases-desk-mat.jpg?camera_label=back",
+          "variant_ids": [
+            65241
+          ]
+        },
+        {
+          "default": false,
+          "file": "catalog/images/moon-phases-desk-mat/65241-6573.jpg",
+          "position": "front",
+          "src": "https://images-api.printify.com/mockup/6b0bf7997082a8aacc0815dd/65241/6573/moon-phases-desk-mat.jpg?camera_label=context-1",
+          "variant_ids": [
+            65241
+          ]
+        },
+        {
+          "default": false,
+          "file": "catalog/images/moon-phases-desk-mat/65241-6575.jpg",
+          "position": "front",
+          "src": "https://images-api.printify.com/mockup/6b0bf7997082a8aacc0815dd/65241/6575/moon-phases-desk-mat.jpg?camera_label=context-2",
+          "variant_ids": [
+            65241
+          ]
+        },
+        {
+          "default": true,
+          "file": "catalog/images/moon-phases-desk-mat/72580-16170.jpg",
+          "position": "front",
+          "src": "https://images-api.printify.com/mockup/6b0bf7997082a8aacc0815dd/72580/16170/moon-phases-desk-mat.jpg?camera_label=front",
+          "variant_ids": [
+            72580
+          ]
+        },
+        {
+          "default": false,
+          "file": "catalog/images/moon-phases-desk-mat/72580-16171.jpg",
+          "position": "front",
+          "src": "https://images-api.printify.com/mockup/6b0bf7997082a8aacc0815dd/72580/16171/moon-phases-desk-mat.jpg?camera_label=back",
+          "variant_ids": [
+            72580
+          ]
+        },
+        {
+          "default": false,
+          "file": "catalog/images/moon-phases-desk-mat/72580-16172.jpg",
+          "position": "front",
+          "src": "https://images-api.printify.com/mockup/6b0bf7997082a8aacc0815dd/72580/16172/moon-phases-desk-mat.jpg?camera_label=context-1",
+          "variant_ids": [
+            72580
+          ]
+        },
+        {
+          "default": false,
+          "file": "catalog/images/moon-phases-desk-mat/72580-16173.jpg",
+          "position": "front",
+          "src": "https://images-api.printify.com/mockup/6b0bf7997082a8aacc0815dd/72580/16173/moon-phases-desk-mat.jpg?camera_label=context-2",
+          "variant_ids": [
+            72580
+          ]
+        }
+      ],
+      "variants": [
+        {
+          "available": true,
+          "cost": 1149,
+          "enabled": true,
+          "id": 65241,
+          "price": 4000,
+          "sku": "12363794084890587639",
+          "title": "12\" \u00d7 22\""
+        },
+        {
+          "available": true,
+          "cost": 1560,
+          "enabled": true,
+          "id": 72580,
+          "price": 4800,
+          "sku": "13560421889705438148",
+          "title": "16\" \u00d7 32\""
+        }
+      ],
+      "visible": true
+    },
     "moon-phases-mug": {
       "id": "6b0ba485e8363f9cf502ff91",
       "images": [
@@ -200,6 +924,104 @@
           "price": 2400,
           "sku": "19266495904891595120",
           "title": "11oz"
+        }
+      ],
+      "visible": true
+    },
+    "moon-phases-night-poster": {
+      "id": "6b0bf7967082a8aacc0815d7",
+      "images": [
+        {
+          "default": true,
+          "file": "catalog/images/moon-phases-night-poster/43138-94683.jpg",
+          "position": "other",
+          "src": "https://images-api.printify.com/mockup/6b0bf7967082a8aacc0815d7/43138/94683/moon-phases-poster-night.jpg?camera_label=front",
+          "variant_ids": [
+            43138
+          ]
+        },
+        {
+          "default": false,
+          "file": "catalog/images/moon-phases-night-poster/43138-94724.jpg",
+          "position": "other",
+          "src": "https://images-api.printify.com/mockup/6b0bf7967082a8aacc0815d7/43138/94724/moon-phases-poster-night.jpg?camera_label=front-2",
+          "variant_ids": [
+            43138
+          ]
+        },
+        {
+          "default": false,
+          "file": "catalog/images/moon-phases-night-poster/43138-99402.jpg",
+          "position": "other",
+          "src": "https://images-api.printify.com/mockup/6b0bf7967082a8aacc0815d7/43138/99402/moon-phases-poster-night.jpg?camera_label=close-up",
+          "variant_ids": [
+            43138
+          ]
+        },
+        {
+          "default": false,
+          "file": "catalog/images/moon-phases-night-poster/43138-95144.jpg",
+          "position": "other",
+          "src": "https://images-api.printify.com/mockup/6b0bf7967082a8aacc0815d7/43138/95144/moon-phases-poster-night.jpg?camera_label=context-1",
+          "variant_ids": [
+            43138
+          ]
+        },
+        {
+          "default": true,
+          "file": "catalog/images/moon-phases-night-poster/43147-94700.jpg",
+          "position": "other",
+          "src": "https://images-api.printify.com/mockup/6b0bf7967082a8aacc0815d7/43147/94700/moon-phases-poster-night.jpg?camera_label=front",
+          "variant_ids": [
+            43147
+          ]
+        },
+        {
+          "default": false,
+          "file": "catalog/images/moon-phases-night-poster/43147-94738.jpg",
+          "position": "other",
+          "src": "https://images-api.printify.com/mockup/6b0bf7967082a8aacc0815d7/43147/94738/moon-phases-poster-night.jpg?camera_label=front-2",
+          "variant_ids": [
+            43147
+          ]
+        },
+        {
+          "default": false,
+          "file": "catalog/images/moon-phases-night-poster/43147-99413.jpg",
+          "position": "other",
+          "src": "https://images-api.printify.com/mockup/6b0bf7967082a8aacc0815d7/43147/99413/moon-phases-poster-night.jpg?camera_label=close-up",
+          "variant_ids": [
+            43147
+          ]
+        },
+        {
+          "default": false,
+          "file": "catalog/images/moon-phases-night-poster/43147-95157.jpg",
+          "position": "other",
+          "src": "https://images-api.printify.com/mockup/6b0bf7967082a8aacc0815d7/43147/95157/moon-phases-poster-night.jpg?camera_label=context-1",
+          "variant_ids": [
+            43147
+          ]
+        }
+      ],
+      "variants": [
+        {
+          "available": true,
+          "cost": 1034,
+          "enabled": true,
+          "id": 43138,
+          "price": 3200,
+          "sku": "60476292749425858474",
+          "title": "12\u2033 x 18\u2033 / Matte"
+        },
+        {
+          "available": true,
+          "cost": 1380,
+          "enabled": true,
+          "id": 43147,
+          "price": 4200,
+          "sku": "27998349267555567895",
+          "title": "20\u2033 x 30\u2033 / Matte"
         }
       ],
       "visible": true
@@ -517,6 +1339,59 @@
       ],
       "visible": true
     },
+    "moon-phases-tote": {
+      "id": "6b0bf7a3295c80edb406e3fc",
+      "images": [
+        {
+          "default": true,
+          "file": "catalog/images/moon-phases-tote/101409-93895.jpg",
+          "position": "front",
+          "src": "https://images-api.printify.com/mockup/6b0bf7a3295c80edb406e3fc/101409/93895/moon-phases-tote.jpg?camera_label=front",
+          "variant_ids": [
+            101409
+          ]
+        },
+        {
+          "default": false,
+          "file": "catalog/images/moon-phases-tote/101409-93896.jpg",
+          "position": "back",
+          "src": "https://images-api.printify.com/mockup/6b0bf7a3295c80edb406e3fc/101409/93896/moon-phases-tote.jpg?camera_label=back",
+          "variant_ids": [
+            101409
+          ]
+        },
+        {
+          "default": false,
+          "file": "catalog/images/moon-phases-tote/101409-94286.jpg",
+          "position": "other",
+          "src": "https://images-api.printify.com/mockup/6b0bf7a3295c80edb406e3fc/101409/94286/moon-phases-tote.jpg?camera_label=person-front",
+          "variant_ids": [
+            101409
+          ]
+        },
+        {
+          "default": false,
+          "file": "catalog/images/moon-phases-tote/101409-94287.jpg",
+          "position": "other",
+          "src": "https://images-api.printify.com/mockup/6b0bf7a3295c80edb406e3fc/101409/94287/moon-phases-tote.jpg?camera_label=person-back",
+          "variant_ids": [
+            101409
+          ]
+        }
+      ],
+      "variants": [
+        {
+          "available": true,
+          "cost": 997,
+          "enabled": true,
+          "id": 101409,
+          "price": 2600,
+          "sku": "25633071605024671619",
+          "title": "Natural / 15\" x 16\""
+        }
+      ],
+      "visible": true
+    },
     "triple-moon-tee": {
       "id": "6b0ba48b2808f4b79f09a323",
       "images": [
@@ -744,10 +1619,40 @@
       "id": "6b0ba46f3a7ef5ad0bc1b33e",
       "width": 9921
     },
+    "deskmat-moon-phases-12x22.png": {
+      "height": 3839,
+      "id": "6b0bf77885f7103d7dce7674",
+      "width": 6791
+    },
+    "deskmat-moon-phases-16x32.png": {
+      "height": 5197,
+      "id": "6b0bf77a141f7be50cbbc56b",
+      "width": 9921
+    },
     "mug-moon-phases.png": {
       "height": 379,
       "id": "6b0ba471ea09aac0069f477d",
       "width": 809
+    },
+    "poster-apollo-11-moon-12x18.png": {
+      "height": 5400,
+      "id": "6b0bf77c7bc699b536b5d5c6",
+      "width": 3600
+    },
+    "poster-apollo-11-moon-20x30.png": {
+      "height": 9000,
+      "id": "6b0bf77e85f7103d7dce7675",
+      "width": 6000
+    },
+    "poster-full-moons-2027-12x18.png": {
+      "height": 5400,
+      "id": "6b0bf7803abeef0f3eb9606e",
+      "width": 3600
+    },
+    "poster-full-moons-2027-20x30.png": {
+      "height": 9000,
+      "id": "6b0bf7821f80b2119a2ba2f0",
+      "width": 6000
     },
     "poster-moon-phases-12x18.png": {
       "height": 5400,
@@ -759,6 +1664,16 @@
       "id": "6b0ba475f88507dcb7aefc6f",
       "width": 6000
     },
+    "poster-moon-phases-night-12x18.png": {
+      "height": 5400,
+      "id": "6b0bf7843abeef0f3eb9606f",
+      "width": 3600
+    },
+    "poster-moon-phases-night-20x30.png": {
+      "height": 9000,
+      "id": "6b0bf78646b121083ac1b1f6",
+      "width": 6000
+    },
     "sweatshirt-moon-row-day.png": {
       "height": 240,
       "id": "6b0ba47728f3661db2161f35",
@@ -768,6 +1683,16 @@
       "height": 240,
       "id": "6b0ba4799009c1000fa72773",
       "width": 2480
+    },
+    "tee-full-moon-day.png": {
+      "height": 840,
+      "id": "6b0bf788141f7be50cbbc56d",
+      "width": 840
+    },
+    "tee-full-moon-night.png": {
+      "height": 840,
+      "id": "6b0bf789a41e8967ffffcc21",
+      "width": 840
     },
     "tee-triple-moon-day.png": {
       "height": 600,

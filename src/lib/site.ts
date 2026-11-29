@@ -15,11 +15,28 @@ export const SITE = {
 // follow, in the order Whop returns them.
 export const PRODUCT_ORDER = [
 	"moon-phases-poster",
+	"apollo-11-moon-poster",
+	"full-moons-2027-poster",
+	"moon-phases-night-poster",
+	"moon-calendar-desk-mat-2027",
+	"moon-phases-desk-mat",
+	"moon-phases-mug",
+	"moon-phases-sweatshirt",
+	"full-moon-sweatshirt",
+	"triple-moon-tee",
+	"full-moon-tee",
+	"crescent-moon-tote",
+	"moon-phases-tote",
+] as const;
+
+// The six shown as small pictures on the first screen: one of each kind of thing.
+export const HERO_PICKS = [
+	"moon-phases-poster",
+	"apollo-11-moon-poster",
 	"moon-calendar-desk-mat-2027",
 	"moon-phases-mug",
 	"moon-phases-sweatshirt",
 	"triple-moon-tee",
-	"crescent-moon-tote",
 ] as const;
 
 export function sortProducts<T extends { slug: string }>(items: T[]): T[] {

@@ -37,11 +37,17 @@ def compose(src, out, box_w, box_h, radius=0):
 
 
 def artwork():
-    compose(ROOT / "pod/out/poster-moon-phases-12x18.png",
-            ROOT / "catalog/images/moon-phases-poster/artwork.jpg", 700, 1050)
-    deskmat = ROOT / "pod/out/deskmat-moon-calendar-2027-16x32.png"
-    w, h = Image.open(deskmat).size
-    compose(deskmat, ROOT / "catalog/images/moon-calendar-desk-mat-2027/artwork.jpg", 1080, round(1080 * h / w), 34)
+    for p in CATALOG["products"]:
+        if "artwork" not in p:
+            continue
+        src = ROOT / "pod/out" / p["artwork"]
+        w, h = Image.open(src).size
+        out = ROOT / f"catalog/images/{p['slug']}/artwork.jpg"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        if h > w:  # a poster: portrait, sharp corners
+            compose(src, out, 700, 1050)
+        else:  # a desk mat: landscape, rounded corners
+            compose(src, out, 1080, round(1080 * h / w), 34)
 
 
 def thumbs():
