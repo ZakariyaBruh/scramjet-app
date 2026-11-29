@@ -1,0 +1,94 @@
+# Design
+
+## The idea
+
+A shop that looks like the thing it sells. The only picture is the moon, and it is computed for the date, so it is right. The site is paper and navy, the colours of the printed goods, with one night-dark panel at the top and bottom that is the desk mat's ground.
+
+Moonday sells goods printed with the real phases of the moon, so a first-time visitor should know that in a few seconds. The headline names the range, the six products sit under it as small pictures, and the live moon beside them shows what is printed on them.
+
+An earlier version of this site used jokes and pictures that meant nothing to anyone who had seen it. That is the thing to avoid: every picture and every line has to tell a visitor something they can use.
+
+## The moon
+
+`src/lib/moon.ts` works the moon's position out from the date (Jean Meeus, *Astronomical Algorithms*, chapter 48). `bun run check:moon` tests it against the new and full moons of five eclipses between 2025 and 2027: the worst is 0.09 degrees, about 11 minutes of the moon's motion.
+
+A date takes the name of a main phase (new moon, first quarter, full moon, last quarter) when the moon is within half a day of it. The days between are crescent or gibbous, waxing or waning. Eight equal slices would call a moon that is 59% lit a quarter.
+
+**One inking rule on every product and on the site.** Draw the moon as it looks. On a dark ground the lit part is filled light. On a light ground the part in shadow is filled dark, so a full moon is an empty ring and a new moon a solid disc. Before this was checked, the tee and the tote filled the lit side on light cloth, so the same drawing read as two different phases depending on the product. `pod/src/render-moon.mjs` and `src/components/moon/MoonDisc.tsx` now follow the one rule.
+
+## Colour
+
+Defined as tokens in `src/styles.css` and mapped onto shadcn's semantic names.
+
+| Token | Hex | Used for |
+| --- | --- | --- |
+| paper | `#f7f7f5` | page ground |
+| surface | `#ebebe8` | accordion, step band, picture frames |
+| ink | `#141b30` | text (16:1 on paper) |
+| ink-muted | `#434d6b` | secondary text (7.8:1 on paper, 7.0:1 on surface) |
+| night | `#1f2b4d` | buttons, wordmark, focus ring on paper (12.96:1) |
+| deep | `#0f1730` | the night panels |
+| deep-raised | `#19224a` | the moon's shadow side on deep |
+| moon | `#efe8d2` | the lit moon, text and focus ring on deep (14.46:1) |
+| moon-muted | `#a7b2cf` | secondary text on deep |
+| hairline | `#d9d9d6` | borders |
+
+Focus rings are measured, not assumed: `bun run keyboard` fails if any indicator on the first stops of the home page is under 3:1 against its ground. It caught the navy ring being 1.27:1 on the night panel.
+
+## Type
+
+One typeface, Rethink Sans (variable), at weight 600 for display and headings. Body is 17 px with a 1.55 line height. The scale (`.t-display`, `.t-title`, `.t-line`, `.t-lead`, `.t-h3`, `.t-small`) is in `src/styles.css`; nothing is set below 15 px except three small marks at 12 px: the cart count, the calendar's weekday letters and the step numbers. Headings use `text-wrap: balance` and paragraphs `pretty`. `font-synthesis` is off, so there is no fake bold.
+
+## Layout
+
+One container (`.wrap`, 80 rem, fluid gutter). The first screen is exactly one screen under the header at 1440 x 900: headline, lead, the main action, the six products and the moon with its controls. Product grids are two across on a phone and three from the large breakpoint. Controls are 44 px or more, except the calendar (days and selects 36 px, month arrows 40 px) and two small text buttons (Size guide and the new and full moon dates, 32 px). All clear the 24 px minimum of WCAG 2.5.8.
+
+## Motion
+
+Three durations, one easing. Anything the visitor causes (hover, press, open) stays under 300 ms: underlines 150, lifts 150, small state changes 250. Only the hero's entrance on load is longer: each child rises 12 px and fades in over 600 ms, 40 ms apart. Buttons and option toggles press to 0.98.
+
+The moon's sweep between dates is a spring with a 300 ms visual duration, not a fixed curve: stepping day after day interrupts it, and a spring carries its speed into the next step.
+
+Reduced motion: `MotionConfig reducedMotion="user"` at the root turns the EasyUI components' movement into fades, the CSS block shortens animations, the moon jumps, and the price and percentage digits land instead of rolling.
+
+## Components
+
+shadcn/ui: button, toggle, toggle-group, empty. EasyUI (easyui.site): sheet (the cart), badge (cart count), date picker and calendar (the moon's date), animated number (prices, percent lit), morphing button (Add to cart), unfold accordion (questions, product details), stepper (what happens after an order).
+
+EasyUI components are copied into `src/components/ui/`, so they were changed where they fell short. What changed and why:
+
+- **Unfold accordion**: it pointed at colour tokens this project doesn't define, so its hover state and text colours silently did nothing. It now reads the project's tokens. Titles are headings, the trigger and panel are linked, the focus ring sits inside the trigger so the container can't clip it, and the page can open an item (the size guide link).
+- **Calendar**: month and year selects (any date in a few taps; the arrows alone were hundreds of clicks from 1990), a status line that announces the month, a today marker that reads against the paper, no empty sixth row.
+- **Date picker**: focus moves onto the day when it opens, leaving the calendar closes it, it opens below its trigger and scrolls into view, the trigger is 44 px and its name includes the date.
+- **Animated number**: digits land instead of rolling under reduced motion.
+- **Sheet**: 44 px close button, solid focus ring.
+- **Stepper**: a `label` prop so the list has a real name.
+
+## Copy
+
+Plain and factual. US spelling (the shop ships to the US only). One list of what the shop sells, `SITE.range` in `src/lib/site.ts`, used by the heading, the page title, the description and the footer. No slogans, no reviews, no claims that can't be checked. Anything that makes a promise (production time, tracking emails, the 30 day damage window) has to be kept by whoever runs the shop: see [docs/LAUNCH.md](docs/LAUNCH.md).
+
+## What was rejected, and why
+
+- The first concept, with a joke printed on a crewneck: it meant nothing to someone who had seen the site.
+- Warm cream with a serif and a terracotta accent, near-black with one acid accent, and a hairline broadsheet: the three looks generated sites default to. Nothing in a moon print points to any of them.
+- A lavender palette that UI/UX Pro Max's search returned: it wasn't rooted in the product.
+- Stock photographs as the hero: the products are the pictures, and the moon is the one image a stock library can't supply.
+- A dark mode: the site's two grounds are the printed goods' own, and a third would be a guess.
+
+## How the ten skills were used
+
+| Skill | Used for |
+| --- | --- |
+| Anthropic frontend-design | A two-pass plan before any code, and the test for templated defaults |
+| UI/UX Pro Max | Its design-system search; its output (lavender) was not used |
+| Taste Skill | The ground and typeface for a retail page, copy-lint, the consistency checker and the finish gate (results in [docs/REVIEW.md](docs/REVIEW.md)) |
+| Impeccable | Its rules for hierarchy, spacing, type, motion and copy, applied by hand. Its launcher program was not run |
+| buildwithclaude subagents | The ui-ux-designer and accessibility-specialist agents each reviewed the running site independently; both lists were checked against the code and fixed |
+| Bencium UX | Starting from evidence and type, not decoration: the moon is the only picture. Its rule against SVG applies to its own first round of exploration, not to the product art |
+| shadcn | Components added by its rules; `components.json` was written by hand because its init is interactive |
+| Apple Design | Foundations review of the web build: 44 pt targets, contrast figures, text sizes, reduced motion, writing, and "remove one accessory" |
+| 12 principles of animation (userinterface-wiki) and motion design | Timings, springs for interruptible motion, press states, stagger, easing, tabular numerals, text wrap. No Lottie files are used: the moon is animated from its own maths |
+| AccessLint (accessibility-audit) | The WCAG 2.2 audit in two tiers: axe-core over 15 states, then 26 hands-on keyboard, focus, reflow and reduced-motion checks |
+
+Where two skills disagreed the stricter rule won: hover timings (motion design allows 350 ms, the animation rules say under 300), hero stagger (80 ms against under 50), the hero's height (the taste kit wants exactly one screen, the UX review wants goods in view, so the goods are inside the one screen).
