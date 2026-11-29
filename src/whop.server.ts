@@ -671,6 +671,7 @@ export async function loadProductView(
 		image: gallery[0] ?? null,
 		gallery,
 		galleryTags: galleryTags(product.metadata?.gallery_tags, gallery.length),
+		personalise: typeof product.metadata?.personalise === "string" ? product.metadata.personalise : null,
 		options,
 		plans,
 		defaultPlanId: opening?.id ?? null,

@@ -17,6 +17,8 @@ export type ProductView = {
 	gallery: string[];
 	/** One word per gallery picture (a colour), or an empty string for a picture that belongs to no colour. */
 	galleryTags: string[];
+	/** "birthday" when the page asks for a date and the order is made for it; null for an ordinary product. */
+	personalise: string | null;
 	options: VariantOption[];
 	plans: PlanChoice[];
 	defaultPlanId: string | null;

@@ -6,6 +6,7 @@
 // Prints the Printify order ids it made so they can be cancelled (the script does not touch Printify itself).
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 const require = createRequire(new URL('../', import.meta.url).pathname + 'node_modules/');
 const { Webhook } = require('standardwebhooks');
 const base = process.argv[2] || 'http://localhost:3000';
@@ -52,5 +53,32 @@ r = await post('payment.succeeded', payment(`pay_TEST_${stamp}_e`, { shipping_ad
 check('an incomplete address is refused', r.code === 200 && r.text === 'refused', `${r.code} ${r.text}`);
 r = await post('payment.succeeded', payment(`pay_TEST_${stamp}_f`, { line_items: [{ variant_id: 'plan_doesnotexist', quantity: 1 }] }));
 check('an unknown variant is not ordered', r.code !== 200 || r.text === 'refused', `${r.code} ${r.text}`);
+// A birthday item: make a variant for a date on the hidden orders product the way the page does, order it, and delete it.
+const whop = (...args) => JSON.parse(execFileSync('whop', [...args, '--format', 'json'], { encoding: 'utf8' }));
+const account = JSON.parse(readFileSync(new URL('../catalog/catalog.json', import.meta.url), 'utf8')).whop_account_id;
+const dates = [];
+try {
+  // Every birthday product, on its first variant: a variant made for the date, ordered on Printify (not sent), and
+  // the variant deleted afterwards. Printify must take the artwork and the one-off product for each blueprint.
+  let n = 0;
+  for (const [slug, product] of Object.entries(state.products)) {
+    if (!product.engine) continue;
+    const template = Object.values(product.variants)[0];
+    const meta = whop('variants', 'get', template.id).metadata;
+    const dated = whop('variants', 'create', '--account_id', account, '--product_id', product.engine,
+      '--title', 'test, Mar 10, 1996', '--attributes', JSON.stringify({ ...template.attributes, date: '1996-03-10' }), '--billing_type', 'one_time', '--initial_price', String(template.price_cents / 100), '--currency', 'usd',
+      '--unlimited_stock', '--allow_multiple_quantity', '--visibility', 'hidden', '--metadata', JSON.stringify({ ...meta, birthday: '1996-03-10', template_variant_id: template.id }));
+    dates.push(dated.id);
+    const id = `pay_TEST_${stamp}_bday${n++}`;
+    r = await post('payment.succeeded', payment(id, { line_items: [{ variant_id: dated.id, quantity: 1, product_title: slug, variant_title: 'test' }] }));
+    check(`${slug}: a birthday item is made and ordered`, r.code === 200 && r.text === 'ordered', `${r.code} ${r.text}   (${id})`);
+    if (n === 1) {
+      r = await post('payment.succeeded', payment(`pay_TEST_${stamp}_h`, { line_items: [{ variant_id: template.id, quantity: 1 }] }));
+      check('the undated template variant is refused', r.code === 200 && r.text === 'refused', `${r.code} ${r.text}`);
+    }
+  }
+} finally {
+  for (const id of dates) { try { whop('variants', 'delete', id); } catch {} }
+}
 console.log(`\n${results.filter(Boolean).length}/${results.length} passed`);
 process.exit(results.every(Boolean) ? 0 : 1);

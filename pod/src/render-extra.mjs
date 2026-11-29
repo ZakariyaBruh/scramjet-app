@@ -6,6 +6,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { litPath, nextPhaseAt } from '../../src/lib/moon.ts';
+import { birthdayArt, LAYOUT_NAMES } from '../../src/lib/birthday-art.ts';
 
 const require = createRequire('/opt/node-tools/node_modules/');
 const { chromium } = require('playwright');
@@ -56,6 +57,15 @@ const MAIN_NAMES = { 0: 'New moon', 90: 'First quarter', 180: 'Full moon', 270: 
 
 const browser = await chromium.launch();
 try {
+  // ---- Birthday products: one sample date, as an SVG (Printify turns it into a picture itself). The order handler
+  // makes the real ones from src/lib/birthday-art.ts with the buyer's date.
+  if (want('birthday')) {
+    for (const layout of LAYOUT_NAMES) {
+      writeFileSync(resolve(out, `birthday-${layout}.svg`), birthdayArt(layout, '1996-03-10').svg);
+      console.log('wrote', `birthday-${layout}.svg`);
+    }
+  }
+
   // ---- Candle label, 900 x 600 at 2x: the eight phases in a row, and the name.
   if (want('candle')) {
     const W = 1800, H = 1200, r = 92, pitch = (W - 2 * 170) / 7;

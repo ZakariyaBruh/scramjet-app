@@ -831,6 +831,491 @@
         "72763-16651",
         "72763-16650"
       ]
+    },
+    {
+      "slug": "birthday-moon-poster",
+      "kind": "poster",
+      "collection": "prints",
+      "title": "Birthday moon poster",
+      "headline": "The moon on the day you were born, with the date, on a matte poster",
+      "description": "Matte poster on archival paper, 12 x 18 or 20 x 30 in, unframed. Enter any date, such as a birthday or an anniversary, and we make it with the moon as it looked that day: its phase and how much of it was lit, the date beneath, in pale ink on deep navy. Made to order. Pictured with March 10, 1996. The moon is at 12:00 UTC on your date, so in your time zone it can fall a day either side. Check the date before you order: each one is made for you and can't be changed or returned.",
+      "blueprint_id": 282,
+      "print_provider_id": 2,
+      "variant_ids": [
+        43138,
+        43147
+      ],
+      "price_cents": 3200,
+      "variant_prices": {
+        "43138": 3200,
+        "43147": 4200
+      },
+      "art": {
+        "43138": {
+          "file": "birthday-poster-12x18.svg",
+          "x": 0.5,
+          "y": 0.5,
+          "scale": 1
+        },
+        "43147": {
+          "file": "birthday-poster-20x30.svg",
+          "x": 0.5,
+          "y": 0.5,
+          "scale": 1
+        }
+      },
+      "personalise": "birthday",
+      "layouts": {
+        "43138": "poster-12x18",
+        "43147": "poster-20x30"
+      },
+      "gallery": [
+        "43138-94683",
+        "43147-94700",
+        "43138-99402"
+      ]
+    },
+    {
+      "slug": "birthday-moon-mug",
+      "kind": "mug",
+      "collection": "drinkware",
+      "title": "Birthday moon mug, 11 oz",
+      "headline": "The moon on your date, with the date, on a white ceramic mug, 11 oz",
+      "description": "White ceramic mug, 11 oz (0.33 l), with a C-handle. Lead-free and BPA-free. Enter any date and we make it with the moon as it looked that day and the date beneath, in navy, once on each side of the handle. Made to order. Pictured with March 10, 1996. The moon is at 12:00 UTC on your date, so in your time zone it can fall a day either side. Check the date before you order: each one is made for you and can't be changed or returned.",
+      "blueprint_id": 68,
+      "print_provider_id": 1,
+      "variant_ids": [
+        33719
+      ],
+      "price_cents": 2400,
+      "art": {
+        "all": [
+          {
+            "file": "birthday-mug.svg",
+            "x": 0.25,
+            "y": 0.5,
+            "scale": 0.3
+          },
+          {
+            "file": "birthday-mug.svg",
+            "x": 0.75,
+            "y": 0.5,
+            "scale": 0.3
+          }
+        ]
+      },
+      "personalise": "birthday",
+      "layouts": {
+        "33719": "mug"
+      },
+      "gallery": [
+        "33719-6402",
+        "33719-10395",
+        "33719-6400"
+      ]
+    },
+    {
+      "slug": "birthday-moon-tote",
+      "kind": "tote",
+      "collection": "bags",
+      "title": "Birthday moon tote",
+      "headline": "The moon on your date, with the date, on a cotton canvas tote, 15 x 16 in",
+      "description": "Tote bag in 100% cotton canvas, 12 oz fabric, 15 x 16 in, with 20 in handles cut from the same canvas. Enter any date and we make it with the moon as it looked that day and the date beneath, in navy, on one side. Made to order. Pictured with March 10, 1996. The moon is at 12:00 UTC on your date, so in your time zone it can fall a day either side. Check the date before you order: each one is made for you and can't be changed or returned.",
+      "blueprint_id": 1313,
+      "print_provider_id": 29,
+      "variant_ids": [
+        101409
+      ],
+      "price_cents": 2600,
+      "art": {
+        "all": {
+          "file": "birthday-tote.svg",
+          "x": 0.5,
+          "y": 0.4,
+          "scale": 0.62
+        }
+      },
+      "personalise": "birthday",
+      "layouts": {
+        "101409": "tote"
+      },
+      "gallery": [
+        "101409-93895",
+        "101409-94286",
+        "101409-94287"
+      ]
+    },
+    {
+      "slug": "birthday-moon-candle",
+      "kind": "candle",
+      "collection": "home",
+      "title": "Birthday moon candle, 9 oz",
+      "headline": "Your date's moon and the date on a soy wax candle, 9 oz, eight scents",
+      "description": "Scented soy wax candle in a 9 oz glass jar (2.8 x 3.5 in), with a cotton wick. Enter any date and we make the label with the moon as it looked that day and the date beside it. Eight scents: clean cotton, white sage and lavender, sea salt and orchid, cinnamon vanilla, apple harvest, coconut cream and cardamom, peppered passionfruit, or unscented. Made to order. Pictured with March 10, 1996. The moon is at 12:00 UTC on your date, so in your time zone it can fall a day either side. Check the date before you order: each one is made for you and can't be changed or returned.",
+      "blueprint_id": 1048,
+      "print_provider_id": 219,
+      "price_cents": 3400,
+      "personalise": "birthday",
+      "gallery": [
+        "104683-110084",
+        "104683-110128",
+        "104683-110111",
+        "104683-110092"
+      ],
+      "variant_ids": [
+        80301,
+        80303,
+        104683,
+        93541,
+        93542,
+        104681,
+        104682,
+        80302
+      ],
+      "art": {
+        "all": {
+          "file": "birthday-candle.svg",
+          "x": 0.5,
+          "y": 0.5,
+          "scale": 1
+        }
+      },
+      "layouts": {
+        "80301": "candle",
+        "80303": "candle",
+        "104683": "candle",
+        "93541": "candle",
+        "93542": "candle",
+        "104681": "candle",
+        "104682": "candle",
+        "80302": "candle"
+      }
+    },
+    {
+      "slug": "birthday-moon-magnet",
+      "kind": "magnet",
+      "collection": "home",
+      "title": "Birthday moon magnet",
+      "headline": "Your date's moon and the date on a flat magnet, 3 or 4 in square",
+      "description": "Flat magnet with a magnetic backing and a white vinyl face, 3 x 3 in or 4 x 4 in. Enter any date and we make it with the moon as it looked that day and the date beneath, on deep navy. Made to order. Pictured with March 10, 1996. The moon is at 12:00 UTC on your date, so in your time zone it can fall a day either side. Check the date before you order: each one is made for you and can't be changed or returned.",
+      "blueprint_id": 428,
+      "print_provider_id": 99,
+      "price_cents": 1400,
+      "personalise": "birthday",
+      "gallery": [
+        "62034-3378",
+        "62034-3381",
+        "62035-3382"
+      ],
+      "variant_ids": [
+        62034,
+        62035
+      ],
+      "variant_prices": {
+        "62034": 1400,
+        "62035": 1600
+      },
+      "art": {
+        "all": {
+          "file": "birthday-magnet.svg",
+          "x": 0.5,
+          "y": 0.5,
+          "scale": 1
+        }
+      },
+      "layouts": {
+        "62034": "magnet",
+        "62035": "magnet"
+      }
+    },
+    {
+      "slug": "birthday-moon-pin",
+      "kind": "pin",
+      "collection": "accessories",
+      "title": "Birthday moon pin",
+      "headline": "Your date's moon and the date on a pin-back button, 1.25 or 2.25 in",
+      "description": "Round pin-back button in metal with a glossy, scratch-resistant face and a safety pin on the back, 1.25 in or 2.25 in across. Enter any date and we make it with the moon as it looked that day and a short date beneath, on deep navy. Made to order. Pictured with March 10, 1996. The moon is at 12:00 UTC on your date, so in your time zone it can fall a day either side. Check the date before you order: each one is made for you and can't be changed or returned.",
+      "blueprint_id": 430,
+      "print_provider_id": 99,
+      "price_cents": 1400,
+      "personalise": "birthday",
+      "gallery": [
+        "62071-98418",
+        "62070-98420",
+        "62071-98421"
+      ],
+      "variant_ids": [
+        62070,
+        62071
+      ],
+      "variant_prices": {
+        "62070": 1400,
+        "62071": 1500
+      },
+      "art": {
+        "all": {
+          "file": "birthday-pin.svg",
+          "x": 0.5,
+          "y": 0.5,
+          "scale": 1
+        }
+      },
+      "layouts": {
+        "62070": "pin",
+        "62071": "pin"
+      }
+    },
+    {
+      "slug": "birthday-moon-puzzle",
+      "kind": "puzzle",
+      "collection": "home",
+      "title": "Birthday moon puzzle",
+      "headline": "Your date's moon and the date as a jigsaw puzzle: 120, 252 or 500 pieces",
+      "description": "Jigsaw puzzle in chipboard, in a gift-ready box that carries the same picture: 120 pieces (10 x 8 in), 252 pieces (14 x 11 in) or 500 pieces (20 x 16 in). Enter any date and we make it with the moon as it looked that day and the date beneath, on deep navy. Made to order. Pictured with March 10, 1996. The moon is at 12:00 UTC on your date, so in your time zone it can fall a day either side. Check the date before you order: each one is made for you and can't be changed or returned.",
+      "blueprint_id": 616,
+      "print_provider_id": 99,
+      "price_cents": 3200,
+      "personalise": "birthday",
+      "gallery": [
+        "72663-16362",
+        "72663-16397",
+        "72663-16494"
+      ],
+      "variant_ids": [
+        72663,
+        72664,
+        72665
+      ],
+      "variant_prices": {
+        "72663": 3200,
+        "72664": 3800,
+        "72665": 4600
+      },
+      "art": {
+        "all": {
+          "file": "birthday-puzzle.svg",
+          "x": 0.5,
+          "y": 0.5,
+          "scale": 1
+        }
+      },
+      "layouts": {
+        "72663": "puzzle",
+        "72664": "puzzle",
+        "72665": "puzzle"
+      }
+    },
+    {
+      "slug": "birthday-moon-desk-mat",
+      "kind": "deskmat",
+      "collection": "desk",
+      "title": "Birthday moon desk mat",
+      "headline": "Your date's moon and the date across a 3 mm neoprene desk mat",
+      "description": "Desk mat in 3 mm neoprene with an anti-slip backing and a hemmed edge, 12 x 22 in or 16 x 32 in. Enter any date and we make it with the moon as it looked that day and the date beside it, on deep navy. Made to order. Pictured with March 10, 1996. The moon is at 12:00 UTC on your date, so in your time zone it can fall a day either side. Check the date before you order: each one is made for you and can't be changed or returned.",
+      "blueprint_id": 488,
+      "print_provider_id": 1,
+      "price_cents": 4000,
+      "personalise": "birthday",
+      "gallery": [
+        "65241-6569",
+        "65241-6573",
+        "72580-16172"
+      ],
+      "variant_ids": [
+        65241,
+        72580
+      ],
+      "variant_prices": {
+        "65241": 4000,
+        "72580": 4800
+      },
+      "art": {
+        "65241": {
+          "file": "birthday-deskmat-12x22.svg",
+          "x": 0.5,
+          "y": 0.5,
+          "scale": 1
+        },
+        "72580": {
+          "file": "birthday-deskmat-16x32.svg",
+          "x": 0.5,
+          "y": 0.5,
+          "scale": 1
+        }
+      },
+      "layouts": {
+        "65241": "deskmat-12x22",
+        "72580": "deskmat-16x32"
+      }
+    },
+    {
+      "slug": "birthday-moon-cap",
+      "kind": "cap",
+      "collection": "apparel",
+      "title": "Birthday moon dad cap",
+      "headline": "Your date's moon and a short date, stitched in pale thread on a dad cap",
+      "description": "Classic unstructured dad cap in 100% cotton, six panels, with an adjustable brass buckle. Enter any date and we embroider the moon as it looked that day with a short date beneath, in pale thread on the front. One size. Navy or black. Made to order. Pictured with March 10, 1996. The moon is at 12:00 UTC on your date, so in your time zone it can fall a day either side. Check the date before you order: each one is made for you and can't be changed or returned.",
+      "blueprint_id": 1447,
+      "print_provider_id": 99,
+      "price_cents": 4000,
+      "personalise": "birthday",
+      "gallery": [
+        "105377-102307",
+        "105372-102307",
+        "105377-112104",
+        "105372-112104"
+      ],
+      "variant_ids": [
+        105377,
+        105372
+      ],
+      "art": {
+        "all": {
+          "file": "birthday-cap.svg",
+          "x": 0.5,
+          "y": 0.5,
+          "scale": 0.55,
+          "position": "front"
+        }
+      },
+      "layouts": {
+        "105377": "cap",
+        "105372": "cap"
+      },
+      "gallery_tags": [
+        "Navy",
+        "Black",
+        "Navy",
+        "Black"
+      ]
+    },
+    {
+      "slug": "birthday-moon-tee",
+      "kind": "tee",
+      "collection": "apparel",
+      "title": "Birthday moon tee",
+      "headline": "Your date's moon and the date on a soft cotton tee",
+      "description": "Unisex tee in soft cotton, in Navy or Natural, sizes S to 2XL. Enter any date and we put the moon as it looked that day with the date beneath, on the chest: pale on Navy, navy on Natural. Made to order. Pictured with March 10, 1996. The moon is at 12:00 UTC on your date, so in your time zone it can fall a day either side. Check the date before you order: each one is made for you and can't be changed or returned.",
+      "blueprint_id": 6,
+      "print_provider_id": 29,
+      "price_cents": 3200,
+      "personalise": "birthday",
+      "gallery": [
+        "11980-102005",
+        "11986-102005",
+        "11980-102001",
+        "11986-102001"
+      ],
+      "color_options": [
+        "Navy",
+        "Natural"
+      ],
+      "size_options": [
+        "S",
+        "M",
+        "L",
+        "XL",
+        "2XL"
+      ],
+      "size_upcharge_cents": {
+        "2XL": 200
+      },
+      "art": {
+        "Navy": {
+          "file": "birthday-tee-night.svg",
+          "x": 0.5,
+          "y": 0.33,
+          "scale": 0.4
+        },
+        "Natural": {
+          "file": "birthday-tee-day.svg",
+          "x": 0.5,
+          "y": 0.33,
+          "scale": 0.4
+        }
+      },
+      "layouts": {
+        "11980": "tee-day",
+        "11981": "tee-day",
+        "11982": "tee-day",
+        "11983": "tee-day",
+        "11984": "tee-day",
+        "11986": "tee-night",
+        "11987": "tee-night",
+        "11988": "tee-night",
+        "11989": "tee-night",
+        "11990": "tee-night"
+      },
+      "gallery_tags": [
+        "Natural",
+        "Navy",
+        "Natural",
+        "Navy"
+      ]
+    },
+    {
+      "slug": "birthday-moon-sweatshirt",
+      "kind": "crewneck",
+      "collection": "apparel",
+      "title": "Birthday moon sweatshirt",
+      "headline": "Your date's moon and the date on a crewneck sweatshirt",
+      "description": "Unisex crewneck sweatshirt, a 50/50 cotton and polyester blend, in Navy or Sand, sizes S to 2XL. Enter any date and we put the moon as it looked that day with the date beneath on the chest: pale on Navy, navy on Sand. Made to order. Pictured with March 10, 1996. The moon is at 12:00 UTC on your date, so in your time zone it can fall a day either side. Check the date before you order: each one is made for you and can't be changed or returned.",
+      "blueprint_id": 49,
+      "print_provider_id": 29,
+      "price_cents": 5400,
+      "personalise": "birthday",
+      "gallery": [
+        "25456-98502",
+        "25450-98502",
+        "25456-100648",
+        "25450-100648"
+      ],
+      "color_options": [
+        "Navy",
+        "Sand"
+      ],
+      "size_options": [
+        "S",
+        "M",
+        "L",
+        "XL",
+        "2XL"
+      ],
+      "size_upcharge_cents": {
+        "2XL": 400
+      },
+      "art": {
+        "Navy": {
+          "file": "birthday-sweatshirt-night.svg",
+          "x": 0.5,
+          "y": 0.32,
+          "scale": 0.38
+        },
+        "Sand": {
+          "file": "birthday-sweatshirt-day.svg",
+          "x": 0.5,
+          "y": 0.32,
+          "scale": 0.38
+        }
+      },
+      "layouts": {
+        "25388": "sweatshirt-night",
+        "25394": "sweatshirt-day",
+        "25419": "sweatshirt-night",
+        "25425": "sweatshirt-day",
+        "25450": "sweatshirt-night",
+        "25456": "sweatshirt-day",
+        "25481": "sweatshirt-night",
+        "25487": "sweatshirt-day",
+        "25512": "sweatshirt-night",
+        "25518": "sweatshirt-day"
+      },
+      "gallery_tags": [
+        "Sand",
+        "Navy",
+        "Sand",
+        "Navy"
+      ]
     }
   ],
   "fees": {

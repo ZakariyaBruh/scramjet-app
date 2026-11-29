@@ -7,6 +7,8 @@ import { ShoppingBagIcon } from "lucide-react";
 import { AnimatedNumber } from "../components/ui/animated-number";
 import { Button } from "../components/ui/button";
 import { MorphingButton, type ButtonStatusState } from "../components/ui/morphing-button";
+import { BirthdayBuy } from "../components/product/BirthdayBuy";
+import { layoutFor } from "../lib/birthday-art.ts";
 import { UnfoldAccordion } from "../components/ui/unfold-accordion";
 import { ToggleGroup, ToggleGroupItem } from "../components/ui/toggle-group";
 import { SITE } from "../lib/site";
@@ -256,7 +258,8 @@ function ProductPage() {
 	const tagOf = (index: number) => product.galleryTags[index] ?? "";
 	const [added, setAdded] = useState<ButtonStatusState>("idle");
 	const [info, setInfo] = useState<string[]>(["details"]);
-	const sizeRows = SIZE_TABLES[Route.useParams().slug];
+	const slug = Route.useParams().slug;
+	const sizeRows = SIZE_TABLES[slug];
 	// Opens the Sizing panel and brings it into view, for the Size guide link by the size options.
 	const showSizeGuide = () => {
 		setInfo(["sizing"]);
@@ -413,6 +416,15 @@ function ProductPage() {
 									quoted={quotedPrice(quote, plan.id)}
 								/>
 								{plan.available ? (
+									product.personalise === "birthday" ? (
+										<BirthdayBuy
+											layout={layoutFor(slug, plan.attributes)}
+											templatePlanId={plan.id}
+											productTitle={product.title}
+											image={product.image}
+											onAdd={() => trackProduct("add_to_cart", product.id, plan, quote)}
+										/>
+									) : (
 									<>
 										<MorphingButton
 											type="button"
@@ -460,6 +472,7 @@ function ProductPage() {
 											/>
 										) : null}
 									</>
+									)
 								) : (
 									<Button type="button" size="lg" className="h-12 w-full text-base" disabled>
 										Sold out

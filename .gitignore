@@ -12,3 +12,7 @@ pod/src/.tmp/
 .shots/
 __pycache__/
 .DS_Store
+
+# Working files the sync scripts make: rebuilt by mockups.py and the pod/ renderers, and too big to ship in the app's source (Whop caps it at 50 MB)
+catalog/images/
+pod/out/

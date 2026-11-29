@@ -1,6 +1,6 @@
 # Launch
 
-The shop went live on November 29, 2026 at the owner's request, with all 20 products on sale. **Paid orders go to Printify automatically** (section 3), but no real order has gone through yet. The items below need your accounts, your money or your say-so; the order is the order I'd do them in.
+The shop went live on November 29, 2026 at the owner's request, with all 31 products on sale. **Paid orders go to Printify automatically** (section 3), but no real order has gone through yet. The items below need your accounts, your money or your say-so; the order is the order I'd do them in.
 
 ## 1. Things only you can do
 
@@ -27,7 +27,7 @@ Replace the mockups with photographs of these once you have them. Real photograp
 
 ## 3. Orders: automatic, not yet seen with a real payment
 
-When a payment succeeds, Whop posts `payment.succeeded` to `https://moonday.whop.site/api/whop-webhook` (webhook `hook_d7zwoJrtRGRSF`, "Moonday: order to Printify"). `src/fulfil.server.ts` checks the signature, reads the payment from Whop, creates the order on Printify from the buyer's shipping address and each item's Whop variant metadata (`printify_product_id`, `printify_variant_id`). **What happens next depends on the app secret `FULFIL_MODE`.** Unset (today): the order is saved on Printify but not sent, nothing is charged, and the team gets "New order to send on Printify"; you open it in Printify and send it to production when you have been paid and can cover it. `FULFIL_MODE=send` (`whop apps secrets set --secret FULFIL_MODE=send`): it is sent to production at once and the team gets "Order sent to Printify".
+When a payment succeeds, Whop posts `payment.succeeded` to `https://moonday.whop.site/api/whop-webhook` (webhook `hook_d7zwoJrtRGRSF`, "Moonday: order to Printify"). `src/fulfil.server.ts` checks the signature, reads the payment from Whop, creates the order on Printify from the buyer's shipping address and each item's Whop variant metadata (`printify_product_id`, `printify_variant_id`). **What happens next depends on the app secret `FULFIL_MODE`.** It is `send` (since a card was put on Printify): the order is sent to production at once and the team gets "Order sent to Printify". Unset or anything else: the order is saved on Printify but not sent, nothing is charged, and the team gets "New order to send on Printify" to send by hand. Switch with `whop apps secrets set --secret FULFIL_MODE=draft` (or `send`).
 
 It orders only if the payment is paid and not refunded, has a complete US address, every quantity is 1 to 10, every item has its Printify ids, and the amount charged for the goods is at least 80% of list price (a promo code takes at most 10%). If any check fails nothing is ordered and the team gets "Order needs attention" with the reason: place that one by hand. A repeated webhook can't order twice (Printify keeps the payment id as `metadata.shop_order_id` and the handler looks for it first). A passing problem, such as Printify being down, answers 503 so Whop sends the event again. Printify emails the buyer its tracking details (`send_shipping_notification`).
 
@@ -37,11 +37,26 @@ Secrets on the app: `WHOP_WEBHOOK_KEY` (the webhook's signing secret), `PRINTIFY
 
 **Not tested, because it needs a real payment:** that a live payment carries the shipping address and line items the way Whop's types say, that Printify takes a real order into production, and the shipping email. Watch the first real order: it should appear on Printify as "in production" within a minute, with a notification. If it doesn't, check `whop webhooks deliveries hook_d7zwoJrtRGRSF` and `whop apps logs`, and place it by hand.
 
-**Money:** Printify charges for an order the moment it is sent to production (one mug costs about $15 including shipping), and the buyer's payment reaches you through Whop later, and only after payouts are verified (section 1). With no card or funds on Printify, no order can be sent: that is why `FULFIL_MODE` is not `send`. The first order needs money from somewhere (a card on Printify, or the Whop payout once it arrives); after that, sales fund the next orders, a few days behind. Until then the site's "ships in one to three business days" is optimistic. A customer who has paid for something you can't produce is owed a refund.
+**Money:** Printify charges for an order the moment it is sent to production (one mug costs about $15 including shipping), and the buyer's payment reaches you through Whop later, and only after payouts are verified (section 1). The shop has a $50 buffer on a card saved at Printify: that covers about two to four orders before the Whop payouts arrive, and an order that Printify can't charge for is not sent (the team is told) rather than lost. Keep an eye on the balance: a birthday desk mat costs about $23 to make and ship, a large puzzle about $30. A customer who has paid for something you can't produce is owed a refund.
 
 Still by hand: nothing in the normal path. Tracking numbers are not copied back to the Whop order (`whop shipments`); buyers get Printify's email instead.
 
-## 4. Pausing and resuming
+## 4. The birthday products
+
+Eleven products let the buyer pick a date: a poster, mug, tote, tee, sweatshirt, cap, candle, desk mat, puzzle, magnet and pin (slugs `birthday-moon-*`). The page asks for the date, shows exactly what will be made, and adding to the cart makes a Whop variant for that date.
+
+How it fits together: each product on the shelf has template variants (one per size or colour) that carry the price, the picture and, in their metadata, `personalise: birthday`, the artwork `layout` and the Printify blueprint, provider and variant. Picking a date copies a template onto a hidden "orders" product of its own (`engine_product_id`; its variants carry a date as well as a size) and returns that variant for the cart. The receipt names the date. When the payment succeeds the order handler reads the date and layout from that variant, draws the artwork (`src/lib/birthday-art.ts`, the same code as the preview), uploads it to Printify as an SVG, creates a one-off Printify product from it (named "Birthday moon DATE (PAYMENT ID)", left in the shop as the record) and orders that. The moon is at 12:00 UTC on the date, as on the calendar and desk mat.
+
+Things to know:
+
+- **Nothing can be changed or returned once made**, and the product pages say so. A date typed wrong is the buyer's to check in the preview; the shipping and refund text already excludes returns for anything made to order.
+- **Whop will hold a lot of variants**: one per add-to-cart, hidden, under the "orders" products (twelve a visitor an hour at most). They are harmless. Delete old ones in Whop if the list ever bothers you.
+- **A bought template (no date)** can only happen by someone going around the page. The order handler refuses it and tells the team.
+- **Printify's product list will grow** by one product per birthday order. Delete the old ones when you like; an order keeps its own copy of what was printed (I haven't confirmed this against a real order, so keep them until the order has shipped).
+- **Pin and cap**: the pin shows a short date (it's small and round); the cap is embroidered, so it has only the moon and a short date, in pale thread on Navy or Black.
+- `bun run birthday` tests the pages, the variants and the checkout; `bun run fulfil` orders one dated item of every birthday product on Printify without sending it (cancel those orders and delete the one-off products afterwards).
+
+## 5. Pausing and resuming
 
 The shop is live: products are visible with unlimited stock and the storefront is deployed. The commands that did it, and the one that undoes it:
 
@@ -59,11 +74,12 @@ A custom domain is `whop domains`, and `SITE.origin` in `src/lib/site.ts` should
 
 | | |
 | --- | --- |
-| Products on Whop | 20, all visible with unlimited stock |
-| Products on Printify | 20, created in the shop and never published to a sales channel; 0 orders (checked through the API) |
+| Products on Whop | 31, all visible with unlimited stock |
+| Products on Printify | 31 (plus one one-off product per birthday order), created in the shop and never published to a sales channel; 0 orders (checked through the API) |
 | Storefront | deployed at moonday.whop.site |
 | Referrals | on, after a first order: a friend gets 8% off, the customer 10% for good ([REFERRALS.md](REFERRALS.md)) |
 | Contact | a form at `/contact`, delivered as a Whop notification to the team. Accepted by Whop in a live test; arrival in your Whop not yet confirmed |
 | Affiliates | off on every product. Commissions would cost more than the margin |
-| Orders | a signed Whop webhook saves the Printify order; you send it to production (FULFIL_MODE=send would do that automatically). Tested except with a real payment |
+| Orders | automatic (`FULFIL_MODE=send`): a signed Whop webhook places the Printify order and sends it to production. Tested except with a real payment |
+| Birthday products | 11, each made for a date the buyer picks (section 4). Tested to the Printify order, not with a real payment |
 | Open items | funds on the Printify account, the first real order, sales tax check, payouts verification, confirming contact messages reach you, the first real order (referral link, emails, print quality) |

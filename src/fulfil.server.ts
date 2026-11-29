@@ -1,4 +1,5 @@
 import { unwrapWebhook } from "@whop/sdk/helpers";
+import { birthdayArt, LAYOUTS, type LayoutName, parseBirthday } from "./lib/birthday-art.ts";
 import { storefrontAccountId, whopClient } from "./whop.server";
 
 // Automatic orders. When a payment succeeds on Whop, Whop posts `payment.succeeded` to
@@ -92,7 +93,10 @@ const splitName = (full: string): { first_name: string; last_name: string } => {
 };
 
 // The Printify ids kept on a Whop variant, and the price the shop asked for it (dollars).
-async function printifyIdsOf(variantId: string): Promise<{ product: string; variant: number; price: number } | null> {
+type Personal = { birthday: string; layout: LayoutName; blueprint: number; provider: number };
+type Ids = { product: string; variant: number; price: number; personal: Personal | null };
+
+async function printifyIdsOf(variantId: string): Promise<Ids | null> {
 	let variant;
 	try {
 		variant = await whopClient({ timeoutInSeconds: 8, maxRetries: 2 }).variants.retrieve({ id: variantId });
@@ -105,7 +109,18 @@ async function printifyIdsOf(variantId: string): Promise<{ product: string; vari
 	const product = String(meta.printify_product_id ?? "");
 	const id = Number(meta.printify_variant_id);
 	if (!product || !Number.isInteger(id)) return null;
-	return { product, variant: id, price: Number(variant.initial_price) };
+	// A birthday variant (made for one date by src/personalise.server.ts) carries the date, the layout of its
+	// artwork and what Printify needs to make a one-off product from it.
+	let personal: Personal | null = null;
+	if (meta.personalise === "birthday") {
+		const layout = String(meta.layout ?? "") as LayoutName;
+		const blueprint = Number(meta.printify_blueprint_id);
+		const provider = Number(meta.printify_provider_id);
+		// A template (no date) can't be made: it is a variant someone bought around the page.
+		if (!parseBirthday(meta.birthday) || !(layout in LAYOUTS) || !Number.isInteger(blueprint) || !Number.isInteger(provider)) return null;
+		personal = { birthday: String(meta.birthday), layout, blueprint, provider };
+	}
+	return { product, variant: id, price: Number(variant.initial_price), personal };
 }
 
 /** Everything that stops an order being placed, or null when the payment is fit to order. */
@@ -119,6 +134,40 @@ export function problemWith(payment: PaymentLike): string | null {
 	}
 	if ((to.country ?? "").toUpperCase() !== "US") return `the shipping country is ${to.country ?? "missing"}; the shop ships to the US only`;
 	return null;
+}
+
+const toBase64 = (text: string) => {
+	let binary = "";
+	for (const byte of new TextEncoder().encode(text)) binary += String.fromCharCode(byte);
+	return btoa(binary);
+};
+
+// One line of the Printify order. An ordinary item is the product already in the shop. A birthday item has
+// no product yet: its artwork is drawn for the date, uploaded (Printify turns the SVG into a picture), and a
+// one-off product is made from it, which the order then names. The one-off product stays in the shop as the
+// record of what was made.
+async function orderLine(shop: string, paymentId: string, ids: Ids, quantity: number, index: number): Promise<{ product_id: string; variant_id: number; quantity: number }> {
+	if (!ids.personal) return { product_id: ids.product, variant_id: ids.variant, quantity };
+	const { birthday, layout, blueprint, provider } = ids.personal;
+	const art = birthdayArt(layout, birthday);
+	if (!art) throw new Error(`No artwork for ${layout} on ${birthday}`);
+	const upload = await printify("POST", "/v1/uploads/images.json", { file_name: `birthday-${paymentId}-${index}.svg`, contents: toBase64(art.svg) });
+	if (!upload.ok) throw new Error(`Printify refused the artwork (${upload.status}: ${JSON.stringify(upload.json).slice(0, 200)})`);
+	const made = await printify("POST", `/v1/shops/${shop}/products.json`, {
+		title: `Birthday moon ${birthday} (${paymentId})`.slice(0, 100),
+		description: `One-off order ${paymentId}: the moon on ${birthday}.`,
+		blueprint_id: blueprint,
+		print_provider_id: provider,
+		variants: [{ id: ids.variant, price: Math.round(ids.price * 100), is_enabled: true }],
+		print_areas: [
+			{
+				variant_ids: [ids.variant],
+				placeholders: [{ position: "front", images: LAYOUTS[layout].placements.map((at) => ({ id: upload.json.id, x: at.x, y: at.y, scale: at.scale, angle: 0 })) }],
+			},
+		],
+	});
+	if (!made.ok) throw new Error(`Printify refused the one-off product (${made.status}: ${JSON.stringify(made.json).slice(0, 300)})`);
+	return { product_id: made.json.id, variant_id: ids.variant, quantity };
 }
 
 export async function fulfil(payment: PaymentLike): Promise<Outcome> {
@@ -138,7 +187,7 @@ export async function fulfil(payment: PaymentLike): Promise<Outcome> {
 	const lines = (payment.line_items?.length ? payment.line_items : [{ variant_id: payment.variant_id, quantity: 1 }]).filter((l) => l.variant_id);
 	if (lines.length === 0) return refuse("the payment has no items");
 
-	const items: { product_id: string; variant_id: number; quantity: number }[] = [];
+	const items: { ids: Ids; quantity: number }[] = [];
 	let expected = 0;
 	const names: string[] = [];
 	for (const line of lines) {
@@ -146,7 +195,7 @@ export async function fulfil(payment: PaymentLike): Promise<Outcome> {
 		if (!Number.isInteger(quantity) || quantity < 1 || quantity > MAX_QUANTITY) return refuse(`an item has the quantity ${line.quantity}`);
 		const ids = await printifyIdsOf(String(line.variant_id));
 		if (!ids) return refuse(`${line.product_title ?? line.variant_id} has no Printify ids on its Whop variant`);
-		items.push({ product_id: ids.product, variant_id: ids.variant, quantity });
+		items.push({ ids, quantity });
 		expected += ids.price * quantity;
 		names.push(`${quantity} x ${line.product_title ?? ""} ${line.variant_title ?? ""}`.trim());
 	}
@@ -169,10 +218,18 @@ export async function fulfil(payment: PaymentLike): Promise<Outcome> {
 		if (existing.status !== "pending" && existing.status !== "on-hold") return { status: "ignored", reason: `already on Printify (${existing.status})` };
 	} else {
 		const to = payment.shipping_address!;
+		let lineItems: { product_id: string; variant_id: number; quantity: number }[];
+		try {
+			lineItems = await Promise.all(items.map((item, index) => orderLine(shop, payment.id, item.ids, item.quantity, index)));
+		} catch (failure) {
+			const reason = failure instanceof Error ? failure.message : String(failure);
+			// Printify saying no, or no artwork, won't change on a retry; anything else (a timeout) might.
+			return /refused|No artwork/.test(reason) ? refuse(reason) : { status: "retry", reason };
+		}
 		const created = await printify("POST", `/v1/shops/${shop}/orders.json`, {
 			external_id: payment.id,
 			label: `${test ? "TEST " : ""}Moonday ${payment.id}`,
-			line_items: items,
+			line_items: lineItems,
 			shipping_method: 1,
 			send_shipping_notification: true,
 			address_to: {

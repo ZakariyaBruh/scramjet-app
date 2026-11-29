@@ -111,14 +111,28 @@ def variant_label(p, title):
     raise ValueError(kind)
 
 
-def product_metadata(p, rec):
+def product_metadata(p, rec, st=None):
     """The metadata kept on a Whop product. `source_slug` is how the storefront finds it by its
     URL; `gallery_tags` names the colour each gallery picture shows, in picture order, so the
     product page can show the picture of the colour a visitor picks."""
     meta = {"brand": "moonday", "printify_product_id": rec["id"], "source_slug": p["slug"]}
+    if p.get("personalise"):  # the product page asks for a date; the dynamic variants live on the engine product
+        meta["personalise"] = p["personalise"]
+        meta["engine_product_id"] = (st or {}).get("engine", "")
     if p.get("gallery_tags"):
         assert len(p["gallery_tags"]) == len(p["gallery"]), p["slug"]
         meta["gallery_tags"] = ",".join(p["gallery_tags"])
+    return meta
+
+
+def variant_metadata(p, rec, st, v):
+    meta = {"slug": p["slug"], "printify_product_id": rec["id"], "printify_variant_id": str(v["id"])}
+    if p.get("personalise"):
+        # Everything the order handler needs to make this variant's artwork for a date, in one place.
+        meta.update({"personalise": p["personalise"], "engine_product_id": st["engine"],
+                     "layout": p["layouts"][str(v["id"])],
+                     "printify_blueprint_id": str(p["blueprint_id"]),
+                     "printify_provider_id": str(p["print_provider_id"])})
     return meta
 
 
@@ -127,6 +141,17 @@ def cmd_sync(state):
         slug = p["slug"]
         rec = PF["products"][slug]
         st = state["products"].setdefault(slug, {"variants": {}})
+        if p.get("personalise") and "engine" not in st:
+            # Variants made on demand for each date live on a hidden product of their own: a product's variants
+            # must all carry the same attribute names, and these carry a date as well as a size.
+            engine = whop(
+                "products", "create", "--account_id", ACCOUNT, "--title", f"{p['title']} (made-to-order dates)",
+                "--headline", "Variants made on demand", "--route", f"{slug}-orders", "--visibility", "hidden",
+                "--global_affiliate_status", "disabled", "--member_affiliate_status", "disabled",
+            )
+            st["engine"] = engine["id"]
+            save_state(state)
+            print("engine", slug, st["engine"])
         if "id" not in st:
             gallery = [{"id": upload(state, ROOT / f"catalog/images/{slug}/{n}.jpg")} for n in p["gallery"]]
             desc = p["description"] + "\n\n" + SHIPPING_LINE
@@ -137,7 +162,7 @@ def cmd_sync(state):
                 "--collect_shipping_address", "--custom_cta", "order_now", "--visibility", "hidden",
                 "--global_affiliate_status", "disabled", "--member_affiliate_status", "disabled",
                 "--labels", json.dumps([p["collection"]]),
-                "--metadata", json.dumps(product_metadata(p, rec)),
+                "--metadata", json.dumps(product_metadata(p, rec, st)),
                 "--gallery_images", json.dumps(gallery),
             )
             st["id"] = data["id"]
@@ -166,8 +191,7 @@ def cmd_sync(state):
                 "--initial_price", f"{v['price'] / 100:.2f}", "--currency", "usd",
                 "--sku", f"{slug}-{v['id']}", "--no-unlimited_stock", "--stock", "0", "--allow_multiple_quantity",
                 "--visibility", "hidden",
-                "--metadata", json.dumps({"slug": slug, "printify_product_id": rec["id"],
-                                          "printify_variant_id": str(v["id"])}),
+                "--metadata", json.dumps(variant_metadata(p, rec, st, v)),
             ]
             data = whop(*args)
             assert data.get("unlimited_stock") is False and data.get("stock") == 0, "variant must start with zero stock"
@@ -189,7 +213,7 @@ def cmd_gallery(state, slugs):
             state["files"].pop(str(path.relative_to(ROOT)), None)  # a fresh upload, attached to this product
             gallery.append({"id": upload(state, path)})
         whop("products", "update", st["id"], "--gallery_images", json.dumps(gallery),
-             "--metadata", json.dumps(product_metadata(p, PF["products"][p["slug"]])))
+             "--metadata", json.dumps(product_metadata(p, PF["products"][p["slug"]], st)))
         print("gallery", p["slug"], len(gallery))
 
 
@@ -201,7 +225,7 @@ def cmd_meta(state, slugs):
         st = state["products"][p["slug"]]
         whop("products", "update", st["id"], "--headline", p["headline"],
              "--description", p["description"] + "\n\n" + SHIPPING_LINE,
-             "--metadata", json.dumps(product_metadata(p, PF["products"][p["slug"]])))
+             "--metadata", json.dumps(product_metadata(p, PF["products"][p["slug"]], st)))
         print("meta", p["slug"])
 
 

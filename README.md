@@ -1,8 +1,8 @@
 # Moonday
 
-A small shop for goods that show the real phases of the moon: posters (including every full moon of 2027 and the moon the day Apollo 11 landed), desk mats, a mug, sweatshirts, tees, a cap and totes, plus a candle, a 2027 wall calendar, a magnet, a pin, a puzzle and playing cards, 20 products in all. Made to order by Printify, sold through Whop, shipped within the United States. After a first order a customer can refer friends: the friend gets 8% off, the customer 10% for good ([docs/REFERRALS.md](docs/REFERRALS.md)). There is no email address on the site: questions go through a contact form.
+A small shop for goods that show the real phases of the moon: posters (including every full moon of 2027 and the moon the day Apollo 11 landed), desk mats, a mug, sweatshirts, tees, a cap and totes, plus a candle, a 2027 wall calendar, a magnet, a pin, a puzzle and playing cards, plus eleven birthday versions (poster, mug, tote, tee, sweatshirt, cap, candle, desk mat, puzzle, magnet, pin) where the buyer picks a date and gets that day's moon made for them: 31 products in all. Made to order by Printify, sold through Whop, shipped within the United States. After a first order a customer can refer friends: the friend gets 8% off, the customer 10% for good ([docs/REFERRALS.md](docs/REFERRALS.md)). There is no email address on the site: questions go through a contact form.
 
-**The shop is live** at https://moonday.whop.site with all 20 products on sale. **Paid orders are saved on Printify automatically, to be sent when you can pay** (a signed Whop webhook, [docs/LAUNCH.md](docs/LAUNCH.md) "Orders"). It has been tested end to end except for a real payment, so watch the first real order.
+**The shop is live** at https://moonday.whop.site with all 31 products on sale. **Paid orders are placed on Printify automatically and sent to production** (a signed Whop webhook, [docs/LAUNCH.md](docs/LAUNCH.md) "Orders"). It has been tested end to end except for a real payment, so watch the first real order.
 
 ## Run it
 
@@ -23,6 +23,7 @@ bun run motion      # the scroll-driven month, no sideways scroll on a phone, an
 bun run shop        # the storefront against Whop: product count, prices, nothing at $0 (pass a URL to check the live site)
 bun run referral    # the referral page against Whop itself (needs the dev server started with REFERRAL_TEST_MODE=1; makes and archives one test code)
 bun run fulfil      # the order webhook, signed events against the dev server (start it with FULFIL_TEST_MODE=1; the Printify orders it makes are not sent, cancel them)
+bun run birthday    # the birthday products: pick a date, the variant Whop makes for it, the cart and checkout (makes and deletes test variants on Whop)
 bun run contact     # the contact form: refusals, and ONE real test notification to the Whop team (only works on the deployed app, see docs/LAUNCH.md)
 bun run check:moon  # the moon engine against solar and lunar eclipses (new and full moon only)
 bun run typecheck
@@ -35,6 +36,7 @@ bun run typecheck
 | `src/` | The storefront: TanStack Start, React 19, Tailwind v4, shadcn/ui and EasyUI components |
 | `src/lib/moon.ts` | Moon phase maths (Meeus, ch. 48). The hero and every moon on the site is computed, not drawn |
 | `src/components/fx/` | The page's movement: the night sky, the word-by-word headline, the ticker, the scroll-driven month, tilting cards |
+| `src/lib/birthday-art.ts`, `src/personalise.server.ts`, `src/components/product/BirthdayBuy.tsx`, `scripts/glyphs.py` | The birthday products: one function draws the artwork for the page's preview and the order's print file; picking a date makes a Whop variant for it; the text is drawn from font outlines (`src/lib/glyphs.ts`, generated) |
 | `src/fulfil.server.ts`, `src/routes/api.whop-webhook.ts` | Automatic orders: Whop's `payment.succeeded` webhook creates the Printify order and sends it to production |
 | `src/contact.server.ts`, `src/lib/contact*.ts`, `src/routes/contact.tsx` | The contact form: a signed timing token, a hidden field and a rate limit against bots, delivered to the Whop team as a notification |
 | `catalog/catalog.json` | The one source of truth for products, prices and print art |
@@ -43,7 +45,7 @@ bun run typecheck
 | `scripts/printify.py`, `scripts/whop_sync.py` | Create and update the Printify products and Whop listings from the catalog |
 | `scripts/mockups.py`, `scripts/artwork.py` | Download Printify's mockups and build contact sheets; make the flat artwork pictures and the home page's small product pictures |
 | `pod/` | Renders the print files (posters, desk mat, mug, garments, tote) to PNG |
-| `catalog/images/` | Printify's mockups and the flat artwork pictures, the source of the Whop galleries. Kept out of `public/` so the deployed site doesn't carry them |
+| `catalog/images/`, `pod/out/` | Printify's mockups (and the flat artwork pictures) that feed the Whop galleries, and the rendered print files. **Not committed**: Whop caps the app's source at 50 MB and these passed it. Rebuild them with `python3 scripts/mockups.py` (downloads the mockups from the URLs in `catalog/state.printify.json`), `python3 scripts/artwork.py artwork` and the renderers in `pod/src/` (`node pod/src/render-moon.mjs`, `render-extra.mjs`) |
 | `brand/`, `public/` | The logo, favicons and the few pictures the site itself serves (about 300 KB) |
 
 Where the money goes on each product, the design rules, and what is left to do before launch are in [PRODUCT.md](PRODUCT.md), [DESIGN.md](DESIGN.md) and [docs/LAUNCH.md](docs/LAUNCH.md). Dropshipping through CJdropshipping is covered in [docs/SOURCING.md](docs/SOURCING.md).
