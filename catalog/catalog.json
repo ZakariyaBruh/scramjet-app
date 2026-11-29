@@ -1,0 +1,250 @@
+{
+  "brand": "Moonday",
+  "shop_id": 29934606,
+  "products": [
+    {
+      "slug": "moon-phases-poster",
+      "kind": "poster",
+      "collection": "prints",
+      "title": "Moon phases poster",
+      "headline": "The eight phases of the moon, named. Matte, 12 x 18 or 20 x 30 in",
+      "description": "Matte poster on archival paper, printed with pigment inks. The eight phases of the moon, named, in navy on off-white. Unframed. Printed to order and shipped in the United States only.",
+      "blueprint_id": 282,
+      "print_provider_id": 2,
+      "variant_ids": [
+        43138,
+        43147
+      ],
+      "price_cents": 3200,
+      "variant_prices": {
+        "43138": 3200,
+        "43147": 4200
+      },
+      "art": {
+        "43138": {
+          "file": "poster-moon-phases-12x18.png",
+          "x": 0.5,
+          "y": 0.5,
+          "scale": 1
+        },
+        "43147": {
+          "file": "poster-moon-phases-20x30.png",
+          "x": 0.5,
+          "y": 0.5,
+          "scale": 1
+        }
+      },
+      "gallery": [
+        "43138-94683",
+        "artwork",
+        "43147-94700"
+      ]
+    },
+    {
+      "slug": "moon-calendar-desk-mat-2027",
+      "kind": "deskmat",
+      "collection": "desk",
+      "title": "2027 moon calendar desk mat",
+      "headline": "Every day of 2027 as a moon. 3 mm neoprene, two sizes",
+      "description": "Desk mat in 3 mm neoprene with an anti-slip backing and a hemmed edge. Every day of 2027 is drawn as a moon, one row per month, with each phase worked out for 12:00 UTC. In your time zone a phase can fall a day either side.",
+      "blueprint_id": 488,
+      "print_provider_id": 1,
+      "variant_ids": [
+        65241,
+        72580
+      ],
+      "price_cents": 4000,
+      "variant_prices": {
+        "65241": 4000,
+        "72580": 4800
+      },
+      "art": {
+        "65241": {
+          "file": "deskmat-moon-calendar-2027-12x22.png",
+          "x": 0.5,
+          "y": 0.5,
+          "scale": 1
+        },
+        "72580": {
+          "file": "deskmat-moon-calendar-2027-16x32.png",
+          "x": 0.5,
+          "y": 0.5,
+          "scale": 1
+        }
+      },
+      "gallery": [
+        "72580-16173",
+        "artwork",
+        "72580-16172"
+      ]
+    },
+    {
+      "slug": "moon-phases-mug",
+      "kind": "mug",
+      "collection": "drinkware",
+      "title": "Moon phases mug, 11 oz",
+      "headline": "The eight phases of the moon on a white ceramic mug, 11 oz",
+      "description": "White ceramic mug, 11 oz (0.33 l), with a C-handle. Lead-free and BPA-free. All eight phases of the moon in two rows, printed once on each side of the handle by sublimation. Printed to order.",
+      "blueprint_id": 68,
+      "print_provider_id": 1,
+      "variant_ids": [
+        33719
+      ],
+      "price_cents": 2400,
+      "art": {
+        "all": [
+          {
+            "file": "mug-moon-phases.png",
+            "x": 0.25,
+            "y": 0.5,
+            "scale": 0.3
+          },
+          {
+            "file": "mug-moon-phases.png",
+            "x": 0.75,
+            "y": 0.5,
+            "scale": 0.3
+          }
+        ]
+      },
+      "gallery": [
+        "33719-10395",
+        "33719-6402"
+      ]
+    },
+    {
+      "slug": "moon-phases-sweatshirt",
+      "kind": "crewneck",
+      "collection": "apparel",
+      "title": "Moon phases sweatshirt",
+      "headline": "Crewneck, all eight phases across the chest",
+      "description": "Unisex crewneck sweatshirt in a 50/50 cotton-polyester blend, 8 oz fabric, with a ribbed collar and cuffs. All eight phases of the moon in a row across the chest: navy ink on Sand, pale ink on Navy. Printed to order.",
+      "blueprint_id": 49,
+      "print_provider_id": 29,
+      "color_options": [
+        "Navy",
+        "Sand"
+      ],
+      "size_options": [
+        "S",
+        "M",
+        "L",
+        "XL",
+        "2XL"
+      ],
+      "price_cents": 5400,
+      "size_upcharge_cents": {
+        "2XL": 400
+      },
+      "art": {
+        "Sand": {
+          "file": "sweatshirt-moon-row-day.png",
+          "x": 0.5,
+          "y": 0.27,
+          "scale": 0.7
+        },
+        "Navy": {
+          "file": "sweatshirt-moon-row-night.png",
+          "x": 0.5,
+          "y": 0.27,
+          "scale": 0.7
+        }
+      },
+      "gallery": [
+        "25456-98502",
+        "25450-98502",
+        "25456-100648",
+        "25450-100648"
+      ],
+      "gallery_tags": [
+        "Sand",
+        "Navy",
+        "Sand",
+        "Navy"
+      ]
+    },
+    {
+      "slug": "triple-moon-tee",
+      "kind": "tee",
+      "collection": "apparel",
+      "title": "Triple moon tee",
+      "headline": "Heavy cotton tee, a waxing, full and waning moon",
+      "description": "Unisex t-shirt in 100% cotton, 5.3 oz fabric, with reinforced shoulders and no side seams. A waxing crescent, a full moon and a waning crescent across the chest: navy ink on Natural, pale ink on Navy. Printed to order.",
+      "blueprint_id": 6,
+      "print_provider_id": 29,
+      "color_options": [
+        "Navy",
+        "Natural"
+      ],
+      "size_options": [
+        "S",
+        "M",
+        "L",
+        "XL",
+        "2XL"
+      ],
+      "price_cents": 3200,
+      "size_upcharge_cents": {
+        "2XL": 200
+      },
+      "art": {
+        "Natural": {
+          "file": "tee-triple-moon-day.png",
+          "x": 0.5,
+          "y": 0.26,
+          "scale": 0.5
+        },
+        "Navy": {
+          "file": "tee-triple-moon-night.png",
+          "x": 0.5,
+          "y": 0.26,
+          "scale": 0.5
+        }
+      },
+      "gallery": [
+        "11980-102005",
+        "11986-102005",
+        "11980-102001",
+        "11986-102001"
+      ],
+      "gallery_tags": [
+        "Natural",
+        "Navy",
+        "Natural",
+        "Navy"
+      ]
+    },
+    {
+      "slug": "crescent-moon-tote",
+      "kind": "tote",
+      "collection": "bags",
+      "title": "Crescent moon tote",
+      "headline": "A large waxing crescent on cotton canvas, 15 x 16 in",
+      "description": "Tote bag in 100% cotton canvas, 12 oz fabric, 15 x 16 in, with 20 in handles cut from the same canvas. A large waxing crescent is printed on one side, named underneath. Printed to order.",
+      "blueprint_id": 1313,
+      "print_provider_id": 29,
+      "variant_ids": [
+        101409
+      ],
+      "price_cents": 2600,
+      "art": {
+        "all": {
+          "file": "tote-crescent.png",
+          "x": 0.5,
+          "y": 0.42,
+          "scale": 0.5
+        }
+      },
+      "gallery": [
+        "101409-93895",
+        "101409-94286"
+      ]
+    }
+  ],
+  "fees": {
+    "percent": 3.5,
+    "fixed_cents": 40,
+    "note": "Whop US card: 2.7% + 0.30 processing, 0.8% orchestration, 0.03 3DS, 0.07 fraud screening. Shipping to the US is included in the price."
+  },
+  "whop_account_id": "biz_JSpICTwtx8JaNA"
+}
