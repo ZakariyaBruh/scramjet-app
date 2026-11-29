@@ -2,7 +2,7 @@
 
 A small shop for goods that show the real phases of the moon: posters (including every full moon of 2027 and the moon the day Apollo 11 landed), desk mats, a mug, sweatshirts, tees, a cap and totes, plus a candle, a 2027 wall calendar, a magnet, a pin, a puzzle and playing cards, 20 products in all. Made to order by Printify, sold through Whop, shipped within the United States. After a first order a customer can refer friends: the friend gets 8% off, the customer 10% for good ([docs/REFERRALS.md](docs/REFERRALS.md)). There is no email address on the site: questions go through a contact form.
 
-**The shop is live** at https://moonday.whop.site with all 20 products on sale. **Paid orders are placed on Printify automatically** (a signed Whop webhook, [docs/LAUNCH.md](docs/LAUNCH.md) "Orders"). It has been tested end to end except for a real payment, so watch the first real order.
+**The shop is live** at https://moonday.whop.site with all 20 products on sale. **Paid orders are saved on Printify automatically, to be sent when you can pay** (a signed Whop webhook, [docs/LAUNCH.md](docs/LAUNCH.md) "Orders"). It has been tested end to end except for a real payment, so watch the first real order.
 
 ## Run it
 

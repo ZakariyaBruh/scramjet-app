@@ -11,6 +11,10 @@ import { storefrontAccountId, whopClient } from "./whop.server";
 // order is looked up, not guessed. Printify's `external_id` is the Whop payment id: asking twice finds the
 // first order, so a repeated webhook can't order twice.
 //
+// FULFIL_MODE decides what happens after the order is created on Printify. Unset or "draft": it is saved
+// there but NOT sent to production, so nothing is charged, and the team is told to send it when they can pay.
+// "send": it is sent to production at once, which charges the Printify account.
+//
 // FULFIL_TEST_MODE (never set in production) reads the payment from the posted event instead of Whop and
 // creates the Printify order WITHOUT sending it to production, so the automated test costs nothing.
 
@@ -19,6 +23,7 @@ const MAX_QUANTITY = 10;
 
 export type Outcome =
 	| { status: "ordered"; printifyOrderId: string }
+	| { status: "drafted"; printifyOrderId: string }
 	| { status: "ignored"; reason: string }
 	| { status: "refused"; reason: string } // a permanent problem: told to the team, not retried
 	| { status: "retry"; reason: string }; // a passing problem: Whop should send it again
@@ -190,6 +195,15 @@ export async function fulfil(payment: PaymentLike): Promise<Outcome> {
 	}
 
 	if (test) return { status: "ordered", printifyOrderId: `${orderId} (test: not sent to production)` };
+
+	if (process.env.FULFIL_MODE !== "send") {
+		await notify(
+			"New order to send on Printify",
+			`${who} · ${payment.id}`,
+			`${names.join("; ")}\nShips to ${payment.shipping_address?.city}, ${payment.shipping_address?.state}.\nPrintify order ${orderId} is saved but NOT sent, so nothing has been charged. Open it in Printify and send it to production once you have been paid and can cover it.`,
+		);
+		return { status: "drafted", printifyOrderId: orderId };
+	}
 
 	const sent = await printify("POST", `/v1/shops/${shop}/orders/${orderId}/send_to_production.json`);
 	if (!sent.ok) {

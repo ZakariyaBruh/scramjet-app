@@ -27,7 +27,7 @@ Replace the mockups with photographs of these once you have them. Real photograp
 
 ## 3. Orders: automatic, not yet seen with a real payment
 
-When a payment succeeds, Whop posts `payment.succeeded` to `https://moonday.whop.site/api/whop-webhook` (webhook `hook_d7zwoJrtRGRSF`, "Moonday: order to Printify"). `src/fulfil.server.ts` checks the signature, reads the payment from Whop, creates the order on Printify from the buyer's shipping address and each item's Whop variant metadata (`printify_product_id`, `printify_variant_id`), sends it to production, and sends the shop's team a Whop notification ("Order sent to Printify").
+When a payment succeeds, Whop posts `payment.succeeded` to `https://moonday.whop.site/api/whop-webhook` (webhook `hook_d7zwoJrtRGRSF`, "Moonday: order to Printify"). `src/fulfil.server.ts` checks the signature, reads the payment from Whop, creates the order on Printify from the buyer's shipping address and each item's Whop variant metadata (`printify_product_id`, `printify_variant_id`). **What happens next depends on the app secret `FULFIL_MODE`.** Unset (today): the order is saved on Printify but not sent, nothing is charged, and the team gets "New order to send on Printify"; you open it in Printify and send it to production when you have been paid and can cover it. `FULFIL_MODE=send` (`whop apps secrets set --secret FULFIL_MODE=send`): it is sent to production at once and the team gets "Order sent to Printify".
 
 It orders only if the payment is paid and not refunded, has a complete US address, every quantity is 1 to 10, every item has its Printify ids, and the amount charged for the goods is at least 80% of list price (a promo code takes at most 10%). If any check fails nothing is ordered and the team gets "Order needs attention" with the reason: place that one by hand. A repeated webhook can't order twice (Printify keeps the payment id as `metadata.shop_order_id` and the handler looks for it first). A passing problem, such as Printify being down, answers 503 so Whop sends the event again. Printify emails the buyer its tracking details (`send_shipping_notification`).
 
@@ -37,7 +37,7 @@ Secrets on the app: `WHOP_WEBHOOK_KEY` (the webhook's signing secret), `PRINTIFY
 
 **Not tested, because it needs a real payment:** that a live payment carries the shipping address and line items the way Whop's types say, that Printify takes a real order into production, and the shipping email. Watch the first real order: it should appear on Printify as "in production" within a minute, with a notification. If it doesn't, check `whop webhooks deliveries hook_d7zwoJrtRGRSF` and `whop apps logs`, and place it by hand.
 
-**Money:** sending an order to production charges your Printify account straight away (an order of one mug costs about $15 including shipping), while the buyer's payment reaches you through Whop later and only after payouts are verified (section 1). Make sure the Printify account has a card or funds on it.
+**Money:** Printify charges for an order the moment it is sent to production (one mug costs about $15 including shipping), and the buyer's payment reaches you through Whop later, and only after payouts are verified (section 1). With no card or funds on Printify, no order can be sent: that is why `FULFIL_MODE` is not `send`. The first order needs money from somewhere (a card on Printify, or the Whop payout once it arrives); after that, sales fund the next orders, a few days behind. Until then the site's "ships in one to three business days" is optimistic. A customer who has paid for something you can't produce is owed a refund.
 
 Still by hand: nothing in the normal path. Tracking numbers are not copied back to the Whop order (`whop shipments`); buyers get Printify's email instead.
 
@@ -65,5 +65,5 @@ A custom domain is `whop domains`, and `SITE.origin` in `src/lib/site.ts` should
 | Referrals | on, after a first order: a friend gets 8% off, the customer 10% for good ([REFERRALS.md](REFERRALS.md)) |
 | Contact | a form at `/contact`, delivered as a Whop notification to the team. Accepted by Whop in a live test; arrival in your Whop not yet confirmed |
 | Affiliates | off on every product. Commissions would cost more than the margin |
-| Orders | automatic: a signed Whop webhook creates and sends the Printify order (tested except with a real payment) |
+| Orders | a signed Whop webhook saves the Printify order; you send it to production (FULFIL_MODE=send would do that automatically). Tested except with a real payment |
 | Open items | funds on the Printify account, the first real order, sales tax check, payouts verification, confirming contact messages reach you, the first real order (referral link, emails, print quality) |
