@@ -2,10 +2,6 @@
 export const SITE = {
 	name: "Moonday",
 	origin: "https://moonday.whop.site",
-	// A placeholder on .example. Replace it with the store's real support
-	// address before launch: the footer, the contact page and the order-complete
-	// page all read this one value.
-	supportEmail: "hello@moonday.example",
 	year: 2026,
 	// What the shop sells, in the words every page uses for it.
 	range: "posters, mugs, clothes, totes and desk mats",

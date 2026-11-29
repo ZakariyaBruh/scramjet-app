@@ -27,7 +27,7 @@ async function audit(page, label) {
 for (const [w, h] of [[1440, 900], [390, 844]]) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h } });
   const page = await ctx.newPage();
-  for (const path of ['/', '/collections/all', '/products/moon-phases-sweatshirt', '/products/moon-calendar-desk-mat-2027', '/policies/refund-policy', '/refer', '/no-such-page']) {
+  for (const path of ['/', '/collections/all', '/products/moon-phases-sweatshirt', '/products/moon-calendar-desk-mat-2027', '/policies/refund-policy', '/refer', '/contact', '/no-such-page']) {
     await page.goto(base + path, { waitUntil: 'networkidle' });
     await page.waitForTimeout(800);
     await audit(page, `${path} @${w}`);

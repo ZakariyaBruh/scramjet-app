@@ -45,11 +45,19 @@ One container (`.wrap`, 80 rem, fluid gutter). The first screen is exactly one s
 
 ## Motion
 
-Three durations, one easing. Anything the visitor causes (hover, press, open) stays under 300 ms: underlines 150, lifts 150, small state changes 250. Only the hero's entrance on load is longer: each child rises 12 px and fades in over 600 ms, 40 ms apart. Buttons and option toggles press to 0.98.
+The page is plain and the movement is where the life is. Two rules decide it. Anything the visitor causes (hover, press, open) stays under 300 ms: underlines 150, lifts 150, small state changes 250. And everything that moves on its own moves only `transform` and `opacity`, so it never repaints text, never takes room and never gets in the way of reading. There are no glows that wander, no particles, no craters on the moon: a moon is always a flat disc, a lit side, a shadow side and a thin ring. (A first animation pass added craters, an aurora, shooting stars and a frosted header; they made the page worse and were taken out.)
 
-The moon's sweep between dates is a spring with a 300 ms visual duration, not a fixed curve: stepping day after day interrupts it, and a spring carries its speed into the next step.
+What moves, from the top of the home page:
 
-Reduced motion: `MotionConfig reducedMotion="user"` at the root turns the EasyUI components' movement into fades, the CSS block shortens animations, the moon jumps, and the price and percentage digits land instead of rolling.
+- **The headline** arrives a word at a time, each rising out of a mask 45 ms after the one before. It is CSS, so it plays on the server's first paint without waiting for script. Buttons and option toggles press to 0.98. The words are plain cream: an earlier gleam on "moon" and "born" was dropped.
+- **The moon** runs through a cycle on arrival and settles on tonight's phase while the percentage counts along. It leans a few degrees toward the pointer, a halo behind it breathes (opacity only), and stars at three depths drift against the pointer and twinkle.
+- **Stepping through dates** is a spring with a 300 ms visual duration, not a fixed curve: stepping day after day interrupts it, and a spring carries its speed into the next step.
+- **The ticker** carries the next eight main phases past, once a minute, and stops under the pointer or the keyboard's focus. A plain list says the same for screen readers.
+- **Scrolling**: sections and product cards rise 24 to 28 px as they enter, three cards to a row 80 ms apart. "One month, one scroll" pins the moon to the screen and runs a lunar cycle with the scroll, the day, the phase name and the percentage counting along and the eight phase labels lighting in turn. The section is 260 vh tall, so the cycle takes about a screen and a half of scrolling.
+- **Product pictures** tilt up to 6 degrees toward the pointer with a soft glare, and zoom 2.5% on hover. Pointer devices only: a touch screen gets neither.
+- **The header** stays at the top in solid paper and gains a soft edge once the page has moved. Moving to another page fades the new one in over 400 ms.
+
+Reduced motion: `MotionConfig reducedMotion="user"` at the root turns the EasyUI components' movement into fades, a CSS block stops the sky, the ticker, the tilt, the halo and the headline, the moon jumps instead of sweeping, the month is one still moon and not a pinned scroll, and the price and percentage digits land instead of rolling. `bun run motion` and `bun run keyboard` test these.
 
 ## Components
 

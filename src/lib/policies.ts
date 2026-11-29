@@ -1,10 +1,11 @@
-import { SITE } from "./site";
 
 export type PolicyPage = {
 	slug: string;
 	title: string;
 	description: string;
 	sections: { heading?: string; paragraphs: string[] }[];
+	/** A button after the text, for pages that end with "get in touch". */
+	action?: { label: string; to: "/contact" };
 };
 
 // Plain-language policies written from how a made-to-order shop works.
@@ -32,10 +33,11 @@ export const POLICIES: PolicyPage[] = [
 			{
 				heading: "Tracking",
 				paragraphs: [
-					"We email tracking details once an order ships. If nothing has arrived after ten business days, email us with your order number.",
+					"We email tracking details once an order ships. If nothing has arrived after ten business days, send us a message with your order number.",
 				],
 			},
 		],
+		action: { label: "Contact us", to: "/contact" },
 	},
 	{
 		slug: "refund-policy",
@@ -51,17 +53,18 @@ export const POLICIES: PolicyPage[] = [
 			{
 				heading: "Damaged or faulty items",
 				paragraphs: [
-					"If an item arrives damaged or faulty, email us within 30 days of delivery with your order number and a photo. We'll send a replacement or refund you, whichever you prefer.",
+					"If an item arrives damaged or faulty, send us a message within 30 days of delivery with your order number. We may ask for a photo. We'll send a replacement or refund you, whichever you prefer.",
 					"Refunds go back to the payment method you used.",
 				],
 			},
 			{
 				heading: "Canceling an order",
 				paragraphs: [
-					"Email us as soon as you can. We can cancel an order only before it goes into production, which is usually within a day.",
+					"Send us a message as soon as you can. We can cancel an order only before it goes into production, which is usually within a day.",
 				],
 			},
 		],
+		action: { label: "Contact us", to: "/contact" },
 	},
 	{
 		slug: "privacy-policy",
@@ -72,7 +75,8 @@ export const POLICIES: PolicyPage[] = [
 				heading: "On this site",
 				paragraphs: [
 					"This site has no accounts, and it adds no analytics or advertising trackers of its own. It keeps your cart in your browser so it is still there when you come back.",
-					"If you ask for a referral link, your email is turned into a code on our server so the same email gets the same link next time. We don't keep a list of emails.",
+					"If you ask for a referral link, we check Whop for a paid order under your email and turn the email into a code on our server, so the same email gets the same link next time. We don't keep a list of emails.",
+					"If you send a message through the contact form, we receive your name, your email address, your message and the order number if you give one. We use them to reply and to look into your order. We don't add you to a mailing list.",
 				],
 			},
 			{
@@ -85,10 +89,11 @@ export const POLICIES: PolicyPage[] = [
 			{
 				heading: "Questions",
 				paragraphs: [
-					`To ask what we hold about you, or to have it deleted, email ${SITE.supportEmail}.`,
+					"To ask what we hold about you, or to have it deleted, send us a message.",
 				],
 			},
 		],
+		action: { label: "Contact us", to: "/contact" },
 	},
 	{
 		slug: "terms-of-service",
@@ -101,7 +106,7 @@ export const POLICIES: PolicyPage[] = [
 					"Prices are in US dollars and include shipping to the United States. Tax is added at checkout where it applies.",
 					"Photos on this site are product previews. Colors and placement vary slightly between screens and between production runs.",
 					"The designs and the Moonday name belong to the store. You may not copy or resell them.",
-					"Referral discounts: a friend's code is for a new customer's first order, and the discount code a referrer earns is for their own orders. One code applies to each order. We may change or end the program for new codes at any time.",
+					"Referral discounts: a referral link is for customers who have placed an order. A friend's code is for a new customer's first order, and the discount code a referrer earns once a friend has ordered is for the referrer's own orders. One code applies to each order. We may change or end the program for new codes at any time.",
 					"Payments are processed by Whop under Whop's terms. We may cancel and refund an order we can't fulfil.",
 				],
 			},
@@ -114,11 +119,12 @@ export const POLICIES: PolicyPage[] = [
 		sections: [
 			{
 				paragraphs: [
-					`Email ${SITE.supportEmail} with your order number and a short description of the problem.`,
+					"Send us a message with your order number and a short description of the problem. We reply by email.",
 					"We ship to the United States only.",
 				],
 			},
 		],
+		action: { label: "Open the contact form", to: "/contact" },
 	},
 ];
 

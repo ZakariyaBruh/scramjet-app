@@ -1,7 +1,7 @@
 import { animate, useMotionValue, useMotionValueEvent, useReducedMotion } from "framer-motion";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
-import { elongation, moonPhase, nextPhaseAt } from "#/lib/moon";
+import { useEffect, useLayoutEffect, useMemo, useState } from "react";
+import { elongation, moonPhase, nextPhaseAt, phaseAt } from "#/lib/moon";
 import { AnimatedNumber } from "../ui/animated-number";
 import { Button } from "../ui/button";
 import { DatePicker } from "../ui/date-picker";
@@ -54,7 +54,29 @@ export function MoonToday({ now }: { now: number }) {
 	const angle = useMotionValue(phase.angle);
 	const [drawn, setDrawn] = useState(phase.angle);
 	useMotionValueEvent(angle, "change", (value) => setDrawn(value));
+
+	// On arrival the moon runs through a whole cycle and settles on today's phase, the readout counting
+	// along. (The first paint is the server's, hidden by the hero's entrance, so the jump back to new
+	// moon is never seen.) With "reduce motion" on it simply starts in place.
+	const [introDone, setIntroDone] = useState(false);
+	useLayoutEffect(() => {
+		if (reduced) {
+			setIntroDone(true);
+			return;
+		}
+		const target = angle.get();
+		angle.jump(target - 340);
+		const controls = animate(angle, target, {
+			duration: 2.8,
+			ease: [0.22, 1, 0.36, 1],
+			onComplete: () => setIntroDone(true),
+		});
+		return () => controls.stop();
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, []);
+
 	useEffect(() => {
+		if (!introDone) return;
 		const target = elongation(date);
 		const from = angle.get();
 		const delta = ((target - from + 540) % 360) - 180;
@@ -67,32 +89,36 @@ export function MoonToday({ now }: { now: number }) {
 			reduced ? { duration: 0 } : { type: "spring", visualDuration: 0.3, bounce: 0 },
 		);
 		return () => controls.stop();
-	}, [date, angle, reduced]);
+	}, [date, angle, reduced, introDone]);
 
-	const percent = Math.round(phase.lit * 100);
+	// While the intro runs, the readout follows the moon; afterwards it follows the date.
+	const shown = introDone ? phase : phaseAt(drawn);
+	const percent = Math.round(shown.lit * 100);
 	const today = new Date();
 	const isToday = date.toDateString() === today.toDateString();
 
 	return (
 		<div className="grid gap-8 lg:justify-items-start">
-			<MoonDisc
-				angle={drawn}
-				lit="var(--moon)"
-				shadow="var(--deep-raised)"
-				ring="var(--moon-muted)"
-				ringWidth={0.5}
-				label={`The moon on ${longDate.format(date)}: ${phase.name}, ${percent}% lit`}
-				className="size-[min(78vw,24rem)] drop-shadow-[0_0_60px_rgba(239,232,210,0.12)]"
-			/>
+			<div className="moon-stage justify-self-center lg:justify-self-start">
+				<MoonDisc
+					angle={drawn}
+					lit="var(--moon)"
+					shadow="var(--deep-raised)"
+					ring="var(--moon-muted)"
+					ringWidth={0.5}
+					label={`The moon on ${longDate.format(date)}: ${phase.name}, ${Math.round(phase.lit * 100)}% lit`}
+					className="size-[min(78vw,24rem)]"
+				/>
+			</div>
 
 			<div className="flex w-full flex-col gap-6">
-				<div aria-live="polite" aria-atomic="true" className="flex flex-col gap-1">
+				<div aria-live={introDone ? "polite" : "off"} aria-atomic="true" className="flex flex-col gap-1">
 					<p className="t-small t-muted">
 						{isToday ? "Tonight, " : ""}
 						{longDate.format(date)}
 					</p>
 					<p className="t-title">
-						{phase.name}
+						{shown.name}
 					</p>
 					<p className="t-lead">
 						<AnimatedNumber value={percent} suffix="%" /> lit

@@ -2,6 +2,7 @@ import { createFileRoute, Link, notFound, useRouter } from "@tanstack/react-rout
 import { createServerFn } from "@tanstack/react-start";
 import { preloadHints } from "@whop/elements";
 import { useEffect, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import { ShoppingBagIcon } from "lucide-react";
 import { AnimatedNumber } from "../components/ui/animated-number";
 import { Button } from "../components/ui/button";
@@ -292,7 +293,13 @@ function ProductPage() {
 					{gallery.length > 0 ? (
 						<>
 							<div className="frame aspect-square rounded-xl">
-								<img
+								<AnimatePresence initial={false} mode="popLayout">
+								<motion.img
+									key={gallery[shown] ?? gallery[0]}
+									initial={{ opacity: 0, scale: 1.04 }}
+									animate={{ opacity: 1, scale: 1 }}
+									exit={{ opacity: 0 }}
+									transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
 									src={gallery[shown] ?? gallery[0]}
 									alt={`${product.title}${tagOf(shown) ? `, ${tagOf(shown)}` : ""}: picture ${shown + 1} of ${gallery.length}`}
 									width={1200}
@@ -300,6 +307,7 @@ function ProductPage() {
 									fetchPriority="high"
 									className="absolute inset-0"
 								/>
+								</AnimatePresence>
 							</div>
 							{gallery.length > 1 ? (
 								<ul className="m-0 mt-3 grid list-none grid-cols-4 gap-2 p-0 min-[30rem]:grid-cols-6">

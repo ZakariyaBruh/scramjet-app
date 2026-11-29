@@ -102,11 +102,16 @@ function phaseIndex(angle: number): number {
 	return 7;
 }
 
-export function moonPhase(date: Date): MoonPhase {
-	const angle = elongation(date);
+/** The phase of a moon at a given elongation: its name and how much of it is lit. */
+export function phaseAt(angleDegrees: number): MoonPhase {
+	const angle = wrap(angleDegrees);
 	const lit = (1 - Math.cos(angle * RAD)) / 2;
 	const index = phaseIndex(angle);
 	return { angle, lit, waxing: angle < 180, name: PHASE_NAMES[index], index };
+}
+
+export function moonPhase(date: Date): MoonPhase {
+	return phaseAt(elongation(date));
 }
 
 /**

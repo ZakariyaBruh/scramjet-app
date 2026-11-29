@@ -2,7 +2,12 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { motion } from "framer-motion";
 import type React from "react";
+import { PhaseRow } from "../components/fx/PhaseRow";
 import { MoonDisc } from "../components/moon/MoonDisc";
+import { LunarMonth } from "../components/fx/LunarMonth";
+import { Sky } from "../components/fx/Sky";
+import { SplitWords } from "../components/fx/SplitWords";
+import { Ticker } from "../components/fx/Ticker";
 import { MoonToday } from "../components/moon/MoonToday";
 import { ProductCard } from "../components/product/ProductCard";
 import { Button } from "../components/ui/button";
@@ -82,7 +87,7 @@ const QUESTIONS = [
 	{
 		id: "returns",
 		title: "Returns",
-		content: "Not for a wrong size or a change of mind, because each item is made for you. If one arrives damaged or faulty, email us within 30 days of delivery with a photo and we'll replace it or refund you.",
+		content: "Not for a wrong size or a change of mind, because each item is made for you. If one arrives damaged or faulty, send us a message within 30 days of delivery and we'll replace it or refund you.",
 	},
 	{
 		id: "sizing",
@@ -114,21 +119,22 @@ function HomePage() {
 
 	return (
 		<>
-			<section aria-labelledby="hero-title" className="night stars relative overflow-hidden">
+			{/* z-10: the date picker hangs out of the hero over the ticker, whose animation would otherwise paint over it. */}
+			<Sky aria-labelledby="hero-title" className="z-10">
 				<div
 					data-enter
 					className="wrap grid items-center gap-x-6 gap-y-12 py-12 lg:min-h-[calc(100svh-var(--header-h)-1px)] lg:grid-cols-12 lg:py-10"
 				>
 					<div className="flex flex-col items-start gap-6 lg:col-span-6">
 						<h1 id="hero-title" className="t-display">
-							What did the moon look like the day you were born?
+							<SplitWords text="What did the moon look like the day you were born?" />
 						</h1>
 						<p className="t-lead t-muted max-w-[38ch]">
 							Pick any date and see it. Then keep it: good materials, fair prices,
 							shipping to the US included.
 							{from ? ` From ${from}.` : ""}
 						</p>
-						<Button asChild size="lg" variant="secondary" className="h-12 px-6 text-base">
+						<Button asChild size="lg" variant="secondary" className="btn-shine h-12 px-6 text-base">
 							<Link to="/collections/$label" params={{ label: "all" }}>
 								Shop all products
 							</Link>
@@ -163,7 +169,9 @@ function HomePage() {
 						<MoonToday now={shop.now} />
 					</div>
 				</div>
-			</section>
+			</Sky>
+
+			<Ticker now={shop.now} />
 
 			<section aria-labelledby="products-title" className="wrap pb-10 pt-20">
 				<h2 id="products-title" className="t-title mb-3">
@@ -190,6 +198,8 @@ function HomePage() {
 				</ul>
 			</section>
 
+			<LunarMonth />
+
 			<section aria-labelledby="year-title" className="wrap pb-20 pt-10">
 				<Reveal className="grid items-center gap-x-6 gap-y-10 lg:grid-cols-12">
 					<div className="flex flex-col items-start gap-5 lg:col-span-5">
@@ -201,7 +211,7 @@ function HomePage() {
 							diagonal bands are the lunar cycles, each a run from new moon to full
 							moon and back. The whole year covers the desk mat.
 						</p>
-						<Button asChild size="lg" className="h-12 px-6 text-base">
+						<Button asChild size="lg" className="btn-shine h-12 px-6 text-base">
 							<Link to="/products/$slug" params={{ slug: "moon-calendar-desk-mat-2027" }}>
 								See the desk mat
 							</Link>
@@ -256,13 +266,13 @@ function HomePage() {
 							Give {FRIEND_PERCENT}%. Get {REFERRER_PERCENT}% for good.
 						</h2>
 						<p className="t-lead t-muted measure">
-							Send a friend your link and they get {FRIEND_PERCENT}% off their first order. Once they've
-							ordered, you get {REFERRER_PERCENT}% off everything you buy from us.
+							Order once and you get a link. A friend who orders with it gets {FRIEND_PERCENT}% off their first
+							order; when they have, you get {REFERRER_PERCENT}% off everything you buy from us.
 						</p>
 					</div>
 					<div className="lg:col-span-5 lg:justify-self-end">
-						<Button asChild size="lg" className="h-12 px-6 text-base">
-							<Link to="/refer">Get your link</Link>
+						<Button asChild size="lg" className="btn-shine h-12 px-6 text-base">
+							<Link to="/refer">How it works</Link>
 						</Button>
 					</div>
 				</Reveal>
@@ -281,22 +291,11 @@ function HomePage() {
 
 			<section aria-labelledby="close-title" className="night">
 				<div className="wrap flex flex-col items-start gap-10 py-20">
-					<div className="flex w-full items-center justify-between gap-2" aria-hidden="true">
-						{[0, 45, 90, 135, 180, 225, 270, 315].map((angle) => (
-							<MoonDisc
-								key={angle}
-								angle={angle}
-								size={56}
-								lit="var(--moon)"
-								shadow="var(--deep-raised)"
-								className="size-[clamp(2rem,8vw,6rem)]"
-							/>
-						))}
-					</div>
+					<PhaseRow />
 					<h2 id="close-title" className="t-line max-w-[22ch]">
 						Well made, fairly priced. Shipping to the US is included.
 					</h2>
-					<Button asChild size="lg" variant="secondary" className="h-12 px-6 text-base">
+					<Button asChild size="lg" variant="secondary" className="btn-shine h-12 px-6 text-base">
 						<Link to="/collections/$label" params={{ label: "all" }}>
 							Shop all products
 						</Link>

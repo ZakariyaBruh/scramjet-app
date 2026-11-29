@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import { ShoppingBagIcon } from "lucide-react";
 import { MoonDisc } from "#/components/moon/MoonDisc";
 import { Badge } from "#/components/ui/badge";
@@ -10,8 +11,15 @@ type HeaderProps = {
 };
 
 export function Header({ onCartOpen, cartCount }: HeaderProps) {
+	const [scrolled, setScrolled] = useState(false);
+	useEffect(() => {
+		const update = () => setScrolled(window.scrollY > 8);
+		update();
+		window.addEventListener("scroll", update, { passive: true });
+		return () => window.removeEventListener("scroll", update);
+	}, []);
 	return (
-		<header className="border-b border-border">
+		<header className="site-header border-b border-border" data-scrolled={scrolled}>
 			<div className="wrap flex h-[var(--header-h)] items-center justify-between gap-6">
 				<Link
 					to="/"

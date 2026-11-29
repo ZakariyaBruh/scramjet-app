@@ -41,12 +41,9 @@ export function Footer() {
 							</Link>
 						</li>
 						<li>
-							<a
-								href={`mailto:${SITE.supportEmail}`}
-								className="link-draw inline-flex min-h-11 items-center"
-							>
-								Email us
-							</a>
+							<Link to="/contact" className="link-draw inline-flex min-h-11 items-center">
+								Contact
+							</Link>
 						</li>
 					</ul>
 				</nav>

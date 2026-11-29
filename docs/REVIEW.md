@@ -46,7 +46,7 @@ Two agents (ui-ux-designer and accessibility-specialist) reviewed the running si
 | Add to cart state not announced | Fixed |
 | Calendar: today marker 1.3:1, month label announcement, empty sixth row, trigger name | Fixed |
 | 404 had the home title; "Cart, 1 items" | Fixed |
-| Help is in different places on store pages, checkout and the order page (3.2.6) | Not changed. A judgment call; the footer has "Email us" on store pages |
+| Help is in different places on store pages, checkout and the order page (3.2.6) | Not changed. A judgment call; the footer has "Contact" (the form) on store pages |
 
 Not assessed by the agent: Whop's wallet and checkout widgets, the order-complete page (both need a live order) and real screen readers.
 
@@ -80,11 +80,18 @@ Open, and why they stay:
 
 What the gate got right and was fixed: the focus ring, an h2 as large as the h1, caption text 4 px off the grid, a hero 11 px taller than the screen, a section whose picture touched its top edge.
 
+## Animation pass (after the review above)
+
+Asked for more life, the home page gained: a word-by-word headline, a moon that runs a cycle on arrival and follows the pointer, a drifting star field, a ticker of the next phases, scroll reveals, a pinned scroll-driven month, tilting product cards, a sticky header and a page fade (see "Motion" in [DESIGN.md](../DESIGN.md)). Tested with `bun run motion` (6 checks), `keyboard` (26), `a11y` (0 violations over eight pages and the open states) and `console` (no errors). The taste gate above was **not** run again, and its waived "nothing moves with the scroll" no longer describes the page.
+
+What the checks found: the date picker hangs below the hero and the ticker's animation painted over it (axe reported the ticker's light text against the picker's paper); the hero is now a layer above the ticker. A pinned section needs `overflow: clip`, not `hidden`, on its sky or its stage stops sticking. A closing row of moons overflowed a 320 px screen.
+
+What the owner found by looking, which no check did: moon craters drawn on the lit part read as blobs, not craters; a frosted header over the dark sky went muddy gray with ghost shapes of what was behind it; a shooting star crossed the headline; two blurred glows made the dark sections murky. All four are removed. Lesson kept: a screenshot at both widths is part of checking a visual change.
+
 ## Not checked
 
 - Real screen readers (VoiceOver, NVDA) and real phones. Everything here is Chromium and code.
-- Checkout, wallet buttons and the order-complete page: nothing is live to buy.
-- The cart's prices from a live Whop quote.
+- Checkout, wallet buttons and the order-complete page against a real payment: no order has been placed yet.
 - How the prints look on the product. The pictures are Printify's mockups ([LAUNCH.md](LAUNCH.md), "Proof the products").
-- Page speed. No Lighthouse or load test was run.
+- Page speed and how the movement runs on a real phone. No Lighthouse or load test was run, and the animations were only watched in desktop Chromium.
 - The taste kit's own performance script (`perf.mjs`) was not run.

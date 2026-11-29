@@ -9,6 +9,8 @@ import {
 	type ReferralStatus,
 } from "./lib/referral";
 import { SITE } from "./lib/site";
+import { classifyPayment } from "./lib/checkout/payment-state";
+import { readPayment } from "./lib/checkout/order.server";
 import { storefrontAccountId, whopClient } from "./whop.server";
 
 // Whop's hosted apps have no database, so this program keeps its state in Whop's promo codes.
@@ -98,13 +100,54 @@ async function createCode(code: string, percent: number, firstOrderOnly: boolean
 	}
 }
 
+// Only someone who has bought something gets a link. Whop searches payments by email when the
+// credential may read emails; if it may not, nothing is found and the page says so.
+// REFERRAL_TEST_MODE (never set in production) lets the automated test use `@referral.test` addresses.
+async function hasPaidOrder(email: string): Promise<boolean> {
+	if (process.env.REFERRAL_TEST_MODE && email.endsWith("@referral.test")) return true;
+	const client = whopClient({ timeoutInSeconds: 8, maxRetries: 1 });
+	const page = await client.payments.list({
+		account_id: storefrontAccountId(),
+		query: email,
+		statuses: ["paid"],
+		first: 10,
+	});
+	// A search by the full address that finds a paid payment is taken as a match: the results don't
+	// carry the buyer's email to compare.
+	for await (const _payment of page) return true;
+	return false;
+}
+
+export type ReferralOutcome =
+	| { ok: true; status: ReferralStatus }
+	| { ok: false; reason: "email" | "no-order" | "unpaid" };
+
+/** The link for someone who has bought something (found by their email). */
+export async function referralForEmail(rawEmail: string): Promise<ReferralOutcome> {
+	const email = rawEmail.trim().toLowerCase();
+	if (!emailOk(email)) return { ok: false, reason: "email" };
+	if (!(await hasPaidOrder(email))) return { ok: false, reason: "no-order" };
+	return { ok: true, status: await referralStatus(email) };
+}
+
+/**
+ * The link for the buyer of one order, read straight from the payment: the order page asks as soon
+ * as the payment has gone through, so the link is there the moment someone has bought.
+ */
+export async function referralForPayment(paymentId: string): Promise<ReferralOutcome> {
+	const read = await readPayment(paymentId);
+	if (!read || !("payment" in read)) return { ok: false, reason: "no-order" };
+	if (classifyPayment(read.state) !== "settled") return { ok: false, reason: "unpaid" };
+	const email = read.payment.customer_email?.trim().toLowerCase();
+	if (!email || !emailOk(email)) return { ok: false, reason: "no-order" };
+	return { ok: true, status: await referralStatus(email) };
+}
+
 /**
  * The sharing link for an email, made if it doesn't exist yet, and the sharer's lifetime code once
  * a friend has ordered with it. Safe to call again and again for the same email.
  */
-export async function referralStatus(rawEmail: string): Promise<ReferralStatus> {
-	const email = rawEmail.trim().toLowerCase();
-	if (!emailOk(email)) throw new Error("not an email");
+async function referralStatus(email: string): Promise<ReferralStatus> {
 	const key = await referralKey(email);
 	const friend = friendCodeFor(key);
 	const own = ownCodeFor(key);

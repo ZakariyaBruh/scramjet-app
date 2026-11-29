@@ -1,4 +1,5 @@
-import { createFileRoute, notFound } from "@tanstack/react-router";
+import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { Button } from "../components/ui/button";
 import { type PolicyPage, policyBySlug } from "../lib/policies";
 import { SITE } from "../lib/site";
 
@@ -38,6 +39,11 @@ function PolicyRoute() {
 					</section>
 				))}
 			</div>
+			{policy.action ? (
+				<Button asChild size="lg" className="mt-10 h-12 px-6 text-base">
+					<Link to={policy.action.to}>{policy.action.label}</Link>
+				</Button>
+			) : null}
 		</article>
 	);
 }

@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { tiltHandlers } from "../fx/useTilt";
 
 type ProductCardProps = {
 	title: string;
@@ -14,7 +15,8 @@ export function ProductCard({ title, slug, image, priceLabel }: ProductCardProps
 			params={{ slug }}
 			className="zoom lift block rounded-xl no-underline"
 		>
-			<div className="frame aspect-square rounded-xl">
+			<div className="frame tilt aspect-square rounded-xl" {...tiltHandlers(6)}>
+				<span className="glare" aria-hidden="true" />
 				{image ? (
 					// The link's own text names the product; the picture adds nothing a screen reader needs.
 					<img src={image} alt="" width={600} height={600} loading="lazy" />

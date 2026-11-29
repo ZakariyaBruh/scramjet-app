@@ -109,7 +109,9 @@ function RootLayout() {
 					</a>
 					<Header onCartOpen={openCart} cartCount={cartCount} />
 					<main id="main" tabIndex={-1} className="flex-1 outline-none">
-						<Outlet />
+						<div key={pathname} className="page-in">
+							<Outlet />
+						</div>
 					</main>
 					<Footer />
 					<CartDrawer open={cartOpen} onClose={closeCart} />

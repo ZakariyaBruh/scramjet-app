@@ -1,6 +1,6 @@
 # Moonday
 
-A small shop for goods that show the real phases of the moon: posters (including every full moon of 2027 and the moon the day Apollo 11 landed), desk mats, a mug, sweatshirts, tees and totes, 13 products in all. Made to order by Printify, sold through Whop, shipped within the United States. Customers can refer friends: give 10%, get 5% for good ([docs/REFERRALS.md](docs/REFERRALS.md)).
+A small shop for goods that show the real phases of the moon: posters (including every full moon of 2027 and the moon the day Apollo 11 landed), desk mats, a mug, sweatshirts, tees and totes, 13 products in all. Made to order by Printify, sold through Whop, shipped within the United States. After a first order a customer can refer friends: the friend gets 8% off, the customer 10% for good ([docs/REFERRALS.md](docs/REFERRALS.md)). There is no email address on the site: questions go through a contact form.
 
 **The shop is live** at https://moonday.whop.site with all 13 products on sale. **Orders do not reach Printify by themselves yet:** each paid order has to be placed on Printify by hand until the automation in [docs/LAUNCH.md](docs/LAUNCH.md) ("Orders") is built.
 
@@ -13,13 +13,16 @@ STORE_VISIBILITY=hidden whop apps dev --port 3000
 
 `whop apps dev` signs the server in to the Whop business (it supplies `WHOP_API_KEY` and `WHOP_ACCOUNT_ID`). `STORE_VISIBILITY=hidden` lets the preview show the hidden catalog. Leave it out and the store shows only visible products, which is what visitors will see after launch.
 
-Checks. All but `check:moon` and `typecheck` need the dev server running. The shop's stock is zero until launch, so nothing can be bought: the cart tests save a line in the browser's storage instead.
+Checks. All but `check:moon` and `typecheck` need the dev server running. The cart tests save a line in the browser's storage instead of buying anything.
 
 ```sh
-bun run a11y        # axe-core over six pages at two widths, plus open states
+bun run a11y        # axe-core over eight pages at two widths, plus open states
 bun run keyboard    # 26 hands-on checks: keyboard, focus contrast, focus return, reflow, reduced motion
 bun run console     # every key page at two widths: fails on any console error or hydration mismatch
-bun run referral    # the referral page against Whop itself (makes and archives one test code)
+bun run motion      # the scroll-driven month, no sideways scroll on a phone, and that reduced motion stops the movement
+bun run shop        # the storefront against Whop: product count, prices, nothing at $0 (pass a URL to check the live site)
+bun run referral    # the referral page against Whop itself (needs the dev server started with REFERRAL_TEST_MODE=1; makes and archives one test code)
+bun run contact     # the contact form: refusals, and ONE real test notification to the Whop team (only works on the deployed app, see docs/LAUNCH.md)
 bun run check:moon  # the moon engine against solar and lunar eclipses (new and full moon only)
 bun run typecheck
 ```
@@ -30,6 +33,8 @@ bun run typecheck
 | --- | --- |
 | `src/` | The storefront: TanStack Start, React 19, Tailwind v4, shadcn/ui and EasyUI components |
 | `src/lib/moon.ts` | Moon phase maths (Meeus, ch. 48). The hero and every moon on the site is computed, not drawn |
+| `src/components/fx/` | The page's movement: the night sky, the word-by-word headline, the ticker, the scroll-driven month, tilting cards |
+| `src/contact.server.ts`, `src/lib/contact*.ts`, `src/routes/contact.tsx` | The contact form: a signed timing token, a hidden field and a rate limit against bots, delivered to the Whop team as a notification |
 | `catalog/catalog.json` | The one source of truth for products, prices and print art |
 | `catalog/referral.json`, `docs/REFERRALS.md` | The referral program's percentages and how it works |
 | `catalog/state.*.json` | Ids created on Printify and Whop. No secrets |

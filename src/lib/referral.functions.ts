@@ -1,26 +1,29 @@
 import { createServerFn } from "@tanstack/react-start";
-import { emailOk, type ReferralStatus } from "./referral";
-import { referralStatus } from "../referral.server";
+import { referralForEmail, referralForPayment, type ReferralOutcome } from "../referral.server";
 
-export type ReferralAnswer =
-	| { ok: true; status: ReferralStatus }
-	| { ok: false; reason: "email" | "unavailable" };
+export type ReferralAnswer = ReferralOutcome | { ok: false; reason: "unavailable" };
 
-// The page asks with an email; the server answers with that email's link (and lifetime code, if a
-// friend has ordered). Nothing here reveals anything about anyone else.
+const textOf = (data: unknown, field: string): string =>
+	typeof data === "object" && data !== null && field in data && typeof (data as Record<string, unknown>)[field] === "string"
+		? ((data as Record<string, string>)[field] as string).trim()
+		: "";
+
+async function answer(run: () => Promise<ReferralOutcome>): Promise<ReferralAnswer> {
+	try {
+		return await run();
+	} catch (failure) {
+		const body = failure instanceof Error && "body" in failure ? JSON.stringify((failure as { body: unknown }).body) : "";
+		console.error("Referral lookup failed", failure instanceof Error ? failure.message : failure, body.slice(0, 300));
+		return { ok: false, reason: "unavailable" };
+	}
+}
+
+// For someone coming back: their email, checked against paid orders.
 export const loadReferral = createServerFn({ method: "POST" })
 	.validator((input: { email: string }): unknown => input)
-	.handler(async ({ data }): Promise<ReferralAnswer> => {
-		const email =
-			typeof data === "object" && data !== null && "email" in data && typeof data.email === "string"
-				? data.email.trim().toLowerCase()
-				: "";
-		if (!emailOk(email)) return { ok: false, reason: "email" };
-		try {
-			return { ok: true, status: await referralStatus(email) };
-		} catch (failure) {
-			const body = failure instanceof Error && "body" in failure ? JSON.stringify((failure as { body: unknown }).body) : "";
-			console.error("Referral lookup failed", failure instanceof Error ? failure.message : failure, body.slice(0, 400));
-			return { ok: false, reason: "unavailable" };
-		}
-	});
+	.handler(({ data }): Promise<ReferralAnswer> => answer(() => referralForEmail(textOf(data, "email"))));
+
+// For the order page: the order number from the page's own address, checked against the payment.
+export const loadReferralForOrder = createServerFn({ method: "POST" })
+	.validator((input: { paymentId: string }): unknown => input)
+	.handler(({ data }): Promise<ReferralAnswer> => answer(() => referralForPayment(textOf(data, "paymentId"))));

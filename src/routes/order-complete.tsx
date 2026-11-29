@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState } from "react";
+import { ReferralBox } from "../components/referral/ReferralBox";
 import { Stepper } from "../components/ui/stepper";
 import { FRIEND_PERCENT, REFERRER_PERCENT } from "../lib/referral";
 import { onCartUnreadable, useCartStore } from "../lib/cart";
@@ -41,7 +42,6 @@ import {
 	paymentBreakdown,
 } from "../lib/checkout/order";
 import { readPaymentState } from "../lib/checkout/order.functions";
-import { SITE } from "../lib/site";
 import { type OrderPayment, readPayment } from "../lib/checkout/order.server";
 import {
 	isRecord,
@@ -59,7 +59,7 @@ const STORE = {
 	// Where a buyer with a question goes. Point this at the store's real,
 	// verified support destination (an email, a contact page, a support chat);
 	// never invent one.
-	support: { label: "Email us", href: `mailto:${SITE.supportEmail}` },
+	support: { label: "Contact us", href: "/contact" },
 	// What happens after paying, in order. The first step is where the order
 	// stands when this page shows; the rest are what follows, not a live status.
 	// Keep it true to how orders are really fulfilled (see docs/LAUNCH.md).
@@ -748,12 +748,10 @@ function OrderCompletePage() {
 						<div className="oc-section">
 							<h2 className="oc-heading">Share Moonday</h2>
 							<p className="oc-lede">
-								A friend who orders with your link gets {FRIEND_PERCENT}% off. Once they have, you get{" "}
-								{REFERRER_PERCENT}% off everything you buy.
+								A friend who orders with your link gets {FRIEND_PERCENT}% off their first order. Once they have,
+								you get {REFERRER_PERCENT}% off everything you buy.
 							</p>
-							<a className="oc-button oc-button-ghost" href="/refer">
-								Get your link
-							</a>
+							<ReferralBox paymentId={order.paymentId} />
 						</div>
 					) : null}
 
