@@ -37,7 +37,8 @@ bun run typecheck
 | `src/lib/moon.ts` | Moon phase maths (Meeus, ch. 48). The hero and every moon on the site is computed, not drawn |
 | `src/components/fx/` | The page's movement: the night sky, the word-by-word headline, the ticker, the scroll-driven month, tilting cards |
 | `src/lib/birthday-art.ts`, `src/personalise.server.ts`, `src/components/product/BirthdayBuy.tsx`, `scripts/glyphs.py` | The birthday products: one function draws the artwork for the page's preview and the order's print file; picking a date makes a Whop variant for it; the text is drawn from font outlines (`src/lib/glyphs.ts`, generated) |
-| `src/fulfil.server.ts`, `src/routes/api.whop-webhook.ts` | Automatic orders: Whop's `payment.succeeded` webhook creates the Printify order and sends it to production |
+| `src/fulfil.server.ts`, `src/routes/api.whop-webhook.ts`, `src/art.server.ts`, `src/routes/api.art.$name.ts` | Automatic orders: Whop's `payment.succeeded` webhook creates the Printify order and sends it to production; birthday items give Printify a signed link to their artwork |
+| `src/worker.ts`, `src/cleanup.server.ts` | The app's entry on Whop (the storefront plus a nightly job that deletes old dated variants nobody bought) |
 | `src/contact.server.ts`, `src/lib/contact*.ts`, `src/routes/contact.tsx` | The contact form: a signed timing token, a hidden field and a rate limit against bots, delivered to the Whop team as a notification |
 | `catalog/catalog.json` | The one source of truth for products, prices and print art |
 | `catalog/referral.json`, `docs/REFERRALS.md` | The referral program's percentages and how it works |

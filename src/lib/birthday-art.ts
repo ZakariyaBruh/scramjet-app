@@ -243,3 +243,30 @@ export function birthdayArt(layout: LayoutName, value: string): BirthdayArt | nu
 
 /** An SVG as an image address a page can show without running it. */
 export const svgDataUrl = (svg: string) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+
+/**
+ * The artwork on a canvas the size of the product's print area, placed as the layout says. An order that gives
+ * Printify a picture instead of making a product for it has no placement to give: where the artwork sits is in
+ * the picture. A layout that fills its area (a poster, a label) needs no canvas and comes back as it is.
+ */
+export function placedArt(layout: LayoutName, value: string, area: { width: number; height: number }): BirthdayArt | null {
+	const art = birthdayArt(layout, value);
+	if (!art) return null;
+	const spec = LAYOUTS[layout];
+	const full = spec.placements.length === 1 && spec.placements[0]!.x === 0.5 && spec.placements[0]!.y === 0.5 && spec.placements[0]!.scale === 1;
+	if (full) return art;
+	const open = /^<svg xmlns="[^"]+" width="\d+" height="\d+" (viewBox="[^"]+")>/;
+	const view = art.svg.match(open)?.[1];
+	if (!view) return null;
+	let inner = "";
+	for (const at of spec.placements) {
+		const w = at.scale * area.width;
+		const h = (w * art.height) / art.width;
+		inner += art.svg.replace(open, `<svg x="${(at.x * area.width - w / 2).toFixed(1)}" y="${(at.y * area.height - h / 2).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" ${view}>`);
+	}
+	return {
+		svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${area.width}" height="${area.height}" viewBox="0 0 ${area.width} ${area.height}">${inner}</svg>`,
+		width: area.width,
+		height: area.height,
+	};
+}

@@ -1,5 +1,7 @@
 import { unwrapWebhook } from "@whop/sdk/helpers";
 import { birthdayArt, LAYOUTS, type LayoutName, parseBirthday } from "./lib/birthday-art.ts";
+import { artName } from "./art.server";
+import { SITE } from "./lib/site";
 import { storefrontAccountId, whopClient } from "./whop.server";
 
 // Automatic orders. When a payment succeeds on Whop, Whop posts `payment.succeeded` to
@@ -136,6 +138,43 @@ export function problemWith(payment: PaymentLike): string | null {
 	return null;
 }
 
+// The size of the print area a product's artwork goes on (Printify's catalog): a canvas for the picture.
+const areas = new Map<string, { width: number; height: number }>();
+async function printArea(blueprint: number, provider: number, variant: number): Promise<{ width: number; height: number }> {
+	const key = `${blueprint}/${provider}`;
+	if (!areas.has(`${key}/${variant}`)) {
+		const listed = await printify("GET", `/v1/catalog/blueprints/${blueprint}/print_providers/${provider}/variants.json`);
+		if (!listed.ok) throw new Error(`Printify answered ${listed.status} for the print areas`);
+		for (const entry of listed.json.variants ?? []) {
+			const front = (entry.placeholders ?? []).find((place: any) => place.position === "front");
+			if (front) areas.set(`${key}/${entry.id}`, { width: front.width, height: front.height });
+		}
+	}
+	const found = areas.get(`${key}/${variant}`);
+	if (!found) throw new Error(`No print area known for variant ${variant}`);
+	return found;
+}
+
+// A birthday line the cheap way: no product is made. Printify is given the link of the artwork (src/art.server.ts
+// draws it on request, on a canvas the size of the print area) and makes the item from that.
+async function artLine(ids: Ids, quantity: number): Promise<Record<string, unknown>> {
+	const { birthday, layout, blueprint, provider } = ids.personal!;
+	const area = await printArea(blueprint, provider, ids.variant);
+	const url = `${process.env.ART_ORIGIN ?? SITE.origin}/api/art/${await artName(layout, birthday, area.width, area.height)}`;
+	return { print_provider_id: provider, blueprint_id: blueprint, variant_id: ids.variant, print_areas: { front: url }, quantity };
+}
+
+// Unsent orders: Printify prices a new one for a few seconds first ("cost-calculation"), and only then will it send it.
+const UNSENT = ["cost-calculation", "pending", "on-hold"];
+async function waitUntilReady(shop: string, orderId: string): Promise<boolean> {
+	for (let look = 0; look < 12; look += 1) {
+		const order = await printify("GET", `/v1/shops/${shop}/orders/${orderId}.json`);
+		if (order.ok && (order.json.status === "pending" || order.json.status === "on-hold")) return true;
+		await new Promise((done) => setTimeout(done, 2000));
+	}
+	return false;
+}
+
 const toBase64 = (text: string) => {
 	let binary = "";
 	for (const byte of new TextEncoder().encode(text)) binary += String.fromCharCode(byte);
@@ -215,35 +254,52 @@ export async function fulfil(payment: PaymentLike): Promise<Outcome> {
 	let orderId: string;
 	if (existing) {
 		orderId = existing.id;
-		if (existing.status !== "pending" && existing.status !== "on-hold") return { status: "ignored", reason: `already on Printify (${existing.status})` };
+		if (!UNSENT.includes(existing.status)) return { status: "ignored", reason: `already on Printify (${existing.status})` };
 	} else {
 		const to = payment.shipping_address!;
-		let lineItems: { product_id: string; variant_id: number; quantity: number }[];
+		const address = {
+			...splitName(to.name!),
+			email: payment.customer_email ?? undefined,
+			phone: payment.customer_phone ?? undefined,
+			country: "US",
+			region: to.state,
+			address1: to.line1,
+			address2: to.line2 ?? undefined,
+			city: to.city,
+			zip: to.postal_code,
+		};
+		const place = (lineItems: unknown[]) =>
+			printify("POST", `/v1/shops/${shop}/orders.json`, {
+				external_id: payment.id,
+				label: `${test ? "TEST " : ""}Moonday ${payment.id}`,
+				line_items: lineItems,
+				shipping_method: 1,
+				send_shipping_notification: true,
+				address_to: address,
+			});
+		const personal = items.some((item) => item.ids.personal);
+		let created: Awaited<ReturnType<typeof printify>>;
 		try {
-			lineItems = await Promise.all(items.map((item, index) => orderLine(shop, payment.id, item.ids, item.quantity, index)));
+			// A birthday item is a link to its artwork. Should Printify refuse that, the old way (a one-off product
+			// made from the artwork) is tried before giving up.
+			const cheap = await Promise.all(items.map((item) => (item.ids.personal ? artLine(item.ids, item.quantity) : Promise.resolve({ product_id: item.ids.product, variant_id: item.ids.variant, quantity: item.quantity }))));
+			created = await place(cheap);
+			// Printify fetches the link as it takes the order. A link that fails once (the site waking up) is asked
+			// for again before the one-off product is made.
+			if (!created.ok && personal && created.status >= 400 && created.status < 500 && created.status !== 429) {
+				await new Promise((done) => setTimeout(done, 3000));
+				created = await place(cheap);
+			}
+			if (!created.ok && personal && created.status >= 400 && created.status < 500 && created.status !== 429) {
+				console.error("Printify refused the artwork link; making one-off products instead", created.status, JSON.stringify(created.json).slice(0, 200));
+				const old = await Promise.all(items.map((item, index) => orderLine(shop, payment.id, item.ids, item.quantity, index)));
+				created = await place(old);
+			}
 		} catch (failure) {
 			const reason = failure instanceof Error ? failure.message : String(failure);
 			// Printify saying no, or no artwork, won't change on a retry; anything else (a timeout) might.
-			return /refused|No artwork/.test(reason) ? refuse(reason) : { status: "retry", reason };
+			return /refused|No artwork|No print area/.test(reason) ? refuse(reason) : { status: "retry", reason };
 		}
-		const created = await printify("POST", `/v1/shops/${shop}/orders.json`, {
-			external_id: payment.id,
-			label: `${test ? "TEST " : ""}Moonday ${payment.id}`,
-			line_items: lineItems,
-			shipping_method: 1,
-			send_shipping_notification: true,
-			address_to: {
-				...splitName(to.name!),
-				email: payment.customer_email ?? undefined,
-				phone: payment.customer_phone ?? undefined,
-				country: "US",
-				region: to.state,
-				address1: to.line1,
-				address2: to.line2 ?? undefined,
-				city: to.city,
-				zip: to.postal_code,
-			},
-		});
 		if (!created.ok) {
 			if (created.status >= 500 || created.status === 429) return { status: "retry", reason: `Printify answered ${created.status}` };
 			return refuse(`Printify refused the order (${created.status}: ${JSON.stringify(created.json).slice(0, 300)})`);
@@ -262,6 +318,7 @@ export async function fulfil(payment: PaymentLike): Promise<Outcome> {
 		return { status: "drafted", printifyOrderId: orderId };
 	}
 
+	if (!(await waitUntilReady(shop, orderId))) return { status: "retry", reason: `Printify is still pricing order ${orderId}` };
 	const sent = await printify("POST", `/v1/shops/${shop}/orders/${orderId}/send_to_production.json`);
 	if (!sent.ok) {
 		if (sent.status >= 500 || sent.status === 429) return { status: "retry", reason: `Printify answered ${sent.status} when sending to production` };
