@@ -157,7 +157,8 @@ export const Route = createFileRoute("/checkout/$planId")({
 	// click loads it.
 	preload: false,
 	head: () => ({
-		meta: [{ title: "Checkout" }],
+		// A buyer's own checkout is no page to find in a search.
+		meta: [{ title: "Checkout" }, { name: "robots", content: "noindex, nofollow" }],
 		links: [...preloadHints({ environment: ENVIRONMENT })],
 	}),
 });

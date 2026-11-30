@@ -16,6 +16,12 @@ A date takes the name of a main phase (new moon, first quarter, full moon, last 
 
 **One inking rule on every product and on the site.** Draw the moon as it looks. On a dark ground the lit part is filled light. On a light ground the part in shadow is filled dark, so a full moon is an empty ring and a new moon a solid disc. Before this was checked, the tee and the tote filled the lit side on light cloth, so the same drawing read as two different phases depending on the product. `pod/src/render-moon.mjs` and `src/components/moon/MoonDisc.tsx` now follow the one rule.
 
+## The moon pages and the share pictures
+
+`/moon`, `/moon/1996-03-10` and `/moon/2027` (the free pages that bring people in from search) are built from what the front page already has and nothing new: the night panel with the moon, its halo and the stars at the top, then plain paper sections of a heading, a few lines and a table, then the products, with no new ornament. A day page's first line is the answer (the phase and how much was lit), and the products come after it, because the visitor came for the moon.
+
+The picture a link to a day shows is the same moon: the flat disc, lit side, shadow side and thin ring in the site's own `deep`, `deep-raised`, `moon` and `moon-muted`, a sprinkle of faint stars, "moonday" small at the top, then "The moon on", the date and the phase set in Rethink Sans (weight 600 and 400). It is made with no image library (`src/lib/share-card.ts`: points tested against the same geometry as `litPath`, text filled from the glyph outlines, `CompressionStream` for the PNG). The text is sized to the room beside the moon, so "September 30" is set smaller than "May 1" instead of running into the ring. The moon is always on the right in the wide picture and above the text in the story and square sizes.
+
 ## Colour
 
 Defined as tokens in `src/styles.css` and mapped onto shadcn's semantic names.

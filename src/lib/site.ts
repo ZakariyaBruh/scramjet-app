@@ -7,6 +7,13 @@ export const SITE = {
 	range: "posters, mugs, clothes, caps, totes, desk mats, candles, calendars, magnets, pins, puzzles and playing cards",
 } as const;
 
+// Codes the search engines' webmaster tools give to prove the site is yours (docs/GROWTH.md, step 1). Each shows
+// as a meta tag on every page once it is filled in. Empty means no tag.
+export const VERIFICATION = {
+	google: "",
+	bing: "",
+} as const;
+
 // The order products appear in on the home page. Slugs the list doesn't name
 // follow, in the order Whop returns them.
 export const PRODUCT_ORDER = [

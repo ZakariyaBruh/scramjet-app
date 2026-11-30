@@ -411,7 +411,7 @@ export const Route = createFileRoute("/order-complete")({
 	// Its order reads the payment from Whop, not to be spent on a hover the
 	// buyer may not follow. The visit loads it.
 	preload: false,
-	head: () => ({ meta: [{ title: "Your order" }] }),
+	head: () => ({ meta: [{ title: "Your order" }, { name: "robots", content: "noindex, nofollow" }] }),
 });
 
 const FACES: Record<

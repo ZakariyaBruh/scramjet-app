@@ -36,6 +36,16 @@ export function Footer() {
 							</Link>
 						</li>
 						<li>
+							<Link to="/moon" className="link-draw inline-flex min-h-11 items-center">
+								Moon on any date
+							</Link>
+						</li>
+						<li>
+							<Link to="/moon/$date" params={{ date: "2027" }} className="link-draw inline-flex min-h-11 items-center">
+								Moon phases in 2027
+							</Link>
+						</li>
+						<li>
 							<Link to="/refer" className="link-draw inline-flex min-h-11 items-center">
 								Give {FRIEND_PERCENT}%, get {REFERRER_PERCENT}%
 							</Link>

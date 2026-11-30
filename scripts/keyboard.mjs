@@ -58,8 +58,8 @@ check('first Tab lands on the skip link, in view', d?.name === 'Skip to content'
 
 // 2. The header, in order, each with a visible focus indicator.
 const order = [];
-for (let i = 0; i < 4; i++) { await page.keyboard.press('Tab'); d = await describe(page); order.push(d); }
-check('header order: wordmark, Shop, Shipping, Cart', order.map(o => o.name).join(' | ') === 'Moonday, home | Shop | Shipping | Cart', order.map(o => o.name).join(' | '));
+for (let i = 0; i < 5; i++) { await page.keyboard.press('Tab'); d = await describe(page); order.push(d); }
+check('header order: wordmark, Shop, Moon by date, Shipping, Cart', order.map(o => o.name).join(' | ') === 'Moonday, home | Shop | Moon by date | Shipping | Cart', order.map(o => o.name).join(' | '));
 check('every header stop shows a focus indicator', order.every(o => o.outline || o.shadow));
 
 // 2b. The next stops are the hero's controls on the dark night panel, then the product cards.
@@ -147,7 +147,7 @@ check('focus returns to the control that opened the cart', /cart/i.test(d?.name 
 // 6. Reflow at 320px (WCAG 1.4.10): no sideways scrolling on any key page.
 const narrow = await browser.newContext({ viewport: { width: 320, height: 640 } });
 const np = await narrow.newPage();
-for (const path of ['/', '/collections/all', '/products/moon-phases-sweatshirt', '/policies/refund-policy']) {
+for (const path of ['/', '/collections/all', '/products/moon-phases-sweatshirt', '/policies/refund-policy', '/moon', '/moon/1996-03-10']) {
   await np.goto(base + path, { waitUntil: 'networkidle' });
   await np.waitForTimeout(600);
   const over = await np.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

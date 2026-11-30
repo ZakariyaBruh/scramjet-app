@@ -3,10 +3,12 @@ import { Link } from "@tanstack/react-router";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { elongation, moonPhase, nextPhaseAt, phaseAt } from "#/lib/moon";
+import { SITE } from "#/lib/site";
 import { AnimatedNumber } from "../ui/animated-number";
 import { Button } from "../ui/button";
 import { DatePicker } from "../ui/date-picker";
 import { MoonDisc } from "./MoonDisc";
+import { ShareMoon } from "./ShareMoon";
 
 // Dates are written in the visitor's time zone. The server doesn't know it, so until the page
 // has mounted they are written in UTC, the same on the server and in the browser's first render,
@@ -100,6 +102,13 @@ export function MoonToday({ now }: { now: number }) {
 	const percent = Math.round(shown.lit * 100);
 	const today = new Date();
 	const isToday = date.toDateString() === today.toDateString();
+	// The day the picker and the links show. The server reads the calendar in UTC, so until the page has mounted
+	// so does the browser: a visitor whose local date is already another day would otherwise see the picker's
+	// text differ from the server's, and React would draw the whole page again.
+	const shownDay = useMemo(
+		() => (local ? date : new Date(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate())),
+		[local, date],
+	);
 
 	return (
 		<div className="grid gap-8 lg:justify-items-start">
@@ -141,7 +150,7 @@ export function MoonToday({ now }: { now: number }) {
 						<ChevronLeftIcon />
 					</Button>
 					<DatePicker
-						value={date}
+						value={shownDay}
 						onChange={(picked) => {
 							if (picked) setDate(noonOf(picked));
 						}}
@@ -202,15 +211,25 @@ export function MoonToday({ now }: { now: number }) {
 					</dd>
 				</dl>
 				<p className="t-small t-muted">Seen from the northern hemisphere. Times are in your time zone.</p>
-				{date.getFullYear() >= 1900 && date.getFullYear() <= 2100 ? (
-					<Link
-						to="/products/$slug"
-						params={{ slug: "birthday-moon-poster" }}
-						search={{ date: isoOf(date) } as never}
-						className="link-draw inline-flex min-h-11 w-fit items-center text-base"
-					>
-						Put {shortDate.format(date)} on a poster
-					</Link>
+				{shownDay.getFullYear() >= 1900 && shownDay.getFullYear() <= 2100 ? (
+					<div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+						<Link
+							to="/products/$slug"
+							params={{ slug: "birthday-moon-poster" }}
+							search={{ date: isoOf(shownDay) } as never}
+							className="link-draw inline-flex min-h-11 w-fit items-center text-base"
+						>
+							Put {shortDate.format(date)} on a poster
+						</Link>
+						{/* The address is the day's own page, whose preview shows this moon. */}
+						<ShareMoon
+							url={`${SITE.origin}/moon/${isoOf(shownDay)}`}
+							title={`The moon on ${longDate.format(date)}`}
+							text={`The moon on ${longDate.format(date)}: ${phase.name.toLowerCase()}, ${Math.round(phase.lit * 100)}% lit.`}
+							variant="secondary"
+							className="h-11 px-4 text-base"
+						/>
+					</div>
 				) : null}
 			</div>
 		</div>

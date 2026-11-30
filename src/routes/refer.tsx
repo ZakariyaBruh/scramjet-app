@@ -4,18 +4,15 @@ import { CopyField } from "../components/referral/CopyField";
 import { Button } from "../components/ui/button";
 import { FRIEND_PERCENT, REFERRER_PERCENT, type ReferralStatus } from "../lib/referral";
 import { loadReferral } from "../lib/referral.functions";
-import { SITE } from "../lib/site";
+import { pageHead } from "../lib/seo";
 
 export const Route = createFileRoute("/refer")({
-	head: () => ({
-		meta: [
-			{ title: `Give ${FRIEND_PERCENT}%, get ${REFERRER_PERCENT}% | ${SITE.name}` },
-			{
-				name: "description",
-				content: `Send a friend your link: they get ${FRIEND_PERCENT}% off a first order, and you get ${REFERRER_PERCENT}% off everything you buy once they've ordered.`,
-			},
-		],
-	}),
+	head: () =>
+		pageHead({
+			title: `Give ${FRIEND_PERCENT}%, get ${REFERRER_PERCENT}%`,
+			description: `Send a friend your link: they get ${FRIEND_PERCENT}% off a first order, and you get ${REFERRER_PERCENT}% off everything you buy once they've ordered.`,
+			path: "/refer",
+		}),
 	component: ReferPage,
 });
 

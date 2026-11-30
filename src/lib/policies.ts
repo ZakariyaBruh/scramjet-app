@@ -14,7 +14,7 @@ export const POLICIES: PolicyPage[] = [
 	{
 		slug: "shipping-policy",
 		title: "Shipping policy",
-		description: "Where Moonday ships, how long it takes and what it costs.",
+		description: "Where Moonday ships, how long it takes and what it costs, in the United States and in other countries.",
 		sections: [
 			{
 				heading: "Where we ship",
@@ -43,7 +43,7 @@ export const POLICIES: PolicyPage[] = [
 	{
 		slug: "refund-policy",
 		title: "Refund policy",
-		description: "When Moonday replaces or refunds an order.",
+		description: "When Moonday replaces or refunds an order: what is covered, how long you have and how to ask us.",
 		sections: [
 			{
 				heading: "Returns and exchanges",
@@ -70,7 +70,7 @@ export const POLICIES: PolicyPage[] = [
 	{
 		slug: "privacy-policy",
 		title: "Privacy policy",
-		description: "What this site stores and who handles your payment details.",
+		description: "What this site stores, what our production and shipping partners receive, and who handles your payment details.",
 		sections: [
 			{
 				heading: "On this site",
@@ -99,7 +99,7 @@ export const POLICIES: PolicyPage[] = [
 	{
 		slug: "terms-of-service",
 		title: "Terms of service",
-		description: "The terms that apply when you order from Moonday.",
+		description: "The terms that apply when you order from Moonday: prices and tax, shipping, our designs and referral discounts.",
 		sections: [
 			{
 				paragraphs: [
@@ -116,7 +116,7 @@ export const POLICIES: PolicyPage[] = [
 	{
 		slug: "contact-information",
 		title: "Contact",
-		description: "How to reach Moonday.",
+		description: "How to reach Moonday about an order, and the countries we ship to: send a message through the contact form.",
 		sections: [
 			{
 				paragraphs: [

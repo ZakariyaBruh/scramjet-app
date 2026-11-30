@@ -9,6 +9,7 @@ import {
 	createCollectionPages,
 	firstPages,
 } from "../lib/collection-pages";
+import { breadcrumbNode, collectionNode, pageHead } from "../lib/seo";
 import { SITE, sortProducts } from "../lib/site";
 import {
 	type CollectionItem,
@@ -31,18 +32,40 @@ export const Route = createFileRoute("/collections/$label")({
 	// Its first stretch reads up to 15 seconds of Whop's catalog and variants:
 	// too much to spend on a hover the buyer may not follow. The click loads it.
 	preload: false,
-	head: ({ loaderData }) => ({
-		meta: [
-			{
-				title: `${titleFor(loaderData?.label ?? "all")} | ${SITE.name}`,
-			},
-		],
-	}),
+	head: ({ loaderData, params }) => {
+		const label = (loaderData?.label ?? params.label).toLowerCase();
+		const known = COLLECTION_META[label];
+		const path = `/collections/${label}`;
+		const items = sortProducts(loaderData?.items ?? []);
+		return pageHead({
+			title: known?.title ?? titleFor(label),
+			description: known?.description ?? `${titleFor(label)} from ${SITE.name}: the real moon on things you keep. Made to order, US shipping included.`,
+			path,
+			// A label nothing is filed under is an empty shelf, not a page to send anyone to.
+			noindex: items.length === 0,
+			jsonLd: [
+				breadcrumbNode([{ name: "Shop", path: "/collections/all" }, ...(label === "all" ? [] : [{ name: titleFor(label), path }])]),
+				...collectionNode(titleFor(label), path, items),
+			],
+		});
+	},
 	component: CollectionPage,
 });
 
 const LEADS: Record<string, string> = {
 	birthday: "Pick a birthday, an anniversary, any day. We draw the moon as it looked that day and make it on the thing you choose.",
+};
+
+// What search results and shared links say about the two collections people arrive at.
+const COLLECTION_META: Record<string, { title: string; description: string }> = {
+	all: {
+		title: "Shop moon phase posters, mugs, tees and more",
+		description: "Every Moonday product: posters, mugs, tees, sweatshirts, caps, totes, desk mats, candles, calendars and more. Made to order, US shipping included.",
+	},
+	birthday: {
+		title: "Birthday moon gifts, made for your date",
+		description: "Pick a birthday, anniversary or any day. We draw the moon as it looked then and make it on a poster, mug, tee, candle, puzzle and more. Made to order.",
+	},
 };
 
 function titleFor(label: string): string {

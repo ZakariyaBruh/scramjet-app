@@ -29,6 +29,7 @@ import {
 // server a page that asks for one of the pair while an edit reloads it gets a
 // half-loaded copy ("Cannot access ... before initialization") until reloaded.
 import { buyerIpOf } from "./lib/checkout/public-ip";
+import { buyerCountryOf } from "./lib/checkout/countries";
 import { storedPick } from "./lib/checkout/quote-handover";
 import { CHECKOUT_SETTINGS } from "./lib/checkout/settings";
 import { isRecord } from "./lib/checkout/shared";
@@ -272,15 +273,55 @@ function variantList(
 // The request's own buyer: the store's pick from their cookie, else their IP
 // where Whop hosting vouches for it (`buyerIpOf`).
 function shownPricing(): ShownPricing | null {
+	const picked = storedPick(() => requestCookies(getRequestHeader("cookie")));
+	const hosted = Boolean(process.env.APP_ID && process.env.BUILD_ID);
+	// A buyer Cloudflare places in the United States who has picked no other currency is shown the store's own
+	// dollars: a read in their currency would return the same prices. Skipping it saves a round trip to Whop,
+	// and lets what the page read be kept for every such buyer (`keptStretches`, `keptProducts`).
+	if (!picked && buyerCountryOf(getRequestHeader("cf-ipcountry"), hosted) === "US") {
+		return null;
+	}
 	return shownPricingFor(
 		CHECKOUT_SETTINGS.adaptivePricing,
-		storedPick(() => requestCookies(getRequestHeader("cookie"))),
-		buyerIpOf(
-			getRequestHeader("cf-connecting-ip"),
-			Boolean(process.env.APP_ID && process.env.BUILD_ID),
-		),
+		picked,
+		buyerIpOf(getRequestHeader("cf-connecting-ip"), hosted),
 	);
 }
+
+// A short memory of what a page read, for the buyers it is the same for. A collection reads the products and
+// then their variants, a product page its product and variants, all from Whop's API: slow enough to be most of
+// the time a page takes. Most visitors are placed in the United States and see the store's own dollars, so
+// what they are shown is the same for all of them until the catalog changes, and it is kept for a couple of
+// minutes, per isolate, for exactly those visitors. A buyer who is shown another currency is read for as
+// before. Only an answer is kept, never a promise: in a Worker a promise a request started can't be waited on
+// by another one.
+const KEEP_MS = 120_000;
+const KEEP_MAX = 64;
+
+function keeper<T>() {
+	const kept = new Map<string, { at: number; value: T }>();
+	return {
+		get(key: string): T | undefined {
+			const found = kept.get(key);
+			if (!found) return undefined;
+			if (Date.now() - found.at > KEEP_MS) {
+				kept.delete(key);
+				return undefined;
+			}
+			return found.value;
+		},
+		set(key: string, value: T): void {
+			if (kept.size >= KEEP_MAX) {
+				const oldest = kept.keys().next().value;
+				if (oldest !== undefined) kept.delete(oldest);
+			}
+			kept.set(key, { at: Date.now(), value });
+		},
+	};
+}
+
+const keptStretches = keeper<CollectionStretch>();
+const keptProducts = keeper<ProductView>();
 
 // A listing the budget cut short says where it stopped (`next`), so the next
 // one goes on from there.
@@ -401,6 +442,30 @@ async function productStretch(
 // cursor no page of Whop's could have handed out is refused, so its "Load
 // more" fails and offers to try again, never starts over at the first page.
 export async function loadCollectionStretch(
+	rawLabel: string,
+	rawAfter: string | null,
+): Promise<CollectionStretch> {
+	const keyable = !rawAfter || rawAfter.length <= CURSOR_LIMIT;
+	const forEveryone = keyable && shownPricing() === null;
+	const key = `${rawLabel.toLowerCase()}|${rawAfter ?? ""}`;
+	if (forEveryone) {
+		const kept = keptStretches.get(key);
+		if (kept) return kept;
+	}
+	const stretch = await readCollectionStretch(rawLabel, rawAfter);
+	// Only a whole read is kept: one with a tile unpriced (a variants read that failed) is read again next time.
+	if (
+		forEveryone &&
+		!stretch.unread &&
+		!stretch.ended &&
+		stretch.items.every((item) => item.priceLabel !== null)
+	) {
+		keptStretches.set(key, stretch);
+	}
+	return stretch;
+}
+
+async function readCollectionStretch(
 	rawLabel: string,
 	rawAfter: string | null,
 ): Promise<CollectionStretch> {
@@ -603,6 +668,22 @@ async function lookUpProduct(
  * plans; a product with more than 1,000 of them has its plans listed instead.
  */
 export async function loadProductView(
+	rawSlug: unknown,
+): Promise<ProductView | null> {
+	const forEveryone =
+		typeof rawSlug === "string" &&
+		rawSlug.length <= SLUG_LIMIT &&
+		shownPricing() === null;
+	if (forEveryone) {
+		const kept = keptProducts.get(rawSlug);
+		if (kept) return kept;
+	}
+	const view = await readProductView(rawSlug);
+	if (forEveryone && view) keptProducts.set(rawSlug, view);
+	return view;
+}
+
+async function readProductView(
 	rawSlug: unknown,
 ): Promise<ProductView | null> {
 	// Anyone can call the page's server function with any JSON: a slug that

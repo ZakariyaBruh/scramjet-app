@@ -13,6 +13,7 @@ import { ProductCard } from "../components/product/ProductCard";
 import { Button } from "../components/ui/button";
 import { UnfoldAccordion } from "../components/ui/unfold-accordion";
 import { FRIEND_PERCENT, REFERRER_PERCENT } from "../lib/referral";
+import { faqNode, HOME_DESCRIPTION, HOME_TITLE, organizationNode, pageHead, websiteNode } from "../lib/seo";
 import { HERO_PICKS, sortProducts } from "../lib/site";
 import { type CollectionStretch, loadCollectionStretch } from "../whop.server";
 
@@ -25,6 +26,15 @@ export const Route = createFileRoute("/")({
 	// the server's HTML and the browser's first render then draw the same moon. (Each calling
 	// new Date() itself would differ by the seconds between them, and so would the drawing.)
 	loader: async () => ({ ...(await loadShop()), now: Date.now() }),
+	// Whop hosting writes the app's name over this title on "/" (see docs/GROWTH.md); every other tag is ours.
+	head: () =>
+		pageHead({
+			title: HOME_TITLE,
+			bare: true,
+			description: HOME_DESCRIPTION,
+			path: "/",
+			jsonLd: [organizationNode(), websiteNode(), faqNode(QUESTIONS)],
+		}),
 	component: HomePage,
 });
 
@@ -243,6 +253,17 @@ function HomePage() {
 							</li>
 						))}
 					</ol>
+					<p className="t-muted m-0 lg:col-span-8 lg:col-start-5">
+						Only want to look?{" "}
+						<Link to="/moon" className="link-draw">
+							See the moon on any date
+						</Link>
+						, or{" "}
+						<Link to="/moon/$date" params={{ date: "2027" }} className="link-draw">
+							every moon phase of 2027
+						</Link>
+						. It is free.
+					</p>
 				</Reveal>
 			</section>
 

@@ -11,7 +11,7 @@ import { BirthdayBuy } from "../components/product/BirthdayBuy";
 import { layoutFor } from "../lib/birthday-art.ts";
 import { UnfoldAccordion } from "../components/ui/unfold-accordion";
 import { ToggleGroup, ToggleGroupItem } from "../components/ui/toggle-group";
-import { SITE } from "../lib/site";
+import { breadcrumbNode, clip, pageHead, priceRange, productMeta, productNode } from "../lib/seo";
 import { BusyRegion } from "../components/checkout/BusyRegion";
 import { ExpressBuy } from "../components/checkout/ExpressBuy";
 import { ENVIRONMENT } from "../lib/checkout/environment";
@@ -49,23 +49,40 @@ const loadProduct = createServerFn({ method: "GET" })
 
 export const Route = createFileRoute("/products/$slug")({
 	loader: ({ params }) => loadProduct({ data: params.slug }),
-	head: ({ loaderData }) => ({
-		meta: loaderData
-			? [
-					{ title: `${loaderData.title} | ${SITE.name}` },
-					{
-						name: "description",
-						content: loaderData.headline ?? loaderData.title,
-					},
-					...(loaderData.image
-						? [{ property: "og:image", content: loaderData.image }]
-						: []),
-				]
-			: [],
-		links: CHECKOUT_SETTINGS.requireTermsAgreement
+	head: ({ loaderData, params }) => {
+		const preload = CHECKOUT_SETTINGS.requireTermsAgreement
 			? []
-			: [...preloadHints({ environment: ENVIRONMENT })],
-	}),
+			: [...preloadHints({ environment: ENVIRONMENT })];
+		if (!loaderData) return { meta: [], links: preload };
+		const path = `/products/${params.slug}`;
+		const range = priceRange(loaderData.plans);
+		const lead = (loaderData.headline ?? loaderData.description?.split(/(?<=\.)\s/)[0] ?? loaderData.title).replace(/[.\s]+$/, "");
+		const from = range
+			? new Intl.NumberFormat("en-US", { style: "currency", currency: range.currency, maximumFractionDigits: Number.isInteger(range.low) ? 0 : 2 }).format(range.low)
+			: null;
+		const description = clip(`${lead}. ${from ? `From ${from}. ` : ""}Made to order, US shipping included.`);
+		const head = pageHead({
+			title: loaderData.title,
+			description,
+			path,
+			type: "product",
+			// The pictures are square: "summary" shows one whole, where the wide card would crop it to a strip.
+			card: "summary",
+			image: loaderData.image ? { url: loaderData.image, alt: loaderData.title } : undefined,
+			extra: productMeta(range),
+			jsonLd: [
+				breadcrumbNode([{ name: "Shop", path: "/collections/all" }, { name: loaderData.title, path }]),
+				productNode({
+					slug: params.slug,
+					title: loaderData.title,
+					description: loaderData.description ?? description,
+					images: loaderData.gallery,
+					plans: loaderData.plans,
+				}),
+			],
+		});
+		return { meta: head.meta, links: [...head.links, ...preload] };
+	},
 	component: ProductPage,
 	errorComponent: ProductLoadFailed,
 });

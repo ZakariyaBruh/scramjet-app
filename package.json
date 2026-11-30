@@ -21,6 +21,8 @@
     "contact": "node scripts/contact.mjs",
     "shop": "node scripts/shop.mjs",
     "shipping": "node scripts/shipping.mjs",
+    "seo": "node scripts/seo.mjs",
+    "share-card": "node scripts/share-card.mjs",
     "fulfil": "node scripts/fulfil.mjs"
   },
   "dependencies": {

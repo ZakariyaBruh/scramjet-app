@@ -1,5 +1,5 @@
 import { useMotionValueEvent, useReducedMotion, useScroll } from "framer-motion";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { PHASE_NAMES, phaseAt } from "#/lib/moon";
 import { MoonDisc } from "../moon/MoonDisc";
 import { Sky } from "./Sky";
@@ -11,9 +11,20 @@ const CYCLE_DAYS = 29.53;
 // light up underneath in turn. With "reduce motion" on it is one still moon.
 export function LunarMonth() {
 	const ref = useRef<HTMLElement>(null);
-	const reduced = useReducedMotion();
+	const preference = useReducedMotion();
+	// The server can't know the visitor's setting, so the first render is the scrolling one on both sides, and
+	// a visitor who asked for less motion gets the still moon as soon as the page is up. (Reading the setting
+	// during the first render gave the browser HTML that differed from the server's, and React then threw the
+	// server's away and drew the whole page again.)
+	const [reduced, setReduced] = useState(false);
+	useEffect(() => {
+		setReduced(Boolean(preference));
+	}, [preference]);
 	const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] });
-	const [angle, setAngle] = useState(reduced ? 150 : 0);
+	const [angle, setAngle] = useState(0);
+	useEffect(() => {
+		if (reduced) setAngle(150);
+	}, [reduced]);
 	// Re-render only when the moon has moved by at least half a degree.
 	useMotionValueEvent(scrollYProgress, "change", (value) => {
 		const next = Math.round(value * 360 * 2) / 2;

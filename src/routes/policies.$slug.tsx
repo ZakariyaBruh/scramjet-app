@@ -1,7 +1,7 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { Button } from "../components/ui/button";
 import { type PolicyPage, policyBySlug } from "../lib/policies";
-import { SITE } from "../lib/site";
+import { breadcrumbNode, pageHead } from "../lib/seo";
 
 export const Route = createFileRoute("/policies/$slug")({
 	loader: ({ params }): PolicyPage => {
@@ -9,14 +9,15 @@ export const Route = createFileRoute("/policies/$slug")({
 		if (!policy) throw notFound();
 		return policy;
 	},
-	head: ({ loaderData }) => ({
-		meta: loaderData
-			? [
-					{ title: `${loaderData.title} | ${SITE.name}` },
-					{ name: "description", content: loaderData.description },
-				]
-			: [],
-	}),
+	head: ({ loaderData }) =>
+		loaderData
+			? pageHead({
+					title: loaderData.title,
+					description: loaderData.description,
+					path: `/policies/${loaderData.slug}`,
+					jsonLd: [breadcrumbNode([{ name: loaderData.title, path: `/policies/${loaderData.slug}` }])],
+				})
+			: {},
 	component: PolicyRoute,
 });
 

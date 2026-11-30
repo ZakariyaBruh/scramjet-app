@@ -39,6 +39,13 @@ export function Header({ onCartOpen, cartCount }: HeaderProps) {
 						<span>Shop</span>
 					</Link>
 					<Link
+						to="/moon"
+						className="nav-link hidden min-[30rem]:inline-flex"
+						activeProps={{ "aria-current": "page" }}
+					>
+						<span>Moon by date</span>
+					</Link>
+					<Link
 						to="/policies/$slug"
 						params={{ slug: "shipping-policy" }}
 						className="nav-link hidden min-[30rem]:inline-flex"

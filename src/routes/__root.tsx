@@ -19,10 +19,12 @@ import { useCartStore } from "../lib/cart";
 import { locatedOrUnknown } from "../lib/checkout/countries";
 import { buyerCountry } from "../lib/checkout/order.server";
 import { ORDER_COMPLETE_PATH } from "../lib/checkout/shared";
-import { SITE } from "../lib/site";
+import { HOME_DESCRIPTION, HOME_TITLE, SHARE_IMAGE } from "../lib/seo";
+import { SITE, VERIFICATION } from "../lib/site";
 // This file replaces the one the scaffold generated, which is where the global
 // stylesheet was imported: without this line Tailwind and the reset never load.
 import styles from "../styles.css?url";
+import fontUrl from "@fontsource-variable/rethink-sans/files/rethink-sans-latin-wght-normal.woff2?url";
 
 function RootDocument({ children }: { children: ReactNode }) {
 	return (
@@ -147,25 +149,37 @@ function NotFound() {
 	);
 }
 
-const DESCRIPTION = `Moon phase ${SITE.range} that look right because the moon is real. Well made, fairly priced, US shipping included. We ship to Canada, the UK, Australia and Europe too.`;
-
+// What every page says unless its own route says otherwise (a route's tag replaces the one with the same name
+// here): the home page's words, and the shared picture. The canonical address is never set here, so a page
+// with no route of its own (a 404) has none.
 export const Route = createRootRoute({
 	head: () => ({
 		meta: [
 			{ charSet: "utf-8" },
 			{ content: "width=device-width, initial-scale=1", name: "viewport" },
-			{ title: `${SITE.name}: moon phase ${SITE.range}` },
-			{ name: "description", content: DESCRIPTION },
+			{ title: HOME_TITLE },
+			{ name: "description", content: HOME_DESCRIPTION },
 			{ name: "theme-color", content: "#0f1730" },
 			{ name: "color-scheme", content: "light" },
+			// Lets a search engine show a page's picture large and quote it at length.
+			{ name: "robots", content: "max-image-preview:large, max-snippet:-1, max-video-preview:-1" },
+			...(VERIFICATION.google ? [{ name: "google-site-verification", content: VERIFICATION.google }] : []),
+			...(VERIFICATION.bing ? [{ name: "msvalidate.01", content: VERIFICATION.bing }] : []),
 			{ property: "og:site_name", content: SITE.name },
+			{ property: "og:locale", content: "en_US" },
 			{ property: "og:type", content: "website" },
-			{ property: "og:title", content: `${SITE.name}: moon phase ${SITE.range}` },
-			{ property: "og:description", content: DESCRIPTION },
-			{ property: "og:image", content: `${SITE.origin}/og.png` },
+			{ property: "og:title", content: HOME_TITLE },
+			{ property: "og:description", content: HOME_DESCRIPTION },
+			// No size or description of the picture here: a page with a picture of its own would inherit the wrong ones.
+			{ property: "og:image", content: SHARE_IMAGE.url },
 			{ name: "twitter:card", content: "summary_large_image" },
+			{ name: "twitter:title", content: HOME_TITLE },
+			{ name: "twitter:description", content: HOME_DESCRIPTION },
+			{ name: "twitter:image", content: SHARE_IMAGE.url },
 		],
 		links: [
+			// The one font file every page needs, asked for with the page rather than after the stylesheet names it.
+			{ rel: "preload", as: "font", type: "font/woff2", href: fontUrl, crossOrigin: "anonymous" },
 			{ rel: "stylesheet", href: styles },
 			{ rel: "icon", href: "/favicon.ico", sizes: "any" },
 			{ rel: "icon", type: "image/png", href: "/favicon-32.png", sizes: "32x32" },

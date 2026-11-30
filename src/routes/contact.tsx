@@ -5,16 +5,16 @@ import { MoonDisc } from "../components/moon/MoonDisc";
 import { MorphingButton, type ButtonStatusState } from "../components/ui/morphing-button";
 import { CONTACT_LIMITS, CONTACT_TOPICS } from "../lib/contact";
 import { loadContactToken, submitContact } from "../lib/contact.functions";
-import { SITE } from "../lib/site";
+import { pageHead } from "../lib/seo";
 
 export const Route = createFileRoute("/contact")({
 	loader: () => loadContactToken(),
-	head: () => ({
-		meta: [
-			{ title: `Contact | ${SITE.name}` },
-			{ name: "description", content: "Send us a message about an order, sizing or anything else." },
-		],
-	}),
+	head: () =>
+		pageHead({
+			title: "Contact",
+			description: "Send Moonday a message about an order, sizing, shipping or anything else. We reply by email.",
+			path: "/contact",
+		}),
 	component: ContactPage,
 });
 

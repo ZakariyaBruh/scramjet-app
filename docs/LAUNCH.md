@@ -96,4 +96,5 @@ A custom domain is `whop domains`, and `SITE.origin` in `src/lib/site.ts` should
 | Affiliates | off on every product. Commissions would cost more than the margin |
 | Orders | automatic (`FULFIL_MODE=send`): a signed Whop webhook places the Printify order and sends it to production. Tested except with a real payment |
 | Birthday products | 11, each made for a date the buyer picks (section 4). Tested to the Printify order, not with a real payment |
+| Search and sharing | every page has its own title, description, canonical address, preview and structured data; `/sitemap.xml` and `/robots.txt`; free moon pages (`/moon`, `/moon/<date>`, `/moon/<year>`) with a share picture for every date. What you do next is in [GROWTH.md](GROWTH.md): verify Search Console (the file is on the site), submit the sitemap, Bing, Pinterest, post your own moon |
 | Open items | funds on the Printify account, the first real order, sales tax check, payouts verification, confirming contact messages reach you, the first real order (referral link, emails, print quality) |

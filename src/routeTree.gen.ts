@@ -13,12 +13,18 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as OrderCompleteRouteImport } from './routes/order-complete'
 import { Route as ReferRouteImport } from './routes/refer'
+import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as ApiWhopWebhookRouteImport } from './routes/api.whop-webhook'
 import { Route as CheckoutPlanIdRouteImport } from './routes/checkout.$planId'
 import { Route as CollectionsLabelRouteImport } from './routes/collections.$label'
+import { Route as MoonIndexRouteImport } from './routes/moon.index'
+import { Route as MoonDateRouteImport } from './routes/moon.$date'
 import { Route as PoliciesSlugRouteImport } from './routes/policies.$slug'
 import { Route as ProductsSlugRouteImport } from './routes/products.$slug'
+import { Route as SitemapsFileRouteImport } from './routes/sitemaps.$file'
 import { Route as ApiArtNameRouteImport } from './routes/api.art.$name'
+import { Route as OgMoonFileRouteImport } from './routes/og.moon.$file'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -40,6 +46,16 @@ const ReferRoute = ReferRouteImport.update({
   path: '/refer',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RobotsDottxtRoute = RobotsDottxtRouteImport.update({
+  id: '/robots.txt',
+  path: '/robots.txt',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiWhopWebhookRoute = ApiWhopWebhookRouteImport.update({
   id: '/api/whop-webhook',
   path: '/api/whop-webhook',
@@ -55,6 +71,16 @@ const CollectionsLabelRoute = CollectionsLabelRouteImport.update({
   path: '/collections/$label',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MoonIndexRoute = MoonIndexRouteImport.update({
+  id: '/moon/',
+  path: '/moon/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MoonDateRoute = MoonDateRouteImport.update({
+  id: '/moon/$date',
+  path: '/moon/$date',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PoliciesSlugRoute = PoliciesSlugRouteImport.update({
   id: '/policies/$slug',
   path: '/policies/$slug',
@@ -65,9 +91,19 @@ const ProductsSlugRoute = ProductsSlugRouteImport.update({
   path: '/products/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SitemapsFileRoute = SitemapsFileRouteImport.update({
+  id: '/sitemaps/$file',
+  path: '/sitemaps/$file',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiArtNameRoute = ApiArtNameRouteImport.update({
   id: '/api/art/$name',
   path: '/api/art/$name',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OgMoonFileRoute = OgMoonFileRouteImport.update({
+  id: '/og/moon/$file',
+  path: '/og/moon/$file',
   getParentRoute: () => rootRouteImport,
 } as any)
 
@@ -76,24 +112,36 @@ export interface FileRoutesByFullPath {
   '/contact': typeof ContactRoute
   '/order-complete': typeof OrderCompleteRoute
   '/refer': typeof ReferRoute
+  '/robots.txt': typeof RobotsDottxtRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/api/whop-webhook': typeof ApiWhopWebhookRoute
   '/checkout/$planId': typeof CheckoutPlanIdRoute
   '/collections/$label': typeof CollectionsLabelRoute
+  '/moon/$date': typeof MoonDateRoute
   '/policies/$slug': typeof PoliciesSlugRoute
   '/products/$slug': typeof ProductsSlugRoute
+  '/sitemaps/$file': typeof SitemapsFileRoute
+  '/moon/': typeof MoonIndexRoute
   '/api/art/$name': typeof ApiArtNameRoute
+  '/og/moon/$file': typeof OgMoonFileRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/contact': typeof ContactRoute
   '/order-complete': typeof OrderCompleteRoute
   '/refer': typeof ReferRoute
+  '/robots.txt': typeof RobotsDottxtRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/api/whop-webhook': typeof ApiWhopWebhookRoute
   '/checkout/$planId': typeof CheckoutPlanIdRoute
   '/collections/$label': typeof CollectionsLabelRoute
+  '/moon/$date': typeof MoonDateRoute
   '/policies/$slug': typeof PoliciesSlugRoute
   '/products/$slug': typeof ProductsSlugRoute
+  '/sitemaps/$file': typeof SitemapsFileRoute
+  '/moon': typeof MoonIndexRoute
   '/api/art/$name': typeof ApiArtNameRoute
+  '/og/moon/$file': typeof OgMoonFileRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -101,12 +149,18 @@ export interface FileRoutesById {
   '/contact': typeof ContactRoute
   '/order-complete': typeof OrderCompleteRoute
   '/refer': typeof ReferRoute
+  '/robots.txt': typeof RobotsDottxtRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/api/whop-webhook': typeof ApiWhopWebhookRoute
   '/checkout/$planId': typeof CheckoutPlanIdRoute
   '/collections/$label': typeof CollectionsLabelRoute
+  '/moon/$date': typeof MoonDateRoute
   '/policies/$slug': typeof PoliciesSlugRoute
   '/products/$slug': typeof ProductsSlugRoute
+  '/sitemaps/$file': typeof SitemapsFileRoute
+  '/moon/': typeof MoonIndexRoute
   '/api/art/$name': typeof ApiArtNameRoute
+  '/og/moon/$file': typeof OgMoonFileRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -115,36 +169,54 @@ export interface FileRouteTypes {
     | '/contact'
     | '/order-complete'
     | '/refer'
+    | '/robots.txt'
+    | '/sitemap.xml'
     | '/api/whop-webhook'
     | '/checkout/$planId'
     | '/collections/$label'
+    | '/moon/$date'
     | '/policies/$slug'
     | '/products/$slug'
+    | '/sitemaps/$file'
+    | '/moon/'
     | '/api/art/$name'
+    | '/og/moon/$file'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/contact'
     | '/order-complete'
     | '/refer'
+    | '/robots.txt'
+    | '/sitemap.xml'
     | '/api/whop-webhook'
     | '/checkout/$planId'
     | '/collections/$label'
+    | '/moon/$date'
     | '/policies/$slug'
     | '/products/$slug'
+    | '/sitemaps/$file'
+    | '/moon'
     | '/api/art/$name'
+    | '/og/moon/$file'
   id:
     | '__root__'
     | '/'
     | '/contact'
     | '/order-complete'
     | '/refer'
+    | '/robots.txt'
+    | '/sitemap.xml'
     | '/api/whop-webhook'
     | '/checkout/$planId'
     | '/collections/$label'
+    | '/moon/$date'
     | '/policies/$slug'
     | '/products/$slug'
+    | '/sitemaps/$file'
+    | '/moon/'
     | '/api/art/$name'
+    | '/og/moon/$file'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -152,12 +224,18 @@ export interface RootRouteChildren {
   ContactRoute: typeof ContactRoute
   OrderCompleteRoute: typeof OrderCompleteRoute
   ReferRoute: typeof ReferRoute
+  RobotsDottxtRoute: typeof RobotsDottxtRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   ApiWhopWebhookRoute: typeof ApiWhopWebhookRoute
   CheckoutPlanIdRoute: typeof CheckoutPlanIdRoute
   CollectionsLabelRoute: typeof CollectionsLabelRoute
+  MoonDateRoute: typeof MoonDateRoute
   PoliciesSlugRoute: typeof PoliciesSlugRoute
   ProductsSlugRoute: typeof ProductsSlugRoute
+  SitemapsFileRoute: typeof SitemapsFileRoute
+  MoonIndexRoute: typeof MoonIndexRoute
   ApiArtNameRoute: typeof ApiArtNameRoute
+  OgMoonFileRoute: typeof OgMoonFileRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -190,6 +268,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ReferRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/robots.txt': {
+      id: '/robots.txt'
+      path: '/robots.txt'
+      fullPath: '/robots.txt'
+      preLoaderRoute: typeof RobotsDottxtRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/whop-webhook': {
       id: '/api/whop-webhook'
       path: '/api/whop-webhook'
@@ -211,6 +303,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CollectionsLabelRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/moon/': {
+      id: '/moon/'
+      path: '/moon'
+      fullPath: '/moon/'
+      preLoaderRoute: typeof MoonIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/moon/$date': {
+      id: '/moon/$date'
+      path: '/moon/$date'
+      fullPath: '/moon/$date'
+      preLoaderRoute: typeof MoonDateRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/policies/$slug': {
       id: '/policies/$slug'
       path: '/policies/$slug'
@@ -225,11 +331,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProductsSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/sitemaps/$file': {
+      id: '/sitemaps/$file'
+      path: '/sitemaps/$file'
+      fullPath: '/sitemaps/$file'
+      preLoaderRoute: typeof SitemapsFileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/art/$name': {
       id: '/api/art/$name'
       path: '/api/art/$name'
       fullPath: '/api/art/$name'
       preLoaderRoute: typeof ApiArtNameRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/og/moon/$file': {
+      id: '/og/moon/$file'
+      path: '/og/moon/$file'
+      fullPath: '/og/moon/$file'
+      preLoaderRoute: typeof OgMoonFileRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -240,12 +360,18 @@ const rootRouteChildren: RootRouteChildren = {
   ContactRoute: ContactRoute,
   OrderCompleteRoute: OrderCompleteRoute,
   ReferRoute: ReferRoute,
+  RobotsDottxtRoute: RobotsDottxtRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
   ApiWhopWebhookRoute: ApiWhopWebhookRoute,
   CheckoutPlanIdRoute: CheckoutPlanIdRoute,
   CollectionsLabelRoute: CollectionsLabelRoute,
+  MoonDateRoute: MoonDateRoute,
   PoliciesSlugRoute: PoliciesSlugRoute,
   ProductsSlugRoute: ProductsSlugRoute,
+  SitemapsFileRoute: SitemapsFileRoute,
+  MoonIndexRoute: MoonIndexRoute,
   ApiArtNameRoute: ApiArtNameRoute,
+  OgMoonFileRoute: OgMoonFileRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
