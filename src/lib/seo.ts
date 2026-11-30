@@ -99,6 +99,7 @@ export function organizationNode(): JsonLd {
 		url: `${SITE.origin}/`,
 		logo: `${SITE.origin}/favicon-512.png`,
 		description: HOME_DESCRIPTION,
+		sameAs: ["https://www.instagram.com/the.moonday.shop/"],
 		contactPoint: { "@type": "ContactPoint", contactType: "customer support", url: urlOf("/contact"), availableLanguage: "English" },
 	};
 }

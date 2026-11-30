@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { referralForEmail, referralForPayment, type ReferralOutcome } from "../referral.server";
+import { followCodeForEmail, referralForEmail, referralForPayment, type FollowOutcome, type ReferralOutcome } from "../referral.server";
 
 export type ReferralAnswer = ReferralOutcome | { ok: false; reason: "unavailable" };
 
@@ -27,3 +27,16 @@ export const loadReferral = createServerFn({ method: "POST" })
 export const loadReferralForOrder = createServerFn({ method: "POST" })
 	.validator((input: { paymentId: string }): unknown => input)
 	.handler(({ data }): Promise<ReferralAnswer> => answer(() => referralForPayment(textOf(data, "paymentId"))));
+
+export type FollowAnswer = FollowOutcome | { ok: false; reason: "unavailable" };
+
+export const loadFollowCode = createServerFn({ method: "POST" })
+	.validator((input: { email: string }): unknown => input)
+	.handler(async ({ data }): Promise<FollowAnswer> => {
+		try {
+			return await followCodeForEmail(textOf(data, "email"));
+		} catch (failure) {
+			console.error("Follow code failed", failure instanceof Error ? failure.message : failure);
+			return { ok: false, reason: "unavailable" };
+		}
+	});

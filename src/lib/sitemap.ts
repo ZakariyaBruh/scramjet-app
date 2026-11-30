@@ -35,6 +35,7 @@ export function pagePaths(): string[] {
 		"/moon",
 		...SITEMAP_YEARS.map((year) => `/moon/${year}`),
 		"/refer",
+		"/follow",
 		"/contact",
 		...POLICIES.map((policy) => `/policies/${policy.slug}`),
 	];

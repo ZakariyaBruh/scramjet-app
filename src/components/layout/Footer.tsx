@@ -53,6 +53,11 @@ export function Footer() {
 							</Link>
 						</li>
 						<li>
+							<Link to="/follow" className="link-draw inline-flex min-h-11 items-center">
+								Follow us, get 5% off
+							</Link>
+						</li>
+						<li>
 							<Link to="/refer" className="link-draw inline-flex min-h-11 items-center">
 								Give {FRIEND_PERCENT}%, get {REFERRER_PERCENT}%
 							</Link>

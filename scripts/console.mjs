@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 const require = createRequire('/opt/node-tools/node_modules/');
 const { chromium } = require('playwright');
 const base = process.argv[2] || 'http://localhost:3000';
-const pages = ['/', '/collections/all', '/products/moon-phases-poster', '/products/moon-phases-sweatshirt', '/products/triple-moon-tee', '/products/moon-phases-mug', '/policies/refund-policy', '/refer', '/contact', '/moon', '/moon/1996-03-10', '/moon/2027', '/no-such-page'];
+const pages = ['/', '/collections/all', '/products/moon-phases-poster', '/products/moon-phases-sweatshirt', '/products/triple-moon-tee', '/products/moon-phases-mug', '/policies/refund-policy', '/refer', '/follow', '/contact', '/moon', '/moon/1996-03-10', '/moon/2027', '/no-such-page'];
 const browser = await chromium.launch();
 let bad = 0;
 for (const [w, h] of [[1440, 900], [390, 844]]) {

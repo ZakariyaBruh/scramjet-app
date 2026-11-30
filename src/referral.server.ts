@@ -9,6 +9,7 @@ import {
 	type ReferralStatus,
 } from "./lib/referral";
 import { SITE } from "./lib/site";
+import { FOLLOW_PERCENT, followCodeFor } from "./lib/follow";
 import { classifyPayment } from "./lib/checkout/payment-state";
 import { readPayment } from "./lib/checkout/order.server";
 import { storefrontAccountId, whopClient } from "./whop.server";
@@ -161,4 +162,24 @@ async function referralStatus(email: string): Promise<ReferralStatus> {
 		lifetime = { code: own, link: codeLink(SITE.origin, own) };
 	}
 	return { code: friend, link: codeLink(SITE.origin, friend), lifetime };
+}
+
+// Short-lived, per server instance: a brake on someone asking for codes in bulk, not a wall.
+const asks: number[] = [];
+
+export type FollowOutcome =
+	| { ok: true; code: string; link: string }
+	| { ok: false; reason: "email" | "busy" };
+
+/** The one-time code for following on Instagram: FOLLOW_PERCENT off a first order, one per email. */
+export async function followCodeForEmail(rawEmail: string): Promise<FollowOutcome> {
+	const email = rawEmail.trim().toLowerCase();
+	if (!emailOk(email)) return { ok: false, reason: "email" };
+	const now = Date.now();
+	while (asks.length > 0 && now - asks[0]! > 3600_000) asks.shift();
+	if (asks.length >= 120) return { ok: false, reason: "busy" };
+	asks.push(now);
+	const code = followCodeFor(await referralKey(email));
+	await createCode(code, FOLLOW_PERCENT, true);
+	return { ok: true, code, link: codeLink(SITE.origin, code) };
 }
