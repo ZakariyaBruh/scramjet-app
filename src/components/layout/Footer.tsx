@@ -1,4 +1,5 @@
-import { Link } from "@tanstack/react-router";
+import { getRouteApi, Link } from "@tanstack/react-router";
+import { DeliveryTo } from "./DeliveryTo";
 import { MoonDisc } from "#/components/moon/MoonDisc";
 import { FRIEND_PERCENT, REFERRER_PERCENT } from "#/lib/referral";
 import { SITE } from "#/lib/site";
@@ -10,7 +11,10 @@ const policyLinks = [
 	{ label: "Terms of service", slug: "terms-of-service" },
 ] as const;
 
+const root = getRouteApi("__root__");
+
 export function Footer() {
+	const { buyerCountry } = root.useLoaderData();
 	return (
 		<footer className="mt-auto border-t border-border">
 			<div className="wrap grid gap-10 py-14 md:grid-cols-12">
@@ -23,6 +27,9 @@ export function Footer() {
 						Moon phase {SITE.range}, made to order. We ship to the US, Canada, the UK,
 						Australia and Europe.
 					</p>
+					<div className="mt-6">
+						<DeliveryTo buyerCountry={buyerCountry ?? undefined} />
+					</div>
 				</div>
 				<nav aria-label="Shop" className="md:col-span-3">
 					<ul className="t-small m-0 flex list-none flex-col gap-1 p-0">

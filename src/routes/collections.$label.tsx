@@ -95,6 +95,8 @@ function CollectionPage() {
 	const { items, next, loading, failed, ended } = shown;
 	const router = useRouter();
 	const ordered = sortProducts(items);
+	const custom = ordered.filter((item) => item.slug.startsWith("birthday-moon-"));
+	const ready = ordered.filter((item) => !item.slug.startsWith("birthday-moon-"));
 
 	return (
 		<section aria-labelledby="collection-title" className="wrap py-10 md:py-16">
@@ -105,18 +107,44 @@ function CollectionPage() {
 			{ordered.length === 0 && !failed ? (
 				<p className="t-lead t-muted">Nothing is on the shelf in this collection yet.</p>
 			) : (
+first.label === "all" ? (
+				<div className="flex flex-col gap-14">
+					<nav aria-label="Sections" className="flex flex-wrap gap-3">
+						<a href="#made-for-date" className="rounded-full border border-border px-4 py-2 min-h-11 inline-flex items-center">Made for your date</a>
+						<a href="#ready-made" className="rounded-full border border-border px-4 py-2 min-h-11 inline-flex items-center">Ready-made</a>
+					</nav>
+					<section id="made-for-date" aria-labelledby="made-for-date-title" className="scroll-mt-24">
+						<h2 id="made-for-date-title" className="t-title mb-3">Made for your date</h2>
+						<p className="t-muted mb-8 max-w-[48ch]">Pick a birthday or any day. We make it once you order.</p>
+						<ul className="m-0 grid list-none grid-cols-2 gap-x-4 gap-y-8 p-0 md:gap-x-6 md:gap-y-10 lg:grid-cols-4">
+						{custom.map((item) => (
+							<li key={item.id}>
+								<ProductCard title={item.title} slug={item.slug} image={item.image ?? undefined} priceLabel={item.priceLabel ?? undefined} />
+							</li>
+						))}
+					</ul>
+					</section>
+					<section id="ready-made" aria-labelledby="ready-made-title" className="scroll-mt-24">
+						<h2 id="ready-made-title" className="t-title mb-3">Ready-made</h2>
+						<p className="t-muted mb-8 max-w-[48ch]">The moon already chosen: phases, the 2027 year, Apollo 11.</p>
+						<ul className="m-0 grid list-none grid-cols-2 gap-x-4 gap-y-8 p-0 md:gap-x-6 md:gap-y-10 lg:grid-cols-4">
+						{ready.map((item) => (
+							<li key={item.id}>
+								<ProductCard title={item.title} slug={item.slug} image={item.image ?? undefined} priceLabel={item.priceLabel ?? undefined} />
+							</li>
+						))}
+					</ul>
+					</section>
+				</div>
+			) : (
 				<ul className="m-0 grid list-none grid-cols-2 gap-x-4 gap-y-8 p-0 md:gap-x-6 md:gap-y-10 lg:grid-cols-4">
-					{ordered.map((item) => (
-						<li key={item.id}>
-							<ProductCard
-								title={item.title}
-								slug={item.slug}
-								image={item.image ?? undefined}
-								priceLabel={item.priceLabel ?? undefined}
-							/>
-						</li>
-					))}
-				</ul>
+						{ordered.map((item) => (
+							<li key={item.id}>
+								<ProductCard title={item.title} slug={item.slug} image={item.image ?? undefined} priceLabel={item.priceLabel ?? undefined} />
+							</li>
+						))}
+					</ul>
+				)
 			)}
 			{next !== null ? (
 				<Button

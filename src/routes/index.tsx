@@ -225,6 +225,11 @@ function HomePage() {
 
 			<Ticker now={shop.now} />
 
+			<nav aria-label="Shop sections" className="wrap flex flex-wrap gap-3 pt-10">
+				<a href="#for-your-date" className="inline-flex min-h-11 items-center rounded-full border border-border px-4">Made for your date</a>
+				<a href="#ready-made" className="inline-flex min-h-11 items-center rounded-full border border-border px-4">Ready-made</a>
+			</nav>
+
 			<section aria-labelledby="about-title" className="wrap pt-20">
 				<Reveal className="grid gap-x-6 gap-y-10 lg:grid-cols-12">
 					<h2 id="about-title" className="t-title lg:col-span-4">

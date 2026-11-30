@@ -200,7 +200,7 @@ for (const [path, types] of PAGES) {
   const vector = await get('/favicon.svg');
   check('favicon.svg is the moon: a disc and its lit part', vector.status === 200 && /image\/svg\+xml/.test(vector.headers.get('content-type') ?? '') && /<circle/.test(vector.text) && /<path/.test(vector.text));
   const homeHead = head((await get('/')).text);
-  check('the front page offers the vector icon first, then the .ico, the PNG and the touch icon', /rel="icon" type="image\/svg\+xml" href="\/favicon\.svg"/.test(homeHead) && /href="\/favicon\.ico"/.test(homeHead) && /href="\/favicon-32\.png"/.test(homeHead) && /rel="apple-touch-icon"/.test(homeHead));
+  check('the front page offers the vector icon first, then the .ico, the PNG and the touch icon', /rel="icon" type="image\/svg\+xml" href="\/favicon\.svg\?v=2"/.test(homeHead) && /href="\/favicon\.ico\?v=2"/.test(homeHead) && /href="\/favicon-32\.png\?v=2"/.test(homeHead) && /rel="apple-touch-icon"/.test(homeHead));
   const homeText = (await get('/')).text;
   check('the front page says where the name comes from', /Mōnandæg/.test(homeText) && /dies Lunae/.test(homeText) && /maandag/.test(homeText));
   const a = (await png('/og/moon/1996-03-10.png')).bytes;
