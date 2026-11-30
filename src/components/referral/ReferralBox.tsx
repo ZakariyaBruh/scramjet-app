@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { loadReferralForOrder } from "../../lib/referral.functions";
 import { CopyField } from "./CopyField";
+import { ShareLink } from "./ShareLink";
 
 // On the order page: the buyer's own link, read from the payment as soon as it has gone through.
 export function ReferralBox({ paymentId }: { paymentId: string }) {
@@ -15,7 +16,13 @@ export function ReferralBox({ paymentId }: { paymentId: string }) {
 		};
 	}, [paymentId]);
 
-	if (link) return <CopyField label="Your link to share" value={link} />;
+	if (link)
+		return (
+			<div className="mt-4 flex flex-col gap-4">
+				<CopyField label="Your link to share" value={link} />
+				<ShareLink link={link} />
+			</div>
+		);
 	if (link === undefined) return <p className="oc-lede">Getting your link…</p>;
 	return (
 		<p className="oc-lede">

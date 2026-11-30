@@ -221,6 +221,7 @@ const STYLES = `
 .oc-lede { margin: 12px 0 0; font-size: 16px; line-height: 1.5; color: #333333; }
 .oc-section { margin-top: 32px; padding: 20px; border: 1px solid #dedede; border-radius: 12px; }
 .oc-heading { margin: 0 0 12px; font-size: 16px; font-weight: 600; color: #000000; }
+.oc-heading-lg { font-size: 20px; line-height: 1.3; }
 .oc-detail { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .oc-detail-label { margin: 0 0 2px; font-size: 12px; color: #6b7177; }
 .oc-detail-value { margin: 0; font-size: 14px; color: #111111; overflow-wrap: anywhere; }
@@ -746,10 +747,10 @@ function OrderCompletePage() {
 
 					{face.nextSteps ? (
 						<div className="oc-section">
-							<h2 className="oc-heading">Share Moonday</h2>
+							<h2 className="oc-heading oc-heading-lg">Give {FRIEND_PERCENT}%. Get {REFERRER_PERCENT}% for good.</h2>
 							<p className="oc-lede">
-								A friend who orders with your link gets {FRIEND_PERCENT}% off their first order. Once they have,
-								you get {REFERRER_PERCENT}% off everything you buy.
+								Send your link to a friend. They get {FRIEND_PERCENT}% off their first order. Once they've ordered, you get
+								{REFERRER_PERCENT}% off everything you buy from us. One friend is enough.
 							</p>
 							<ReferralBox paymentId={order.paymentId} />
 						</div>

@@ -56,11 +56,13 @@ await page.keyboard.press('Tab');
 let d = await describe(page);
 check('first Tab lands on the skip link, in view', d?.name === 'Skip to content' && d.inView, JSON.stringify(d));
 
-// 2. The header, in order, each with a visible focus indicator.
+// 2. The offer bar, then the header, in order, each with a visible focus indicator.
 const order = [];
-for (let i = 0; i < 5; i++) { await page.keyboard.press('Tab'); d = await describe(page); order.push(d); }
-check('header order: wordmark, Shop, Moon by date, Shipping, Cart', order.map(o => o.name).join(' | ') === 'Moonday, home | Shop | Moon by date | Shipping | Cart', order.map(o => o.name).join(' | '));
-check('every header stop shows a focus indicator', order.every(o => o.outline || o.shadow));
+for (let i = 0; i < 7; i++) { await page.keyboard.press('Tab'); d = await describe(page); order.push(d); }
+const orderNames = order.map(o => o.name).join(' | ');
+check('order: the offer button and link, then wordmark, Shop, Moon by date, Shipping, Cart',
+  /^Get my code \| Give a friend \d+%, get \d+% for good \| Moonday, home \| Shop \| Moon by date \| Shipping \| Cart$/.test(orderNames), orderNames);
+check('every offer bar and header stop shows a focus indicator', order.every(o => o.outline || o.shadow));
 
 // 2b. The next stops are the hero's controls on the dark night panel, then the product cards.
 const stops = [];

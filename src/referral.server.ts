@@ -42,7 +42,7 @@ export async function referralKey(email: string): Promise<string> {
 	return Array.from(signed.slice(0, 6), (byte) => ALPHABET[byte % ALPHABET.length]).join("");
 }
 
-type Found = { uses: number };
+type Found = { uses: number; stock: number; unlimited: boolean };
 
 // Whop keeps codes in lower case and matches them without regard to case, so everything here
 // compares lower-cased.
@@ -63,7 +63,7 @@ async function findCodes(wantedCodes: string[]): Promise<Map<string, Found>> {
 	});
 	for await (const item of page) {
 		if (item.code && wanted.includes(norm(item.code))) {
-			found.set(norm(item.code), { uses: item.uses });
+			found.set(norm(item.code), { uses: item.uses, stock: item.stock, unlimited: item.unlimited_stock });
 			if (found.size === wanted.length) break;
 		}
 		if (++pages > 5000) break;
@@ -71,7 +71,8 @@ async function findCodes(wantedCodes: string[]): Promise<Map<string, Found>> {
 	return found;
 }
 
-async function createCode(code: string, percent: number, firstOrderOnly: boolean) {
+/** "made" when the code is new, "existed" when Whop already had it. `singleUse` limits it to one purchase in all. */
+async function createCode(code: string, percent: number, firstOrderOnly: boolean, singleUse = false): Promise<"made" | "existed"> {
 	const client = whopClient({ timeoutInSeconds: 8, maxRetries: 1 });
 	try {
 		await client.promoCodes.create({
@@ -84,10 +85,14 @@ async function createCode(code: string, percent: number, firstOrderOnly: boolean
 			// is for someone who has, as often as they like.
 			new_users_only: firstOrderOnly,
 			one_per_customer: firstOrderOnly,
-			unlimited_stock: true,
+			// The Instagram code is for one purchase: its stock is one, so a code that gets passed around
+			// works once, whoever uses it. The friend's and the sharer's codes are not used up.
+			unlimited_stock: !singleUse,
+			...(singleUse ? { stock: 1 } : {}),
 			// Everything here is bought once, not subscribed to, so the duration never applies.
 			promo_duration_months: 1,
 		});
+		return "made";
 	} catch (failure) {
 		// Whop answers a code that exists with 400 "already been taken" (or 409): that is what
 		// "ensure" wants.
@@ -95,7 +100,7 @@ async function createCode(code: string, percent: number, firstOrderOnly: boolean
 			failure instanceof WhopError &&
 			(failure.statusCode === 409 || /already been taken/i.test(failure.message))
 		) {
-			return;
+			return "existed";
 		}
 		throw failure;
 	}
@@ -169,9 +174,9 @@ const asks: number[] = [];
 
 export type FollowOutcome =
 	| { ok: true; code: string; link: string }
-	| { ok: false; reason: "email" | "busy" };
+	| { ok: false; reason: "email" | "busy" | "used" };
 
-/** The one-time code for following on Instagram: FOLLOW_PERCENT off a first order, one per email. */
+/** The one-time code for following on Instagram: FOLLOW_PERCENT off one purchase, a new customer's first, one per email. */
 export async function followCodeForEmail(rawEmail: string): Promise<FollowOutcome> {
 	const email = rawEmail.trim().toLowerCase();
 	if (!emailOk(email)) return { ok: false, reason: "email" };
@@ -180,6 +185,12 @@ export async function followCodeForEmail(rawEmail: string): Promise<FollowOutcom
 	if (asks.length >= 120) return { ok: false, reason: "busy" };
 	asks.push(now);
 	const code = followCodeFor(await referralKey(email));
-	await createCode(code, FOLLOW_PERCENT, true);
+	const made = await createCode(code, FOLLOW_PERCENT, true, true);
+	// This email has had its code before. Once it has bought something with it the code is spent: say so
+	// instead of handing back one that checkout will refuse.
+	if (made === "existed") {
+		const mine = (await findCodes([code])).get(norm(code));
+		if (mine && !mine.unlimited && mine.uses >= mine.stock) return { ok: false, reason: "used" };
+	}
 	return { ok: true, code, link: codeLink(SITE.origin, code) };
 }

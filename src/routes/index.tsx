@@ -11,9 +11,10 @@ import { MoonToday } from "../components/moon/MoonToday";
 import { ProductCard } from "../components/product/ProductCard";
 import { Button } from "../components/ui/button";
 import { UnfoldAccordion } from "../components/ui/unfold-accordion";
-import { FRIEND_PERCENT, REFERRER_PERCENT } from "../lib/referral";
+import { INSTAGRAM_HANDLE } from "../lib/follow";
+import { FOLLOW_PERCENT, FRIEND_LINK_DESCRIPTION, FRIEND_LINK_TITLE, FRIEND_PERCENT, isFriendCode, REFERRER_PERCENT } from "../lib/offers";
 import { faqNode, HOME_DESCRIPTION, HOME_SHARE_TITLE, HOME_TITLE, organizationNode, pageHead, websiteNode } from "../lib/seo";
-import { HERO_PICKS, sortProducts } from "../lib/site";
+import { HERO_PICKS, SITE, sortProducts } from "../lib/site";
 import { type CollectionStretch, loadCollectionStretch } from "../whop.server";
 
 const loadShop = createServerFn({ method: "GET" }).handler(
@@ -26,15 +27,23 @@ export const Route = createFileRoute("/")({
 	// new Date() itself would differ by the seconds between them, and so would the drawing.)
 	loader: async () => ({ ...(await loadShop()), now: Date.now() }),
 	// Whop hosting writes the app's name over this title on "/" (see docs/GROWTH.md); every other tag is ours.
-	head: () =>
-		pageHead({
+	head: ({ match }) => {
+		// A friend's link says what it gives in the message it is pasted into, before anyone opens it. Search
+		// engines still read the plain page: the canonical address stays "/".
+		const code = (match.search as { promoCode?: unknown } | undefined)?.promoCode;
+		const friendCode = typeof code === "string" && isFriendCode(code) ? code : null;
+		return pageHead({
 			title: HOME_TITLE,
-			shareTitle: HOME_SHARE_TITLE,
+			shareTitle: friendCode ? FRIEND_LINK_TITLE : HOME_SHARE_TITLE,
 			bare: true,
-			description: HOME_DESCRIPTION,
+			description: friendCode ? FRIEND_LINK_DESCRIPTION : HOME_DESCRIPTION,
 			path: "/",
 			jsonLd: [organizationNode(), websiteNode(), faqNode(QUESTIONS)],
-		}),
+			// Apps that follow og:url to the page they preview (Facebook's, so Messenger and Instagram) would
+			// otherwise read the plain front page and lose the friend's words. A later tag wins over an earlier one.
+			extra: friendCode ? [{ property: "og:url", content: `${SITE.origin}/?promoCode=${encodeURIComponent(friendCode)}` }] : [],
+		});
+	},
 	component: HomePage,
 });
 
@@ -167,7 +176,7 @@ function HomePage() {
 			<Sky aria-labelledby="hero-title" className="z-10">
 				<div
 					data-enter
-					className="wrap grid items-center gap-x-6 gap-y-12 py-12 lg:min-h-[calc(100svh-var(--header-h)-1px)] lg:grid-cols-12 lg:py-10"
+					className="wrap grid items-center gap-x-6 gap-y-12 py-12 lg:min-h-[calc(100svh-var(--bar-h)-var(--header-h)-1px)] lg:grid-cols-12 lg:py-10"
 				>
 					<div className="flex flex-col items-start gap-6 lg:col-span-6">
 						<h1 id="hero-title" className="t-display">
@@ -288,6 +297,49 @@ function HomePage() {
 				<Shelf items={ready} />
 			</section>
 
+			{/* The two offers the shop makes people a reason to pass on, right after the goods: a friend's 8% and your 10%, and the follow code. */}
+			<section aria-labelledby="offers-title" className="wrap pb-10 pt-16">
+				<Reveal>
+					<h2 id="offers-title" className="sr-only">
+						Two ways to save
+					</h2>
+					<ul className="m-0 grid list-none divide-y divide-border border-y border-border p-0">
+						<li className="grid items-center gap-x-6 gap-y-5 py-10 lg:grid-cols-12">
+							<h3 className="t-title lg:col-span-5">
+								Follow us.
+								<br />
+								Get {FOLLOW_PERCENT}% off.
+							</h3>
+							<p className="t-lead t-muted m-0 lg:col-span-5">
+								Follow @{INSTAGRAM_HANDLE} on Instagram and get a one-time code: {FOLLOW_PERCENT}% off one purchase, your first.
+							</p>
+							<div className="lg:col-span-2 lg:justify-self-end">
+								<Button asChild size="lg" className="btn-shine h-12 px-6 text-base">
+									<Link to="/follow">Get my code</Link>
+								</Button>
+							</div>
+						</li>
+						<li className="grid items-center gap-x-6 gap-y-5 py-10 lg:grid-cols-12">
+							<h3 className="t-title lg:col-span-5">
+								Give {FRIEND_PERCENT}%.
+								<br />
+								Get {REFERRER_PERCENT}% for good.
+							</h3>
+							<p className="t-lead t-muted m-0 lg:col-span-5">
+								Order once and you get a link. A friend who orders with it gets {FRIEND_PERCENT}% off their first
+								order. Once they have, you get {REFERRER_PERCENT}% off everything you buy from us. One friend is
+								enough.
+							</p>
+							<div className="lg:col-span-2 lg:justify-self-end">
+								<Button asChild size="lg" className="btn-shine h-12 px-6 text-base">
+									<Link to="/refer">How it works</Link>
+								</Button>
+							</div>
+						</li>
+					</ul>
+				</Reveal>
+			</section>
+
 			<section aria-labelledby="year-title" className="wrap pb-20 pt-10">
 				<Reveal className="grid items-center gap-x-6 gap-y-10 lg:grid-cols-12">
 					<div className="flex flex-col items-start gap-5 lg:col-span-5">
@@ -344,25 +396,6 @@ function HomePage() {
 							</li>
 						))}
 					</ol>
-				</Reveal>
-			</section>
-
-			<section aria-labelledby="refer-title" className="wrap py-20">
-				<Reveal className="grid items-center gap-x-6 gap-y-8 lg:grid-cols-12">
-					<div className="flex flex-col gap-4 lg:col-span-7">
-						<h2 id="refer-title" className="t-title">
-							Give {FRIEND_PERCENT}%. Get {REFERRER_PERCENT}% for good.
-						</h2>
-						<p className="t-lead t-muted measure">
-							Order once and you get a link. A friend who orders with it gets {FRIEND_PERCENT}% off their first
-							order; when they have, you get {REFERRER_PERCENT}% off everything you buy from us.
-						</p>
-					</div>
-					<div className="lg:col-span-5 lg:justify-self-end">
-						<Button asChild size="lg" className="btn-shine h-12 px-6 text-base">
-							<Link to="/refer">How it works</Link>
-						</Button>
-					</div>
 				</Reveal>
 			</section>
 

@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { CopyField } from "../components/referral/CopyField";
+import { ShareLink } from "../components/referral/ShareLink";
 import { Button } from "../components/ui/button";
 import { FRIEND_PERCENT, REFERRER_PERCENT, type ReferralStatus } from "../lib/referral";
 import { loadReferral } from "../lib/referral.functions";
@@ -52,11 +53,11 @@ function ReferPage() {
 					</h1>
 					<p className="t-lead t-muted measure">
 						Once you've ordered, you get a link. A friend who orders with it gets {FRIEND_PERCENT}% off their
-						first order. When they have, you get {REFERRER_PERCENT}% off everything you buy from us, for good.
+						first order. When they have, you get {REFERRER_PERCENT}% off everything you buy from us, for good. One friend is enough.
 					</p>
 					<ol className="t-muted m-0 flex list-none flex-col gap-2 p-0">
 						<li>1. Order something. Your link appears on the confirmation page.</li>
-						<li>2. Send it to a friend. They get {FRIEND_PERCENT}% off their first order.</li>
+						<li>2. Send it to a friend. They get {FRIEND_PERCENT}% off their first order, with no code to type.</li>
 						<li>3. When they order, come back here with your email for your lifetime {REFERRER_PERCENT}%.</li>
 					</ol>
 				</div>
@@ -96,6 +97,7 @@ function ReferPage() {
 					{state.step === "done" ? (
 						<div className="flex flex-col gap-6 rounded-xl bg-secondary p-5">
 							<CopyField label="Your link to share" value={state.status.link} />
+							<ShareLink link={state.status.link} />
 							{state.status.lifetime ? (
 								<div className="flex flex-col gap-3 border-t border-border pt-5">
 									<h2 className="t-h3">A friend has ordered. Your {REFERRER_PERCENT}% is on.</h2>

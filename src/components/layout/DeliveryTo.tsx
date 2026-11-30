@@ -39,7 +39,7 @@ export function DeliveryTo({ buyerCountry }: { buyerCountry?: string }) {
 				Deliver to
 			</label>
 			<div className="flex flex-wrap items-center gap-2">
-				<div id="delivery-country-wrap" className="[&_select]:h-11 [&_select]:rounded-lg [&_select]:border [&_select]:border-border [&_select]:bg-background [&_select]:px-3 [&_select]:text-base">
+				<div id="delivery-country-wrap" className="max-w-full [&_select]:max-w-full [&_select]:h-11 [&_select]:rounded-lg [&_select]:border [&_select]:border-border [&_select]:bg-background [&_select]:px-3 [&_select]:text-base">
 					<CountryPicker buyerCountry={buyerCountry} />
 				</div>
 				<Button type="button" variant="outline" className="h-11 px-4 text-base" aria-disabled={busy || undefined} onClick={() => !busy && locate()}>

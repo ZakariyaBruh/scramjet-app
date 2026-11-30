@@ -87,6 +87,8 @@
 
 	--gutter: clamp(1rem, 4vw, 3rem);
 	--header-h: 4.5rem;
+	/* The offer bar above the header: one line of text, with room for a thumb. */
+	--bar-h: 2.5rem;
 }
 
 @layer base {
@@ -326,6 +328,48 @@
 	}
 	.lift:active {
 		transform: scale(0.99);
+	}
+
+	/* The offer bar: the night panel's colours in a single line above the header. It scrolls away with the page; the header stays. */
+	.offer-bar {
+		font-size: 0.8125rem;
+		font-weight: 500;
+		line-height: 1.3;
+	}
+	.offer-bar-inner {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: center;
+		column-gap: 1rem;
+		min-height: var(--bar-h);
+	}
+	.offer-link {
+		display: inline-flex;
+		min-height: var(--bar-h);
+		align-items: center;
+		padding-inline: 0.25rem;
+		color: inherit;
+		text-decoration: none;
+	}
+	/* The underline belongs to the words, not to the whole tap area. */
+	.offer-link:hover .link-draw,
+	.offer-link:focus-visible .link-draw {
+		background-size: 100% 1px;
+	}
+	.offer-sep {
+		width: 1px;
+		height: 0.875rem;
+		background: currentColor;
+		opacity: 0.3;
+	}
+	@media (min-width: 40rem) {
+		.offer-bar {
+			font-size: 0.875rem;
+		}
+		.offer-bar-inner {
+			column-gap: 1.5rem;
+		}
 	}
 }
 

@@ -8,7 +8,7 @@
   printify.py delete S remove product S (a slug) from the shop and the state file
   printify.py prices   apply catalog prices to the Printify variants (informational; sales run on Whop)
   printify.py margins [--discount N | --referral]  the margin table: price - cost - US shipping - Whop fees,
-                       optionally after a discount; --referral applies the deepest referral discount and checks the floor
+                       optionally after a discount; --referral applies the deepest offer discount (friend, sharer, Instagram) and checks the floor
 
 Requests carry no credentials: the sandbox proxy adds the Printify token for
 api.printify.com. Nothing here publishes a product or places an order.
@@ -228,12 +228,13 @@ def us_shipping(p, ids):
 
 def cmd_margins(state, args=()):
     """Margin table. `--discount N` takes N% off every price first; `--referral` uses the deepest
-    discount the referral program can give and exits non-zero if any variant falls under the
+    discount any offer can give (a friend's, the sharer's own, the Instagram code: one promo code
+    applies to an order, so they never add up) and exits non-zero if any variant falls under the
     catalog's floor (min_net_cents and min_margin_percent)."""
     ref = json.loads((ROOT / "catalog/referral.json").read_text())
     discount = 0.0
     if "--referral" in args:
-        discount = max(ref["friend_percent"], ref["referrer_percent"])
+        discount = max(ref["friend_percent"], ref["referrer_percent"], ref["follow_percent"])
     elif "--discount" in args:
         discount = float(args[args.index("--discount") + 1])
     fee_pct, fee_fixed = CATALOG["fees"]["percent"], CATALOG["fees"]["fixed_cents"]

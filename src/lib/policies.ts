@@ -108,6 +108,7 @@ export const POLICIES: PolicyPage[] = [
 					"Photos on this site are product previews. Colors and placement vary slightly between screens and between production runs.",
 					"The designs and the Moonday name belong to the store. You may not copy or resell them.",
 					"Referral discounts: a referral link is for customers who have placed an order. A friend's code is for a new customer's first order, and the discount code a referrer earns once a friend has ordered is for the referrer's own orders. One code applies to each order. We may change or end the program for new codes at any time.",
+					"Instagram discount: following @the.moonday.shop on Instagram earns a one-time code for one purchase by a new customer, one code per email. It can't be combined with another code, and one code applies to each order. We may change or end the offer for new codes at any time.",
 					"Payments are processed by Whop under Whop's terms. We may cancel and refund an order we can't fulfil.",
 				],
 			},

@@ -8,6 +8,7 @@ import { AnimatedNumber } from "../components/ui/animated-number";
 import { Button } from "../components/ui/button";
 import { MorphingButton, type ButtonStatusState } from "../components/ui/morphing-button";
 import { BirthdayBuy } from "../components/product/BirthdayBuy";
+import { ProductOffers } from "../components/product/ProductOffers";
 import { layoutFor } from "../lib/birthday-art.ts";
 import { UnfoldAccordion } from "../components/ui/unfold-accordion";
 import { ToggleGroup, ToggleGroupItem } from "../components/ui/toggle-group";
@@ -515,6 +516,8 @@ function ProductPage() {
 							: "Made to order. "}
 						Prices include shipping to the United States. To other countries the extra shipping is added at checkout.
 					</p>
+
+					<ProductOffers />
 
 					<div id="product-info">
 					<UnfoldAccordion

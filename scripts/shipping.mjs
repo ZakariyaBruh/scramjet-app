@@ -63,7 +63,7 @@ check('Whop prices the goods plus the extra line', quote.subtotal?.amount === ex
 
 // Profit: every plain product, every variant, to each country, after the biggest promo code, against the floor.
 const fee = catalog.fees;
-const discount = Math.max(referral.friend_percent, referral.referrer_percent) / 100;
+const discount = Math.max(referral.friend_percent, referral.referrer_percent, referral.follow_percent) / 100;
 let worst = null;
 let under = 0;
 for (const p of catalog.products.filter((x) => !x.slug.startsWith('birthday-'))) {

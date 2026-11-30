@@ -14,6 +14,7 @@ import { CartDrawer } from "../components/cart/CartDrawer";
 import { Footer } from "../components/layout/Footer";
 import { MoonDisc } from "../components/moon/MoonDisc";
 import { Header } from "../components/layout/Header";
+import { OfferBar } from "../components/layout/OfferBar";
 import { Button } from "../components/ui/button";
 import { useCartStore } from "../lib/cart";
 import { locatedOrUnknown } from "../lib/checkout/countries";
@@ -109,6 +110,7 @@ function RootLayout() {
 					<a href="#main" className="skip-link">
 						Skip to content
 					</a>
+					<OfferBar />
 					<Header onCartOpen={openCart} cartCount={cartCount} />
 					<main id="main" tabIndex={-1} className="flex-1 outline-none">
 						<div key={pathname} className="page-in">

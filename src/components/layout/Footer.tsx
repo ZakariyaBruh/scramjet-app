@@ -1,7 +1,7 @@
 import { getRouteApi, Link } from "@tanstack/react-router";
 import { DeliveryTo } from "./DeliveryTo";
 import { MoonDisc } from "#/components/moon/MoonDisc";
-import { FRIEND_PERCENT, REFERRER_PERCENT } from "#/lib/referral";
+import { FOLLOW_PERCENT, FRIEND_PERCENT, REFERRER_PERCENT } from "#/lib/offers";
 import { SITE } from "#/lib/site";
 
 const policyLinks = [
@@ -17,7 +17,7 @@ export function Footer() {
 	const { buyerCountry } = root.useLoaderData();
 	return (
 		<footer className="mt-auto border-t border-border">
-			<div className="wrap grid gap-10 py-14 md:grid-cols-12">
+			<div className="wrap grid grid-cols-1 gap-10 py-14 md:grid-cols-12">
 				<div className="md:col-span-5">
 					<p className="wordmark inline-flex items-center gap-2.5">
 						<MoonDisc angle={235} size={22} lit="var(--paper)" shadow="currentColor" ring="currentColor" ringWidth={5} />
@@ -54,7 +54,7 @@ export function Footer() {
 						</li>
 						<li>
 							<Link to="/follow" className="link-draw inline-flex min-h-11 items-center">
-								Follow us, get 5% off
+								Follow us, get {FOLLOW_PERCENT}% off
 							</Link>
 						</li>
 						<li>

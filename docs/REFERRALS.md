@@ -1,6 +1,6 @@
 # Referrals
 
-Give 8%, get 10% for good. The percentages are in `catalog/referral.json`; the site and the margin check both read that file.
+Two offers, one settings file. **Give 8%, get 10% for good** (a friend's first order, and the sharer's own orders after that) and **follow us on Instagram, get 5% off one purchase**. The percentages are in `catalog/referral.json`; the site and both margin checks read that file.
 
 Only someone who has bought something gets a link. The friend's discount is a little smaller than the sharer's because a friend's order is the first the shop sees from them, so there is less to go on, while the sharer is already a customer.
 
@@ -11,6 +11,14 @@ Only someone who has bought something gets a link. The friend's discount is a li
 3. Once a friend has ordered, the sharer comes back to `/refer` with the same email and finds a lifetime code, `OWN-XXXXXX`, worth 10% off every order, with a link that applies it.
 
 Discounts don't combine: Whop takes one promo code per order, so the deepest discount any order can get is 10%.
+
+## The Instagram code
+
+`/follow` gives a code for following `@the.moonday.shop`: `FOLLOW-<key>`, 5% off **one purchase**. Whop enforces the limits, not the page: the code is for new customers only, one per customer, and its stock is **one**, so a code that is passed around works once, for whoever uses it first. One code per email (the key comes from the email, so asking again returns the same code, or says it has been used). Instagram gives a website no way to check who follows, so the page asks the visitor to tick a box: it runs on trust, and the worst case is a new customer's first order at 5% off.
+
+## Where the offers show
+
+One set of words, kept in `src/lib/offers.ts`: the bar above every page (`OfferBar`, with a "Get my code" button for Instagram and a link for give-and-get), the front page's two offer rows, the box under the buy buttons on a product page (`ProductOffers`), the footer, `/follow` and `/refer`, and the order page, which also offers Share and Email buttons (`ShareLink`). A visitor who arrives by a link with a code (`?promoCode=`) is told what it gave them in the bar, and a friend's link previews as "A friend sent you 8% off Moonday" when it is pasted into a message (the front page's `og:*` tags; its canonical address stays `/`).
 
 ## How it works underneath
 
@@ -27,7 +35,9 @@ Code: `src/referral.server.ts` (the logic), `src/lib/referral.functions.ts` (the
 
 ## Is it still profitable?
 
-`python3 scripts/printify.py margins --referral` applies the deepest discount (the sharer's 10%) to every variant and fails if any falls under the floor in `catalog/referral.json` ($4.00 and 20%). Every variant must clear both: the lowest is the 3 x 3 in magnet at $4.13 net (33%), before ad spend and refunds. Run it again after any price or percentage change.
+`python3 scripts/printify.py margins --referral` applies the deepest discount any offer can give (the larger of the friend's, the sharer's and the Instagram percentages: 10%) to every variant and fails if any falls under the floor in `catalog/referral.json` ($4.00 and 20%). Every variant must clear both: the lowest is the 3 x 3 in magnet at $4.13 net (33%), before ad spend and refunds. That is 13 cents of room, so a small rise in Printify's cost or shipping for the magnet would take it under: run the check again after any price, cost or percentage change. `node scripts/shipping.mjs` does the same for orders to the UK, Australia, Canada and Europe.
+
+**Why the offers must never add up.** One promo code per order is a fact of Whop's payment request (it carries a single `promo_code`), and the checkout's code box holds one applied code at a time (it has to be removed before another is entered). If two could stack, the floor would break: at 13% (the friend's 8% and Instagram's 5%) the caps, the magnets and the puzzles fall under it, and at 15% (the sharer's 10% and Instagram's 5%) the playing cards do too (`printify.py margins --discount 15` lists them). So never add a second code field, a "stackable" code or an automatic discount without raising prices on those items first.
 
 ## Limits you should know about
 

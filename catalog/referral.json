@@ -1,6 +1,7 @@
 {
   "friend_percent": 8,
   "referrer_percent": 10,
+  "follow_percent": 5,
   "min_net_cents": 400,
   "min_margin_percent": 20
 }

@@ -10,7 +10,7 @@ export const Route = createFileRoute("/follow")({
 	head: () =>
 		pageHead({
 			title: `Follow us on Instagram, get ${FOLLOW_PERCENT}% off`,
-			description: `Follow @${INSTAGRAM_HANDLE} on Instagram and get a one-time ${FOLLOW_PERCENT}% off code for your first Moonday order.`,
+			description: `Follow @${INSTAGRAM_HANDLE} on Instagram and get a one-time code for ${FOLLOW_PERCENT}% off one purchase, your first at Moonday.`,
 			path: "/follow",
 		}),
 	component: FollowPage,
@@ -37,7 +37,9 @@ function FollowPage() {
 						? "That doesn't look like an email address."
 						: answer?.reason === "busy"
 							? "Lots of people are asking right now. Try again in a few minutes."
-							: "We couldn't make your code just now. Try again in a minute.",
+							: answer?.reason === "used"
+								? "The code for this email has already been used. It works for one purchase."
+								: "We couldn't make your code just now. Try again in a minute.",
 			});
 	}
 
@@ -49,21 +51,22 @@ function FollowPage() {
 						Follow us. Get {FOLLOW_PERCENT}% off.
 					</h1>
 					<p className="t-lead t-muted measure">
-						Follow @{INSTAGRAM_HANDLE} on Instagram and we'll give you a one-time {FOLLOW_PERCENT}% off code for your first order.
+						Follow @{INSTAGRAM_HANDLE} on Instagram and we'll give you a one-time code for {FOLLOW_PERCENT}% off one purchase, your first.
 					</p>
-					<ol className="t-muted m-0 flex list-none flex-col gap-2 p-0">
-						<li>1. Open our Instagram and follow.</li>
-						<li>2. Come back, tick the box and enter your email.</li>
-						<li>3. Use your code at checkout.</li>
-					</ol>
-					<Button asChild size="lg" variant="secondary" className="h-12 w-fit px-6 text-base">
+					<Button asChild size="lg" className="btn-shine h-12 w-fit px-6 text-base">
 						<a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer">
-							Open @{INSTAGRAM_HANDLE} on Instagram
+							Follow @{INSTAGRAM_HANDLE} on Instagram
 						</a>
 					</Button>
+					<ol className="t-muted m-0 flex list-none flex-col gap-2 p-0">
+						<li>1. Follow us on Instagram with the button above.</li>
+						<li>2. Come back here, tick the box and enter your email.</li>
+						<li>3. Use your code at checkout: {FOLLOW_PERCENT}% off one purchase.</li>
+					</ol>
 				</div>
 
 				<div className="flex flex-col gap-6 lg:col-span-6">
+					<h2 className="t-h3 m-0">Then get your code</h2>
 					<form onSubmit={submit} className="flex flex-col gap-3" noValidate>
 						<label className="t-small flex items-start gap-2">
 							<input type="checkbox" checked={followed} onChange={(event) => setFollowed(event.target.checked)} className="mt-1 size-5" />I followed @{INSTAGRAM_HANDLE}
@@ -103,7 +106,7 @@ function FollowPage() {
 					) : null}
 
 					<p className="t-small t-muted">
-						One code per email, for a first order from a new customer. Codes don't combine, and one code applies to each order. We
+						One code per email, good for one purchase by a new customer. Codes don't combine, and one code applies to each order. We
 						can't see who follows on Instagram, so this runs on trust.
 					</p>
 				</div>
