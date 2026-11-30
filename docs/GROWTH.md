@@ -63,7 +63,7 @@ The longer wording ("Moonday: custom birthday moon phase posters, mugs and gifts
 - **Page words** are in each route's `head`. Keep descriptions between 70 and 165 characters (the check fails outside that).
 - **The shared picture of the whole site** is `public/og.png`; `node scripts/share-card.mjs` rewrites it. `node scripts/share-card.mjs 1996-03-10 story out.png` makes any date's card.
 - **Telling Bing about new pages:** `node scripts/indexnow.mjs /products/new-slug` (with no paths it sends the shop's pages and the days of 2026 to 2028).
-- **Other webmaster tools** that want a meta tag: fill in `VERIFICATION` in `src/lib/site.ts`.
+- **Other webmaster tools** that want a meta tag: fill in `VERIFICATION` in `src/lib/site.ts`. Google's own file is a route (`src/routes/google6b460854f35b40f9[.]html.ts`) and not a file in `public/`, because Whop's hosting adds a tracking script to every HTML file it serves and Google checks the file's text. If Search Console still refuses the file, choose its "HTML tag" method instead and give me the code it shows.
 - **Social profiles** (Pinterest, Instagram, TikTok) once they exist: add their addresses as `sameAs` in `organizationNode` in `src/lib/seo.ts`, so search engines tie them to the shop.
 - **How long a catalog read is kept** is `KEEP_MS` in `src/whop.server.ts`. A price changed on Whop shows to US visitors within two minutes.
 

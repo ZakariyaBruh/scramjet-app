@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ContactRouteImport } from './routes/contact'
+import { Route as Google6b460854f35b40f9DothtmlRouteImport } from './routes/google6b460854f35b40f9[.]html'
 import { Route as OrderCompleteRouteImport } from './routes/order-complete'
 import { Route as ReferRouteImport } from './routes/refer'
 import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
@@ -36,6 +37,12 @@ const ContactRoute = ContactRouteImport.update({
   path: '/contact',
   getParentRoute: () => rootRouteImport,
 } as any)
+const Google6b460854f35b40f9DothtmlRoute =
+  Google6b460854f35b40f9DothtmlRouteImport.update({
+    id: '/google6b460854f35b40f9.html',
+    path: '/google6b460854f35b40f9.html',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const OrderCompleteRoute = OrderCompleteRouteImport.update({
   id: '/order-complete',
   path: '/order-complete',
@@ -110,6 +117,7 @@ const OgMoonFileRoute = OgMoonFileRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/contact': typeof ContactRoute
+  '/google6b460854f35b40f9.html': typeof Google6b460854f35b40f9DothtmlRoute
   '/order-complete': typeof OrderCompleteRoute
   '/refer': typeof ReferRoute
   '/robots.txt': typeof RobotsDottxtRoute
@@ -128,6 +136,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/contact': typeof ContactRoute
+  '/google6b460854f35b40f9.html': typeof Google6b460854f35b40f9DothtmlRoute
   '/order-complete': typeof OrderCompleteRoute
   '/refer': typeof ReferRoute
   '/robots.txt': typeof RobotsDottxtRoute
@@ -147,6 +156,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/contact': typeof ContactRoute
+  '/google6b460854f35b40f9.html': typeof Google6b460854f35b40f9DothtmlRoute
   '/order-complete': typeof OrderCompleteRoute
   '/refer': typeof ReferRoute
   '/robots.txt': typeof RobotsDottxtRoute
@@ -167,6 +177,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/contact'
+    | '/google6b460854f35b40f9.html'
     | '/order-complete'
     | '/refer'
     | '/robots.txt'
@@ -185,6 +196,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/contact'
+    | '/google6b460854f35b40f9.html'
     | '/order-complete'
     | '/refer'
     | '/robots.txt'
@@ -203,6 +215,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/contact'
+    | '/google6b460854f35b40f9.html'
     | '/order-complete'
     | '/refer'
     | '/robots.txt'
@@ -222,6 +235,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ContactRoute: typeof ContactRoute
+  Google6b460854f35b40f9DothtmlRoute: typeof Google6b460854f35b40f9DothtmlRoute
   OrderCompleteRoute: typeof OrderCompleteRoute
   ReferRoute: typeof ReferRoute
   RobotsDottxtRoute: typeof RobotsDottxtRoute
@@ -252,6 +266,13 @@ declare module '@tanstack/react-router' {
       path: '/contact'
       fullPath: '/contact'
       preLoaderRoute: typeof ContactRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/google6b460854f35b40f9.html': {
+      id: '/google6b460854f35b40f9.html'
+      path: '/google6b460854f35b40f9.html'
+      fullPath: '/google6b460854f35b40f9.html'
+      preLoaderRoute: typeof Google6b460854f35b40f9DothtmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/order-complete': {
@@ -358,6 +379,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ContactRoute: ContactRoute,
+  Google6b460854f35b40f9DothtmlRoute: Google6b460854f35b40f9DothtmlRoute,
   OrderCompleteRoute: OrderCompleteRoute,
   ReferRoute: ReferRoute,
   RobotsDottxtRoute: RobotsDottxtRoute,
