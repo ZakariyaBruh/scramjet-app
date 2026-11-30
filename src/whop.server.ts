@@ -291,11 +291,11 @@ function shownPricing(): ShownPricing | null {
 // A short memory of what a page read, for the buyers it is the same for. A collection reads the products and
 // then their variants, a product page its product and variants, all from Whop's API: slow enough to be most of
 // the time a page takes. Most visitors are placed in the United States and see the store's own dollars, so
-// what they are shown is the same for all of them until the catalog changes, and it is kept for a couple of
+// what they are shown is the same for all of them until the catalog changes, and it is kept for five
 // minutes, per isolate, for exactly those visitors. A buyer who is shown another currency is read for as
 // before. Only an answer is kept, never a promise: in a Worker a promise a request started can't be waited on
 // by another one.
-const KEEP_MS = 120_000;
+const KEEP_MS = 300_000;
 const KEEP_MAX = 64;
 
 function keeper<T>() {
