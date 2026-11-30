@@ -58,14 +58,14 @@ The page is plain and the movement is where the life is. Two rules decide it. An
 What moves, from the top of the home page:
 
 - **The headline** arrives a word at a time, each rising out of a mask 45 ms after the one before. It is CSS, so it plays on the server's first paint without waiting for script. Buttons and option toggles press to 0.98. The words are plain cream: an earlier gleam on "moon" and "born" was dropped.
-- **The moon** runs through a cycle on arrival and settles on tonight's phase while the percentage counts along. It leans a few degrees toward the pointer, a halo behind it breathes (opacity only), and stars at three depths drift against the pointer and twinkle.
+- **The moon** runs through a cycle on arrival and settles on tonight's phase while the percentage counts along. It leans a few degrees toward the pointer, a halo behind it breathes (opacity only), and stars at three depths drift slowly on their own, shift against the pointer and twinkle.
 - **Stepping through dates** is a spring with a 300 ms visual duration, not a fixed curve: stepping day after day interrupts it, and a spring carries its speed into the next step.
 - **The ticker** carries the next eight main phases past, once a minute, and stops under the pointer or the keyboard's focus. A plain list says the same for screen readers.
-- **Scrolling**: sections and product cards rise 24 to 28 px as they enter, three cards to a row 80 ms apart. "One month, one scroll" pins the moon to the screen and runs a lunar cycle with the scroll, the day, the phase name and the percentage counting along and the eight phase labels lighting in turn. The section is 260 vh tall, so the cycle takes about a screen and a half of scrolling.
+- **Scrolling**: sections and product cards rise 24 to 28 px as they enter, three cards to a row 80 ms apart. (A pinned "One month, one scroll" section ran a lunar cycle with the scroll; it read as a gimmick and was removed.) The moon pages do the same: the moon sweeps a cycle on arrival and each section rises in.
 - **Product pictures** tilt up to 6 degrees toward the pointer with a soft glare, and zoom 2.5% on hover. Pointer devices only: a touch screen gets neither.
 - **The header** stays at the top in solid paper and gains a soft edge once the page has moved. Moving to another page fades the new one in over 400 ms.
 
-Reduced motion: `MotionConfig reducedMotion="user"` at the root turns the EasyUI components' movement into fades, a CSS block stops the sky, the ticker, the tilt, the halo and the headline, the moon jumps instead of sweeping, the month is one still moon and not a pinned scroll, and the price and percentage digits land instead of rolling. `bun run motion` and `bun run keyboard` test these.
+Reduced motion: `MotionConfig reducedMotion="user"` at the root turns the EasyUI components' movement into fades, a CSS block stops the sky, the ticker, the tilt, the halo and the headline, the moon jumps instead of sweeping, and the price and percentage digits land instead of rolling. `bun run motion` and `bun run keyboard` test these.
 
 ## Components
 

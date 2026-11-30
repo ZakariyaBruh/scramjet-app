@@ -1,10 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { motion } from "framer-motion";
-import type React from "react";
 import { PhaseRow } from "../components/fx/PhaseRow";
 import { MoonDisc } from "../components/moon/MoonDisc";
-import { LunarMonth } from "../components/fx/LunarMonth";
+import { Reveal } from "../components/fx/Reveal";
 import { Sky } from "../components/fx/Sky";
 import { SplitWords } from "../components/fx/SplitWords";
 import { Ticker } from "../components/fx/Ticker";
@@ -38,20 +37,6 @@ export const Route = createFileRoute("/")({
 		}),
 	component: HomePage,
 });
-
-function Reveal({ children, className }: { children: React.ReactNode; className?: string }) {
-	return (
-		<motion.div
-			className={className}
-			initial={{ opacity: 0, y: 28 }}
-			whileInView={{ opacity: 1, y: 0 }}
-			viewport={{ once: true, margin: "-80px" }}
-			transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-		>
-			{children}
-		</motion.div>
-	);
-}
 
 // What Moonday is, in three plain points: the first thing the front page has to say.
 const ABOUT = [
@@ -297,8 +282,6 @@ function HomePage() {
 				</p>
 				<Shelf items={ready} />
 			</section>
-
-			<LunarMonth />
 
 			<section aria-labelledby="year-title" className="wrap pb-20 pt-10">
 				<Reveal className="grid items-center gap-x-6 gap-y-10 lg:grid-cols-12">
