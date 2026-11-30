@@ -420,6 +420,18 @@ function paintBrand(): Canvas {
 	return canvas;
 }
 
+// ----- the site's icon -----
+
+/** The icon's moon: a waning gibbous, about 70% lit, lit on the left. Measured from the picture the owner chose. */
+export const ICON_ANGLE = 246.2;
+
+/** The icon: that moon on the night ground, filling about four fifths of a square of `size` pixels. */
+export function paintIcon(size: number): Canvas {
+	const canvas = newCanvas(size, size);
+	drawMoon(canvas, { cx: size / 2, cy: size / 2, r: size * 0.41, ring: Math.max(1, size * 0.012), angle: ICON_ANGLE });
+	return canvas;
+}
+
 // ----- PNG -----
 
 const CRC_TABLE = (() => {
@@ -494,4 +506,8 @@ export async function dayCardPng(key: string, format: CardFormat): Promise<Uint8
 
 export async function brandCardPng(): Promise<Uint8Array<ArrayBuffer>> {
 	return encodePng(paintCard({ kind: "brand" }));
+}
+
+export async function iconPng(size: number): Promise<Uint8Array<ArrayBuffer>> {
+	return encodePng(paintIcon(size));
 }

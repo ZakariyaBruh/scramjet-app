@@ -254,6 +254,16 @@ function HomePage() {
 							</li>
 						))}
 					</ol>
+					{/* Where the name comes from, in the order it can be checked: the Old English word, the Latin it translated, the languages that kept it. */}
+					<div className="flex flex-col gap-2 lg:col-span-8 lg:col-start-5">
+						<h3 className="t-h3">Why the name</h3>
+						<p className="t-muted measure m-0">
+							Monday is the moon's day. The word comes from Old English <i lang="ang">Mōnandæg</i>: <i lang="ang">mōna</i>, the moon, and{" "}
+							<i lang="ang">dæg</i>, day, a translation of the Latin <i lang="la">dies Lunae</i>. The moon is still there in the French{" "}
+							<i lang="fr">lundi</i>, the Spanish <i lang="es">lunes</i>, the German <i lang="de">Montag</i> and the Dutch <i lang="nl">maandag</i>.
+							Moonday says it plainly, and it is what we make: a day, with its moon.
+						</p>
+					</div>
 					<p className="t-muted m-0 lg:col-span-8 lg:col-start-5">
 						Only want to look?{" "}
 						<Link to="/moon" className="link-draw">

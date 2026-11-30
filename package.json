@@ -23,6 +23,7 @@
     "shipping": "node scripts/shipping.mjs",
     "seo": "node scripts/seo.mjs",
     "share-card": "node scripts/share-card.mjs",
+    "icons": "node scripts/icons.mjs",
     "fulfil": "node scripts/fulfil.mjs"
   },
   "dependencies": {

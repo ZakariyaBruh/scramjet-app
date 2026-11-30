@@ -181,6 +181,8 @@ export const Route = createRootRoute({
 			// The one font file every page needs, asked for with the page rather than after the stylesheet names it.
 			{ rel: "preload", as: "font", type: "font/woff2", href: fontUrl, crossOrigin: "anonymous" },
 			{ rel: "stylesheet", href: styles },
+			// The vector icon first, for browsers that take one; the .ico and the PNG for the rest (scripts/icons.mjs).
+			{ rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
 			{ rel: "icon", href: "/favicon.ico", sizes: "any" },
 			{ rel: "icon", type: "image/png", href: "/favicon-32.png", sizes: "32x32" },
 			{ rel: "apple-touch-icon", href: "/apple-touch-icon.png" },

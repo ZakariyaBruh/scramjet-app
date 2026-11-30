@@ -16,7 +16,12 @@ export const Route = createFileRoute("/og/moon/$file")({
 				const kept = (globalThis as { caches?: { default?: Cache } }).caches?.default;
 				const asked = new Request(request.url);
 				const hit = kept ? await kept.match(asked).catch(() => undefined) : undefined;
-				if (hit) return hit;
+				// x-kept says where the picture came from (made now, from the runtime's cache, or no cache to use), to see that the cache works.
+				if (hit) {
+					const again = new Response(hit.body, hit);
+					again.headers.set("x-kept", "hit");
+					return again;
+				}
 				const { dayCardPng } = await import("../lib/share-card");
 				const png = await dayCardPng(found[1]!, format);
 				if (!png) return NOT_FOUND();
@@ -26,6 +31,7 @@ export const Route = createFileRoute("/og/moon/$file")({
 						"Content-Type": "image/png",
 						"Cache-Control": "public, max-age=31536000, immutable",
 						"Content-Disposition": `inline; filename="moon-${found[1]}${format === "og" ? "" : `-${format}`}.png"`,
+						"x-kept": kept ? "miss" : "none",
 					},
 				});
 				if (kept) await kept.put(asked, response.clone()).catch(() => undefined);

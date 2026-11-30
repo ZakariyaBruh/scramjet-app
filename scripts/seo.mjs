@@ -190,6 +190,19 @@ for (const [path, types] of PAGES) {
   }
   r = await png('/og.png');
   check('the shared picture of the whole site is a 1200 by 630 PNG', r.res.status === 200 && isPng(r.bytes) && size(r.bytes).width === 1200 && size(r.bytes).height === 630);
+  // The icons: one moon, drawn at each size (scripts/icons.mjs).
+  for (const [path, side] of [['/favicon-32.png', 32], ['/favicon-512.png', 512], ['/apple-touch-icon.png', 180]]) {
+    r = await png(path);
+    check(`${path} is a ${side} by ${side} PNG`, r.res.status === 200 && isPng(r.bytes) && size(r.bytes).width === side && size(r.bytes).height === side);
+  }
+  r = await png('/favicon.ico');
+  check('favicon.ico holds the 16, 32 and 48 pixel icons', r.res.status === 200 && r.bytes.readUInt16LE(2) === 1 && r.bytes.readUInt16LE(4) === 3, `${r.res.status} ${r.bytes.length} bytes`);
+  const vector = await get('/favicon.svg');
+  check('favicon.svg is the moon: a disc and its lit part', vector.status === 200 && /image\/svg\+xml/.test(vector.headers.get('content-type') ?? '') && /<circle/.test(vector.text) && /<path/.test(vector.text));
+  const homeHead = head((await get('/')).text);
+  check('the front page offers the vector icon first, then the .ico, the PNG and the touch icon', /rel="icon" type="image\/svg\+xml" href="\/favicon\.svg"/.test(homeHead) && /href="\/favicon\.ico"/.test(homeHead) && /href="\/favicon-32\.png"/.test(homeHead) && /rel="apple-touch-icon"/.test(homeHead));
+  const homeText = (await get('/')).text;
+  check('the front page says where the name comes from', /Mōnandæg/.test(homeText) && /dies Lunae/.test(homeText) && /maandag/.test(homeText));
   const a = (await png('/og/moon/1996-03-10.png')).bytes;
   const b = (await png('/og/moon/1996-03-11.png')).bytes;
   check('different days make different pictures', !a.equals(b));

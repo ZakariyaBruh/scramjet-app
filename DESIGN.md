@@ -22,6 +22,8 @@ A date takes the name of a main phase (new moon, first quarter, full moon, last 
 
 The picture a link to a day shows is the same moon: the flat disc, lit side, shadow side and thin ring in the site's own `deep`, `deep-raised`, `moon` and `moon-muted`, a sprinkle of faint stars, "moonday" small at the top, then "The moon on", the date and the phase set in Rethink Sans (weight 600 and 400). It is made with no image library (`src/lib/share-card.ts`: points tested against the same geometry as `litPath`, text filled from the glyph outlines, `CompressionStream` for the PNG). The text is sized to the room beside the moon, so "September 30" is set smaller than "May 1" instead of running into the ring. The moon is always on the right in the wide picture and above the text in the story and square sizes.
 
+The icon is the moon the owner chose: a waning gibbous about 70% lit, lit on the left, in the same colours on the night ground (`scripts/icons.mjs` draws the SVG, the ICO and the PNGs from one drawing, `ICON_ANGLE` in `src/lib/share-card.ts`). It fills about four fifths of a full-bleed square, so it reads at 16 pixels and iOS has no clear corners to fill with black.
+
 ## Colour
 
 Defined as tokens in `src/styles.css` and mapped onto shadcn's semantic names.

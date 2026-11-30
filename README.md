@@ -28,6 +28,7 @@ bun run shipping    # the extra shipping outside the US against Printify's real 
 bun run contact     # the contact form: refusals, and ONE real test notification to the Whop team (only works on the deployed app, see docs/LAUNCH.md)
 bun run seo         # every page's title, description, canonical address, share tags and structured data; the sitemaps and robots file; the moon pages' facts; the share pictures (pass a URL to check the live site)
 bun run share-card  # rewrites public/og.png, the picture a link to the site shows (add a date, a size and a file name to make any day's card)
+bun run icons       # rewrites the favicon set in public/ (svg, ico, 32, 180, 512) from one drawing of the moon, with no image library
 bun run check:moon  # the moon engine against solar and lunar eclipses (new and full moon only)
 bun run typecheck
 ```
