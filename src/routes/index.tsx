@@ -13,7 +13,7 @@ import { ProductCard } from "../components/product/ProductCard";
 import { Button } from "../components/ui/button";
 import { UnfoldAccordion } from "../components/ui/unfold-accordion";
 import { FRIEND_PERCENT, REFERRER_PERCENT } from "../lib/referral";
-import { faqNode, HOME_DESCRIPTION, HOME_TITLE, organizationNode, pageHead, websiteNode } from "../lib/seo";
+import { faqNode, HOME_DESCRIPTION, HOME_SHARE_TITLE, HOME_TITLE, organizationNode, pageHead, websiteNode } from "../lib/seo";
 import { HERO_PICKS, sortProducts } from "../lib/site";
 import { type CollectionStretch, loadCollectionStretch } from "../whop.server";
 
@@ -30,6 +30,7 @@ export const Route = createFileRoute("/")({
 	head: () =>
 		pageHead({
 			title: HOME_TITLE,
+			shareTitle: HOME_SHARE_TITLE,
 			bare: true,
 			description: HOME_DESCRIPTION,
 			path: "/",

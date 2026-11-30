@@ -13,8 +13,13 @@ export const SHARE_IMAGE: ShareImage = {
 	alt: "The word moonday beside a waxing moon on deep blue.",
 };
 
-/** The home page's own title. Whop hosting writes the app's name over the title of "/", so this is also the app's name (see docs/GROWTH.md). */
-export const HOME_TITLE = "Moonday: custom birthday moon phase posters, mugs and gifts";
+/**
+ * The home page's own title. Whop hosting writes the app's name over the title of "/", so this is also the app's
+ * name (see docs/GROWTH.md), and Whop allows 30 characters at most for it.
+ */
+export const HOME_TITLE = "Moonday: birthday moon gifts";
+/** What a link to the front page says when it is shared: the same, with room to say what is sold. */
+export const HOME_SHARE_TITLE = "Moonday: custom birthday moon phase posters, mugs and gifts";
 export const HOME_DESCRIPTION =
 	"See the moon as it looked on your birthday or any date, then keep it on a poster, mug, tee, candle and more. Made to order, US shipping included.";
 
@@ -27,6 +32,8 @@ export type PageHeadInput = {
 	title: string;
 	/** The title exactly as given (the home page's). */
 	bare?: boolean;
+	/** What a shared link says when it should differ from the title. */
+	shareTitle?: string;
 	/** About 150 characters: what the page is and why to open it. */
 	description: string;
 	/** The page's address without the origin or a query: "/products/moon-phases-mug". */
@@ -55,14 +62,14 @@ export function pageHead(input: PageHeadInput) {
 		...(input.noindex ? [{ name: "robots", content: "noindex, nofollow" }] : []),
 		{ property: "og:type", content: input.type ?? "website" },
 		{ property: "og:url", content: url },
-		{ property: "og:title", content: input.title },
+		{ property: "og:title", content: input.shareTitle ?? input.title },
 		{ property: "og:description", content: input.description },
 		{ property: "og:image", content: image.url },
 		...(image.width ? [{ property: "og:image:width", content: String(image.width) }] : []),
 		...(image.height ? [{ property: "og:image:height", content: String(image.height) }] : []),
 		...(image.alt ? [{ property: "og:image:alt", content: image.alt }] : []),
 		{ name: "twitter:card", content: input.card ?? "summary_large_image" },
-		{ name: "twitter:title", content: input.title },
+		{ name: "twitter:title", content: input.shareTitle ?? input.title },
 		{ name: "twitter:description", content: input.description },
 		{ name: "twitter:image", content: image.url },
 		...(image.alt ? [{ name: "twitter:image:alt", content: image.alt }] : []),

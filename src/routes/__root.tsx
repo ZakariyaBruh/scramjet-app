@@ -19,7 +19,7 @@ import { useCartStore } from "../lib/cart";
 import { locatedOrUnknown } from "../lib/checkout/countries";
 import { buyerCountry } from "../lib/checkout/order.server";
 import { ORDER_COMPLETE_PATH } from "../lib/checkout/shared";
-import { HOME_DESCRIPTION, HOME_TITLE, SHARE_IMAGE } from "../lib/seo";
+import { HOME_DESCRIPTION, HOME_SHARE_TITLE, HOME_TITLE, SHARE_IMAGE } from "../lib/seo";
 import { SITE, VERIFICATION } from "../lib/site";
 // This file replaces the one the scaffold generated, which is where the global
 // stylesheet was imported: without this line Tailwind and the reset never load.
@@ -168,12 +168,12 @@ export const Route = createRootRoute({
 			{ property: "og:site_name", content: SITE.name },
 			{ property: "og:locale", content: "en_US" },
 			{ property: "og:type", content: "website" },
-			{ property: "og:title", content: HOME_TITLE },
+			{ property: "og:title", content: HOME_SHARE_TITLE },
 			{ property: "og:description", content: HOME_DESCRIPTION },
 			// No size or description of the picture here: a page with a picture of its own would inherit the wrong ones.
 			{ property: "og:image", content: SHARE_IMAGE.url },
 			{ name: "twitter:card", content: "summary_large_image" },
-			{ name: "twitter:title", content: HOME_TITLE },
+			{ name: "twitter:title", content: HOME_SHARE_TITLE },
 			{ name: "twitter:description", content: HOME_DESCRIPTION },
 			{ name: "twitter:image", content: SHARE_IMAGE.url },
 		],

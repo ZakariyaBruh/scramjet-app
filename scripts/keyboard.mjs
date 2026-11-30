@@ -167,7 +167,9 @@ await nav.goto(base + '/', { waitUntil: 'networkidle' });
 await nav.waitForTimeout(800);
 await nav.getByRole('link', { name: /^Moon phases poster/ }).first().click();
 await nav.waitForURL('**/products/**');
-await nav.waitForTimeout(700);
+// The page announces itself once its data has arrived, which takes as long as Whop's answer does: wait for that, not a fixed time.
+await nav.waitForFunction(() => document.activeElement?.id === 'main', null, { timeout: 10000 }).catch(() => {});
+await nav.waitForTimeout(300);
 const landed = await nav.evaluate(() => ({ focus: document.activeElement?.id, status: [...document.querySelectorAll('[role="status"]')].map((e) => e.textContent).join(' ').trim() }));
 check('after a link to another page, focus is on the main content', landed.focus === 'main', JSON.stringify(landed));
 check('the new page title is announced', /Moon phases poster/.test(landed.status), JSON.stringify(landed));

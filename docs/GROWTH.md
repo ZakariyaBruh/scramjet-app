@@ -42,13 +42,13 @@ Any date's address is `moonday.whop.site/moon/YYYY-MM-DD`.
 
 ## The home page title
 
-Whop's hosting writes the app's name over the title of the front page (and only that page). So the home title is the Whop app's name, set with:
+Whop's hosting writes the app's name over the title of the front page (and only that page). So the home title is the Whop app's name, which Whop limits to 30 characters. It is now "Moonday: birthday moon gifts", set with:
 
 ```
-whop apps update app_LHhfNHkA8MYqCl --name "Moonday: custom birthday moon phase posters, mugs and gifts"
+whop apps update app_LHhfNHkA8MYqCl --name "Moonday: birthday moon gifts"
 ```
 
-Every other page's title comes from the code. If `HOME_TITLE` in `src/lib/seo.ts` changes, change the app's name to match. The app is `unlisted` on Whop; setting it `live` would list it in Whop's own app discovery. That is public and I haven't tried it, so it is left for you to decide.
+The longer wording ("Moonday: custom birthday moon phase posters, mugs and gifts") is what a shared link to the front page says. Every other page's title comes from the code. If `HOME_TITLE` in `src/lib/seo.ts` changes, change the app's name to match. The app is `unlisted` on Whop; setting it `live` would list it in Whop's own app discovery. That is public and I haven't tried it, so it is left for you to decide.
 
 ## Checking it
 
@@ -64,6 +64,7 @@ Every other page's title comes from the code. If `HOME_TITLE` in `src/lib/seo.ts
 - **The shared picture of the whole site** is `public/og.png`; `node scripts/share-card.mjs` rewrites it. `node scripts/share-card.mjs 1996-03-10 story out.png` makes any date's card.
 - **Telling Bing about new pages:** `node scripts/indexnow.mjs /products/new-slug` (with no paths it sends the shop's pages and the days of 2026 to 2028).
 - **Other webmaster tools** that want a meta tag: fill in `VERIFICATION` in `src/lib/site.ts`.
+- **Social profiles** (Pinterest, Instagram, TikTok) once they exist: add their addresses as `sameAs` in `organizationNode` in `src/lib/seo.ts`, so search engines tie them to the shop.
 - **How long a catalog read is kept** is `KEEP_MS` in `src/whop.server.ts`. A price changed on Whop shows to US visitors within two minutes.
 
 ## Not done, and why
