@@ -1,4 +1,4 @@
-import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 import { ProductCard } from "../components/product/ProductCard";
@@ -9,6 +9,7 @@ import {
 	createCollectionPages,
 	firstPages,
 } from "../lib/collection-pages";
+import { FOLLOW_PERCENT } from "../lib/follow";
 import { breadcrumbNode, collectionNode, pageHead } from "../lib/seo";
 import { SITE, sortProducts } from "../lib/site";
 import {
@@ -100,6 +101,12 @@ function CollectionPage() {
 
 	return (
 		<section aria-labelledby="collection-title" className="wrap py-10 md:py-16">
+			<div className="mb-8 flex flex-wrap items-center justify-between gap-x-6 gap-y-1 rounded-xl bg-secondary px-5 py-3 md:mb-12">
+				<p className="m-0 font-medium">Follow us on Instagram, get {FOLLOW_PERCENT}% off.</p>
+				<Link to="/follow" className="link-draw inline-flex min-h-11 items-center font-medium">
+					Get my code
+				</Link>
+			</div>
 			<h1 id="collection-title" className={`t-display ${LEADS[first.label] ? "mb-4" : "mb-10 md:mb-14"}`}>
 				{titleFor(first.label)}
 			</h1>

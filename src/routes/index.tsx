@@ -263,7 +263,7 @@ function HomePage() {
 						<Link to="/moon/$date" params={{ date: "2027" }} className="link-draw">
 							every moon phase of 2027
 						</Link>
-						. It is free.
+						.
 					</p>
 				</Reveal>
 			</section>
