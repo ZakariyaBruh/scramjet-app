@@ -38,5 +38,5 @@ const res = await fetch('https://api.indexnow.org/indexnow', {
   body: JSON.stringify({ host: HOST, key, keyLocation: `https://${HOST}/${key}.txt`, urlList }),
 });
 console.log(`IndexNow answered ${res.status} ${res.statusText}`);
-console.log('(200 or 202 means accepted; 422 means the key file could not be fetched from the site yet, so deploy first.)');
+console.log('(200 or 202 means accepted. 403 on the very first try only means the engine has not checked the key file yet: run it again in a minute. 422 means the key file could not be fetched from the site at all, so deploy first.)');
 process.exit(res.status === 200 || res.status === 202 ? 0 : 1);
