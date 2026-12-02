@@ -188,9 +188,7 @@ function HomePage() {
 						</p>
 						<div className="flex flex-wrap items-center gap-x-6 gap-y-3">
 							<Button asChild size="lg" variant="secondary" className="btn-shine h-12 px-6 text-base">
-								<Link to="/collections/$label" params={{ label: "birthday" }}>
-									Put your date on something
-								</Link>
+								<a href="#your-moon">Pick your date</a>
 							</Button>
 							<Link to="/collections/$label" params={{ label: "all" }} className="link-draw inline-flex min-h-11 items-center">
 								Shop all products

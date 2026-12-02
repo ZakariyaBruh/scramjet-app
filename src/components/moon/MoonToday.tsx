@@ -27,6 +27,14 @@ function formats(local: boolean) {
 	};
 }
 
+// What a visitor can put the chosen date on, one tap away, with the date already filled in.
+const GIFTS = [
+	{ slug: "birthday-moon-poster", label: "Poster" },
+	{ slug: "birthday-moon-mug", label: "Mug" },
+	{ slug: "birthday-moon-tee", label: "Tee" },
+	{ slug: "birthday-moon-candle", label: "Candle" },
+] as const;
+
 // A date as the shop writes it ("1996-03-10"): the day the visitor sees, in their own time zone.
 const isoOf = (day: Date) => `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`;
 
@@ -111,7 +119,7 @@ export function MoonToday({ now }: { now: number }) {
 	);
 
 	return (
-		<div className="grid gap-8 lg:justify-items-start">
+		<div id="your-moon" className="grid gap-8 lg:justify-items-start">
 			<div className="moon-stage justify-self-center lg:justify-self-start">
 				<MoonDisc
 					angle={drawn}
@@ -186,6 +194,34 @@ export function MoonToday({ now }: { now: number }) {
 					</Button>
 				</div>
 
+				{shownDay.getFullYear() >= 1900 && shownDay.getFullYear() <= 2100 ? (
+					<div className="flex w-full flex-col gap-3">
+						<p className="m-0 font-medium">Put {shortDate.format(date)} on:</p>
+						<ul className="m-0 grid w-full max-w-[28rem] list-none grid-cols-4 gap-2 p-0">
+							{GIFTS.map((gift) => (
+								<li key={gift.slug}>
+									<Link
+										to="/products/$slug"
+										params={{ slug: gift.slug }}
+										search={{ date: isoOf(shownDay) } as never}
+										className="flex min-h-11 flex-col items-center gap-1 rounded-lg bg-secondary p-2 text-secondary-foreground text-sm font-medium transition-colors hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_8%)]"
+									>
+										<img src={`/img/thumbs/${gift.slug}.webp`} alt="" width={64} height={64} className="size-14 rounded-md" />
+										{gift.label}
+									</Link>
+								</li>
+							))}
+						</ul>
+						{/* The address is the day's own page, whose preview shows this moon. */}
+						<ShareMoon
+							url={`${SITE.origin}/moon/${isoOf(shownDay)}`}
+							title={`The moon on ${longDate.format(date)}`}
+							text={`The moon on ${longDate.format(date)}: ${phase.name.toLowerCase()}, ${Math.round(phase.lit * 100)}% lit.`}
+							variant="secondary"
+							className="h-11 px-4 text-base"
+						/>
+					</div>
+				) : null}
 				<dl className="t-small grid grid-cols-2 gap-x-6 gap-y-1 max-w-sm">
 					<dt className="t-muted">Next new moon</dt>
 					<dd className="m-0 text-right">
@@ -211,26 +247,6 @@ export function MoonToday({ now }: { now: number }) {
 					</dd>
 				</dl>
 				<p className="t-small t-muted">Seen from the northern hemisphere. Times are in your time zone.</p>
-				{shownDay.getFullYear() >= 1900 && shownDay.getFullYear() <= 2100 ? (
-					<div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-						<Link
-							to="/products/$slug"
-							params={{ slug: "birthday-moon-poster" }}
-							search={{ date: isoOf(shownDay) } as never}
-							className="link-draw inline-flex min-h-11 w-fit items-center text-base"
-						>
-							Put {shortDate.format(date)} on a poster
-						</Link>
-						{/* The address is the day's own page, whose preview shows this moon. */}
-						<ShareMoon
-							url={`${SITE.origin}/moon/${isoOf(shownDay)}`}
-							title={`The moon on ${longDate.format(date)}`}
-							text={`The moon on ${longDate.format(date)}: ${phase.name.toLowerCase()}, ${Math.round(phase.lit * 100)}% lit.`}
-							variant="secondary"
-							className="h-11 px-4 text-base"
-						/>
-					</div>
-				) : null}
 			</div>
 		</div>
 	);
