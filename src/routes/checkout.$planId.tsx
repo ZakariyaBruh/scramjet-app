@@ -815,30 +815,6 @@ function Checkout(props: {
 							}
 						>
 							<div className={`ck-reveal${revealed ? " ck-revealed" : ""}`}>
-								<div
-									className={`ck-section ck-express${
-										expressVisible ? " ck-express-on" : ""
-									}`}
-								>
-									<div className="ck-checkout-wallets">
-										<WalletButtons
-											applePay={walletShown.applePay && !marked}
-											googlePay={walletShown.googlePay && !marked}
-											payPal={walletShown.payPal && !marked}
-											payPalButton={payPalButton}
-											disabled={walletDisabled}
-											onPay={onWalletPay}
-										/>
-									</div>
-									<WalletSaveConsent
-										setupFutureUsage={order.setupFutureUsage}
-										applePay={walletShown.applePay && !marked}
-										googlePay={walletShown.googlePay && !marked}
-										payPal={walletShown.payPal && !marked}
-									/>
-									<p className="ck-or">or pay another way</p>
-								</div>
-
 								<div className="ck-section">
 									<h2 className="ck-heading">Contact</h2>
 									<EmailElement
@@ -871,6 +847,29 @@ function Checkout(props: {
 									<p className="ck-secure">
 										All transactions are secure and encrypted.
 									</p>
+								<div
+									className={`ck-express${
+										expressVisible ? " ck-express-on" : ""
+									}`}
+								>
+									<div className="ck-checkout-wallets">
+										<WalletButtons
+											applePay={walletShown.applePay && !marked}
+											googlePay={walletShown.googlePay && !marked}
+											payPal={walletShown.payPal && !marked}
+											payPalButton={payPalButton}
+											disabled={walletDisabled}
+											onPay={onWalletPay}
+										/>
+									</div>
+									<WalletSaveConsent
+										setupFutureUsage={order.setupFutureUsage}
+										applePay={walletShown.applePay && !marked}
+										googlePay={walletShown.googlePay && !marked}
+										payPal={walletShown.payPal && !marked}
+									/>
+									<p className="ck-or">or pay by card or another way</p>
+								</div>
 								</div>
 
 								<div className="ck-section">

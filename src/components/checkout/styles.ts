@@ -34,12 +34,12 @@ export function checkoutStyles(store: {
 .ck-section { margin-bottom: 32px; }
 .ck-heading { margin: 0 0 14px; font-size: 20px; font-weight: 600; color: #000000; }
 .ck-express { display: none; }
-.ck-express-on { display: block; }
+.ck-express-on { display: block; margin-top: 16px; }
 .ck-checkout-wallets { display: flex; gap: 10px; }
 .ck-checkout-wallets > button { flex: 1 1 0; min-width: 0; margin-top: 0; }
 @media (max-width: 480px) { .ck-checkout-wallets { flex-direction: column; } .ck-checkout-wallets > button { flex: none; } }
 ${WALLET_BUTTON_STYLES}
-.ck-or { display: flex; align-items: center; gap: 12px; margin: 14px 0 0; font-size: 13px; color: #6b7177; }
+.ck-or { display: flex; align-items: center; gap: 12px; margin: 14px 0 -16px; font-size: 13px; color: #6b7177; }
 .ck-or::before, .ck-or::after { content: ""; flex: 1; height: 1px; background: #dedede; }
 .ck-email-slot { min-height: 49px; }
 .ck-email-slot, .ck-address-slot, .ck-payment-slot { margin-left: -4px; margin-right: -4px; }
