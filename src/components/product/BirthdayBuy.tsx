@@ -1,6 +1,6 @@
 import { ShoppingBagIcon } from "lucide-react";
 import { useEffect, useState } from "react";
-import { type LayoutName, LAYOUTS, parseBirthday } from "../../lib/birthday-art.ts";
+import { cleanMessage, type LayoutName, LAYOUTS, MESSAGE_MAX, parseBirthday } from "../../lib/birthday-art.ts";
 import { makePersonalisedPlan } from "../../lib/personalise.functions";
 import { useCartStore } from "../../lib/cart";
 import { DatePicker } from "../ui/date-picker";
@@ -43,9 +43,14 @@ export function BirthdayBuy({
 		const given = parseBirthday(initialDate);
 		return given ? new Date(given.year, given.month - 1, given.day) : null;
 	});
+	const [typed, setTyped] = useState("");
 	const [preview, setPreview] = useState<string | null>(null);
 	const [status, setStatus] = useState<ButtonStatusState>("idle");
 	const [problem, setProblem] = useState<string | null>(null);
+
+	// An optional line under the date, on the things with room for one (not the pin, the magnet or the cap).
+	const canMessage = layout ? LAYOUTS[layout].message : false;
+	const message = canMessage ? cleanMessage(typed) : null;
 
 	// The drawing code is loaded when a date is picked, not with the page.
 	useEffect(() => {
@@ -55,13 +60,13 @@ export function BirthdayBuy({
 		}
 		let current = true;
 		import("../../lib/birthday-art.ts").then((art) => {
-			const made = art.birthdayArt(layout, isoOf(day));
+			const made = art.birthdayArt(layout, isoOf(day), message);
 			if (current) setPreview(made ? art.svgDataUrl(made.svg) : null);
 		});
 		return () => {
 			current = false;
 		};
-	}, [day, layout]);
+	}, [day, layout, message]);
 
 	// Pale ink (and anything with its own deep ground) is shown on deep navy, navy ink on white.
 	const shape = layout ? LAYOUTS[layout] : null;
@@ -71,14 +76,14 @@ export function BirthdayBuy({
 		if (!day) return;
 		setProblem(null);
 		setStatus("loading");
-		const answer = await makePersonalisedPlan({ data: { planId: templatePlanId, date: isoOf(day) } }).catch(() => null);
+		const answer = await makePersonalisedPlan({ data: { planId: templatePlanId, date: isoOf(day), ...(message ? { message } : {}) } }).catch(() => null);
 		if (!answer?.ok) {
 			setStatus("idle");
 			setProblem(REASONS[answer?.reason ?? "unavailable"] ?? REASONS.unavailable!);
 			return;
 		}
 		onAdd();
-		addLine({ planId: answer.planId, title: `${productTitle} – ${answer.lineTitle}`, quantity: 1, image: image ?? undefined });
+		addLine({ planId: answer.planId, title: `${productTitle} – ${answer.lineTitle}${message ? `, "${message}"` : ""}`, quantity: 1, image: image ?? undefined });
 		setStatus("success");
 		window.setTimeout(() => {
 			openCart();
@@ -106,6 +111,27 @@ export function BirthdayBuy({
 				<p className="t-small t-muted">A birthday, an anniversary, any day. We draw the moon as it was that day.</p>
 			</div>
 
+			{canMessage ? (
+				<div className="flex flex-col gap-2">
+					<label htmlFor="birthday-message" className="t-small m-0 font-medium">
+						Add a message <span className="t-muted font-normal">(optional)</span>
+					</label>
+					<input
+						id="birthday-message"
+						type="text"
+						value={typed}
+						maxLength={MESSAGE_MAX}
+						onChange={(event) => setTyped(event.target.value)}
+						autoComplete="off"
+						placeholder="Happy birthday, Sam"
+						className="h-12 w-full rounded-lg border border-input bg-background px-3 text-base sm:w-96"
+					/>
+					<p className="t-small t-muted m-0">
+						Printed under the date, as typed. Up to {MESSAGE_MAX} letters, numbers and keyboard symbols.
+					</p>
+				</div>
+			) : null}
+
 			{day && shape ? (
 				<figure className="m-0 flex flex-col gap-2">
 					<div
@@ -114,7 +140,7 @@ export function BirthdayBuy({
 					>
 						{preview ? <img src={preview} alt={`Preview of what will be made for ${isoOf(day)}`} className="size-full object-contain" /> : null}
 					</div>
-					<figcaption className="t-small t-muted">What will be made. Check the date: it can't be changed once it's made.</figcaption>
+					<figcaption className="t-small t-muted">What will be made. Check the date{canMessage ? " and message" : ""}: they can't be changed once it's made.</figcaption>
 				</figure>
 			) : null}
 

@@ -1,5 +1,5 @@
 import { unwrapWebhook } from "@whop/sdk/helpers";
-import { birthdayArt, LAYOUTS, type LayoutName, parseBirthday } from "./lib/birthday-art.ts";
+import { birthdayArt, cleanMessage, LAYOUTS, type LayoutName, parseBirthday } from "./lib/birthday-art.ts";
 import { artName } from "./art.server";
 import { SHIP_TO } from "./lib/shipping";
 import { SITE } from "./lib/site";
@@ -96,7 +96,7 @@ const splitName = (full: string): { first_name: string; last_name: string } => {
 };
 
 // The Printify ids kept on a Whop variant, and the price the shop asked for it (dollars).
-type Personal = { birthday: string; layout: LayoutName; blueprint: number; provider: number };
+type Personal = { birthday: string; layout: LayoutName; blueprint: number; provider: number; message: string | null };
 type Ids = { product: string; variant: number; price: number; personal: Personal | null; shipping?: true };
 
 async function printifyIdsOf(variantId: string): Promise<Ids | null> {
@@ -123,7 +123,7 @@ async function printifyIdsOf(variantId: string): Promise<Ids | null> {
 		const provider = Number(meta.printify_provider_id);
 		// A template (no date) can't be made: it is a variant someone bought around the page.
 		if (!parseBirthday(meta.birthday) || !(layout in LAYOUTS) || !Number.isInteger(blueprint) || !Number.isInteger(provider)) return null;
-		personal = { birthday: String(meta.birthday), layout, blueprint, provider };
+		personal = { birthday: String(meta.birthday), layout, blueprint, provider, message: LAYOUTS[layout].message ? cleanMessage(meta.message) : null };
 	}
 	return { product, variant: id, price: Number(variant.initial_price), personal };
 }
@@ -161,9 +161,9 @@ async function printArea(blueprint: number, provider: number, variant: number): 
 // A birthday line the cheap way: no product is made. Printify is given the link of the artwork (src/art.server.ts
 // draws it on request, on a canvas the size of the print area) and makes the item from that.
 async function artLine(ids: Ids, quantity: number): Promise<Record<string, unknown>> {
-	const { birthday, layout, blueprint, provider } = ids.personal!;
+	const { birthday, layout, blueprint, provider, message } = ids.personal!;
 	const area = await printArea(blueprint, provider, ids.variant);
-	const url = `${process.env.ART_ORIGIN ?? SITE.origin}/api/art/${await artName(layout, birthday, area.width, area.height)}`;
+	const url = `${process.env.ART_ORIGIN ?? SITE.origin}/api/art/${await artName(layout, birthday, area.width, area.height, message)}`;
 	return { print_provider_id: provider, blueprint_id: blueprint, variant_id: ids.variant, print_areas: { front: url }, quantity };
 }
 
@@ -190,8 +190,8 @@ const toBase64 = (text: string) => {
 // record of what was made.
 async function orderLine(shop: string, paymentId: string, ids: Ids, quantity: number, index: number): Promise<{ product_id: string; variant_id: number; quantity: number }> {
 	if (!ids.personal) return { product_id: ids.product, variant_id: ids.variant, quantity };
-	const { birthday, layout, blueprint, provider } = ids.personal;
-	const art = birthdayArt(layout, birthday);
+	const { birthday, layout, blueprint, provider, message } = ids.personal;
+	const art = birthdayArt(layout, birthday, message);
 	if (!art) throw new Error(`No artwork for ${layout} on ${birthday}`);
 	const upload = await printify("POST", "/v1/uploads/images.json", { file_name: `birthday-${paymentId}-${index}.svg`, contents: toBase64(art.svg) });
 	if (!upload.ok) throw new Error(`Printify refused the artwork (${upload.status}: ${JSON.stringify(upload.json).slice(0, 200)})`);

@@ -33,24 +33,24 @@ export type Placement = { x: number; y: number; scale: number };
 // `ground` is what the artwork is meant to sit on: a dark layout is drawn in pale ink (the lit side filled) and a
 // light one in navy ink (the shadow filled), the shop's one inking rule. Posters, candle labels and the like carry
 // their own deep ground; cloth, mugs and totes carry ink alone.
-export const LAYOUTS: Record<LayoutName, { width: number; height: number; placements: Placement[]; ground: "dark" | "light"; ownGround: boolean }> = {
-	"poster-12x18": { width: 3600, height: 5400, placements: [{ x: 0.5, y: 0.5, scale: 1 }], ground: "dark", ownGround: true },
-	"poster-20x30": { width: 6000, height: 9000, placements: [{ x: 0.5, y: 0.5, scale: 1 }], ground: "dark", ownGround: true },
+export const LAYOUTS: Record<LayoutName, { width: number; height: number; placements: Placement[]; ground: "dark" | "light"; ownGround: boolean; message: boolean }> = {
+	"poster-12x18": { width: 3600, height: 5400, placements: [{ x: 0.5, y: 0.5, scale: 1 }], ground: "dark", ownGround: true, message: true },
+	"poster-20x30": { width: 6000, height: 9000, placements: [{ x: 0.5, y: 0.5, scale: 1 }], ground: "dark", ownGround: true, message: true },
 	// Once on each side of the handle.
-	mug: { width: 2000, height: 2000, placements: [{ x: 0.25, y: 0.5, scale: 0.3 }, { x: 0.75, y: 0.5, scale: 0.3 }], ground: "light", ownGround: false },
-	tote: { width: 2000, height: 2400, placements: [{ x: 0.5, y: 0.4, scale: 0.62 }], ground: "light", ownGround: false },
-	candle: { width: 1800, height: 1200, placements: [{ x: 0.5, y: 0.5, scale: 1 }], ground: "dark", ownGround: true },
-	magnet: { width: 1664, height: 1664, placements: [{ x: 0.5, y: 0.5, scale: 1 }], ground: "dark", ownGround: true },
-	pin: { width: 1038, height: 1038, placements: [{ x: 0.5, y: 0.5, scale: 1 }], ground: "dark", ownGround: true },
-	puzzle: { width: 3150, height: 2550, placements: [{ x: 0.5, y: 0.5, scale: 1 }], ground: "dark", ownGround: true },
-	"deskmat-12x22": { width: 6791, height: 3839, placements: [{ x: 0.5, y: 0.5, scale: 1 }], ground: "dark", ownGround: true },
-	"deskmat-16x32": { width: 9921, height: 5197, placements: [{ x: 0.5, y: 0.5, scale: 1 }], ground: "dark", ownGround: true },
-	"tee-day": { width: 2000, height: 2400, placements: [{ x: 0.5, y: 0.33, scale: 0.4 }], ground: "light", ownGround: false },
-	"tee-night": { width: 2000, height: 2400, placements: [{ x: 0.5, y: 0.33, scale: 0.4 }], ground: "dark", ownGround: false },
-	"sweatshirt-day": { width: 2000, height: 2400, placements: [{ x: 0.5, y: 0.32, scale: 0.38 }], ground: "light", ownGround: false },
-	"sweatshirt-night": { width: 2000, height: 2400, placements: [{ x: 0.5, y: 0.32, scale: 0.38 }], ground: "dark", ownGround: false },
+	mug: { width: 2000, height: 2000, placements: [{ x: 0.25, y: 0.5, scale: 0.3 }, { x: 0.75, y: 0.5, scale: 0.3 }], ground: "light", ownGround: false, message: true },
+	tote: { width: 2000, height: 2400, placements: [{ x: 0.5, y: 0.4, scale: 0.62 }], ground: "light", ownGround: false, message: true },
+	candle: { width: 1800, height: 1200, placements: [{ x: 0.5, y: 0.5, scale: 1 }], ground: "dark", ownGround: true, message: true },
+	magnet: { width: 1664, height: 1664, placements: [{ x: 0.5, y: 0.5, scale: 1 }], ground: "dark", ownGround: true, message: false },
+	pin: { width: 1038, height: 1038, placements: [{ x: 0.5, y: 0.5, scale: 1 }], ground: "dark", ownGround: true, message: false },
+	puzzle: { width: 3150, height: 2550, placements: [{ x: 0.5, y: 0.5, scale: 1 }], ground: "dark", ownGround: true, message: true },
+	"deskmat-12x22": { width: 6791, height: 3839, placements: [{ x: 0.5, y: 0.5, scale: 1 }], ground: "dark", ownGround: true, message: true },
+	"deskmat-16x32": { width: 9921, height: 5197, placements: [{ x: 0.5, y: 0.5, scale: 1 }], ground: "dark", ownGround: true, message: true },
+	"tee-day": { width: 2000, height: 2400, placements: [{ x: 0.5, y: 0.33, scale: 0.4 }], ground: "light", ownGround: false, message: true },
+	"tee-night": { width: 2000, height: 2400, placements: [{ x: 0.5, y: 0.33, scale: 0.4 }], ground: "dark", ownGround: false, message: true },
+	"sweatshirt-day": { width: 2000, height: 2400, placements: [{ x: 0.5, y: 0.32, scale: 0.38 }], ground: "light", ownGround: false, message: true },
+	"sweatshirt-night": { width: 2000, height: 2400, placements: [{ x: 0.5, y: 0.32, scale: 0.38 }], ground: "dark", ownGround: false, message: true },
 	// Embroidered in pale thread on a dark cap.
-	cap: { width: 1200, height: 800, placements: [{ x: 0.5, y: 0.5, scale: 0.55 }], ground: "dark", ownGround: false },
+	cap: { width: 1200, height: 800, placements: [{ x: 0.5, y: 0.5, scale: 0.55 }], ground: "dark", ownGround: false, message: false },
 };
 
 /** Which layout a birthday product uses at the choice made, from its slug and the variant's attributes. */
@@ -69,6 +69,21 @@ export function layoutFor(slug: string, attributes: Record<string, string> | nul
 	if (slug.includes("puzzle")) return "puzzle";
 	if (slug.includes("cap")) return "cap";
 	return null;
+}
+
+/** The longest message that can be printed with a date: it has to fit a line on the smallest thing that carries one. */
+export const MESSAGE_MAX = 40;
+
+/**
+ * A message as it will be printed, or null for none. The shop's lettering is drawn from outlines of the plain
+ * keyboard characters (glyphs.ts), so curly quotes and dashes become straight ones and anything else is dropped.
+ */
+export function cleanMessage(value: unknown): string | null {
+	if (typeof value !== "string") return null;
+	const swaps: Record<string, string> = { "\u2018": "'", "\u2019": "'", "\u201c": '"', "\u201d": '"', "\u2013": "-", "\u2014": "-", "\u2026": "..." };
+	const plain = value.replace(/[\u2018\u2019\u201c\u201d\u2013\u2014\u2026]/g, (char) => swaps[char] ?? "").replace(/\s+/g, " ");
+	const typed = [...plain].filter((char) => char >= " " && char <= "~").join("").replace(/ +/g, " ").trim().slice(0, MESSAGE_MAX).trim();
+	return typed || null;
 }
 
 export const FIRST_YEAR = 1900;
@@ -143,20 +158,22 @@ export type BirthdayArt = { svg: string; width: number; height: number };
 type Facts = { angle: number; date: string; short: string; phaseLine: string };
 
 // The words and the moon of one block: used on cloth, mugs, totes and the cap. `ink` is the colour of both.
-function block(f: Facts, view: { w: number; h: number }, o: { cy: number; r: number; base: number; k: number; ink: string; ground: "dark" | "light"; short?: boolean; stroke: number }): string {
+function block(f: Facts, view: { w: number; h: number }, o: { cy: number; r: number; base: number; k: number; ink: string; ground: "dark" | "light"; short?: boolean; stroke: number; message?: string | null }): string {
 	const line = o.short ? f.short : f.date;
 	return (
 		moon(view.w / 2, o.cy, o.r, f.angle, o.ink, o.ink, o.stroke, o.ground) +
 		(o.short ? "" : text("The moon on", view.w / 2, o.base, 46 * o.k, 400, o.ink, "middle", 0.72)) +
 		text(line, view.w / 2, o.base + (o.short ? 0 : 115 * o.k), fit(line, 112 * o.k, 600, view.w * 0.92), 600, o.ink, "middle") +
-		(o.short ? "" : text(f.phaseLine, view.w / 2, o.base + 200 * o.k, 52 * o.k, 400, o.ink, "middle"))
+		(o.short ? "" : text(f.phaseLine, view.w / 2, o.base + 200 * o.k, 52 * o.k, 400, o.ink, "middle")) +
+		(o.message ? text(o.message, view.w / 2, o.base + 310 * o.k, fit(o.message, 64 * o.k, 600, view.w * 0.88), 600, o.ink, "middle") : "")
 	);
 }
 
 /** The artwork for a layout and a date ("1996-03-04"). Null when the date is not valid. */
-export function birthdayArt(layout: LayoutName, value: string): BirthdayArt | null {
+export function birthdayArt(layout: LayoutName, value: string, message?: string | null): BirthdayArt | null {
 	const b = parseBirthday(value);
 	if (!b) return null;
+	const note = LAYOUTS[layout].message ? cleanMessage(message) : null;
 	const when = new Date(Date.UTC(b.year, b.month - 1, b.day, 12));
 	const phase = moonPhase(when);
 	const f: Facts = { angle: elongation(when), date: longDate(b), short: shortDate(b), phaseLine: `${phase.name}, ${Math.round(phase.lit * 100)}% lit` };
@@ -176,6 +193,7 @@ export function birthdayArt(layout: LayoutName, value: string): BirthdayArt | nu
 				text("The moon on", W / 2, 3800 * u, 72 * u, 400, C.label, "middle") +
 				text(f.date, W / 2, 4110 * u, fit(f.date, 250 * u, 600, W - 2 * mx), 600, C.moon, "middle") +
 				text(f.phaseLine, W / 2, 4380 * u, 104 * u, 400, C.moon, "middle") +
+				(note ? text(note, W / 2, 4660 * u, fit(note, 130 * u, 600, W - 2 * mx), 600, C.moon, "middle") : "") +
 				text("Moonday", mx, H - 330 * u, 56 * u, 600, C.label) +
 				text("The moon at 12:00 UTC, seen from the northern hemisphere", W - mx, H - 330 * u, 46 * u, 400, C.label, "end");
 			return { svg: wrap(inner, W, H, C.deep), width: W, height: H };
@@ -187,6 +205,7 @@ export function birthdayArt(layout: LayoutName, value: string): BirthdayArt | nu
 				text("The moon on", 440, 235, 26, 400, C.label) +
 				text(f.date, 440, 300, fit(f.date, 56, 600, 400), 600, C.moon) +
 				text(f.phaseLine, 440, 350, 28, 400, C.moon) +
+				(note ? text(note, 440, 425, fit(note, 34, 600, 400), 600, C.moon) : "") +
 				text("Moonday", 440, 520, 24, 600, C.label);
 			return { svg: wrap(inner, 900, 600, C.deep), width: W, height: H };
 		}
@@ -208,7 +227,8 @@ export function birthdayArt(layout: LayoutName, value: string): BirthdayArt | nu
 				pale(1575, 900, 700, 12) +
 				text("The moon on", 1575, 1850, 96, 400, C.label, "middle") +
 				text(f.date, 1575, 2120, fit(f.date, 250, 600, 2600), 600, C.moon, "middle") +
-				text(f.phaseLine, 1575, 2310, 92, 400, C.moon, "middle");
+				text(f.phaseLine, 1575, 2310, 92, 400, C.moon, "middle") +
+				(note ? text(note, 1575, 2470, fit(note, 100, 600, 2600), 600, C.moon, "middle") : "");
 			return { svg: wrap(inner, W, H, C.deep), width: W, height: H };
 		}
 		case "deskmat-12x22":
@@ -220,19 +240,29 @@ export function birthdayArt(layout: LayoutName, value: string): BirthdayArt | nu
 				text("The moon on", x0, H * 0.42, H * 0.045, 400, C.label) +
 				text(f.date, x0, H * 0.42 + H * 0.17, fit(f.date, H * 0.14, 600, W * 0.4), 600, C.moon) +
 				text(f.phaseLine, x0, H * 0.42 + H * 0.3, H * 0.052, 400, C.moon) +
-				text("Moonday", x0, H * 0.84, H * 0.032, 600, C.label);
+				(note ? text(note, x0, H * 0.785, fit(note, H * 0.06, 600, W * 0.4), 600, C.moon) : "") +
+				text("Moonday", x0, H * (note ? 0.87 : 0.84), H * 0.032, 600, C.label);
 			return { svg: wrap(inner, W, H, C.deep), width: W, height: H };
 		}
-		case "mug":
-			return { svg: wrap(block(f, { w: 1000, h: 1000 }, { cy: 330, r: 300, base: 715, k: 1, ink: C.ink, ground: "light", stroke: 8 }), 1000, 1000), width: W, height: H };
-		case "tote":
-			return { svg: wrap(block(f, { w: 1000, h: 1200 }, { cy: 440, r: 400, base: 960, k: 1.12, ink: C.ink, ground: "light", stroke: 8 }), 1000, 1200), width: W, height: H };
+		// With a message the picture is taller by the line it adds, so nothing else moves.
+		case "mug": {
+			const h = 1000 + (note ? 130 : 0);
+			return { svg: wrap(block(f, { w: 1000, h }, { cy: 330, r: 300, base: 715, k: 1, ink: C.ink, ground: "light", stroke: 8, message: note }), 1000, h), width: W, height: H };
+		}
+		case "tote": {
+			const h = 1200 + (note ? 190 : 0);
+			return { svg: wrap(block(f, { w: 1000, h }, { cy: 440, r: 400, base: 960, k: 1.12, ink: C.ink, ground: "light", stroke: 8, message: note }), 1000, h), width: W, height: H };
+		}
 		case "tee-day":
-		case "sweatshirt-day":
-			return { svg: wrap(block(f, { w: 1000, h: 1200 }, { cy: 400, r: 360, base: 880, k: 1.1, ink: C.ink, ground: "light", stroke: 12 }), 1000, 1200), width: W, height: H };
+		case "sweatshirt-day": {
+			const h = 1200 + (note ? 150 : 0);
+			return { svg: wrap(block(f, { w: 1000, h }, { cy: 400, r: 360, base: 880, k: 1.1, ink: C.ink, ground: "light", stroke: 12, message: note }), 1000, h), width: W, height: H };
+		}
 		case "tee-night":
-		case "sweatshirt-night":
-			return { svg: wrap(block(f, { w: 1000, h: 1200 }, { cy: 400, r: 360, base: 880, k: 1.1, ink: C.moon, ground: "dark", stroke: 12 }), 1000, 1200), width: W, height: H };
+		case "sweatshirt-night": {
+			const h = 1200 + (note ? 150 : 0);
+			return { svg: wrap(block(f, { w: 1000, h }, { cy: 400, r: 360, base: 880, k: 1.1, ink: C.moon, ground: "dark", stroke: 12, message: note }), 1000, h), width: W, height: H };
+		}
 		case "cap": {
 			// Thread, so few and thick shapes: the moon and a short date.
 			const inner = moon(600, 270, 230, f.angle, C.moon, C.moon, 26, "dark") + text(f.short, 600, 700, fit(f.short, 150, 600, 1080), 600, C.moon, "middle");
@@ -249,8 +279,8 @@ export const svgDataUrl = (svg: string) => `data:image/svg+xml;charset=utf-8,${e
  * Printify a picture instead of making a product for it has no placement to give: where the artwork sits is in
  * the picture. A layout that fills its area (a poster, a label) needs no canvas and comes back as it is.
  */
-export function placedArt(layout: LayoutName, value: string, area: { width: number; height: number }): BirthdayArt | null {
-	const art = birthdayArt(layout, value);
+export function placedArt(layout: LayoutName, value: string, area: { width: number; height: number }, message?: string | null): BirthdayArt | null {
+	const art = birthdayArt(layout, value, message);
 	if (!art) return null;
 	const spec = LAYOUTS[layout];
 	const full = spec.placements.length === 1 && spec.placements[0]!.x === 0.5 && spec.placements[0]!.y === 0.5 && spec.placements[0]!.scale === 1;
