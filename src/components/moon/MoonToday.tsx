@@ -119,7 +119,9 @@ export function MoonToday({ now }: { now: number }) {
 	);
 
 	return (
-		<div id="your-moon" className="grid gap-8 lg:justify-items-start">
+		// On a phone the moon is small and sits beside its readout, so the date to pick is on the first screen, not two screens down.
+		// From `sm` up the moon is large and the readout and the controls stand under it.
+		<div id="your-moon" className="grid grid-cols-[auto_1fr] items-center gap-x-5 gap-y-5 sm:grid-cols-1 sm:items-stretch sm:gap-8 lg:justify-items-start">
 			<div className="moon-stage justify-self-center lg:justify-self-start">
 				<MoonDisc
 					angle={drawn}
@@ -128,17 +130,18 @@ export function MoonToday({ now }: { now: number }) {
 					ring="var(--moon-muted)"
 					ringWidth={0.5}
 					label={`The moon on ${longDate.format(date)}: ${phase.name}, ${Math.round(phase.lit * 100)}% lit`}
-					className="size-[min(78vw,24rem)]"
+					className="size-[min(34vw,8rem)] sm:size-[min(78vw,24rem)] lg:size-[clamp(12rem,calc(100svh-24rem),24rem)]"
 				/>
 			</div>
 
-			<div className="flex w-full flex-col gap-6">
+			{/* Below `sm` this wrapper has no box of its own: its parts are cells of the grid above, the readout beside the moon. */}
+			<div className="contents sm:flex sm:w-full sm:flex-col sm:gap-6">
 				<div aria-live={introDone ? "polite" : "off"} aria-atomic="true" className="flex flex-col gap-1">
 					<p className="t-small t-muted">
 						{isToday ? "Tonight, " : ""}
 						{longDate.format(date)}
 					</p>
-					<p className="t-title">
+					<p className="t-title max-sm:text-2xl">
 						{shown.name}
 					</p>
 					<p className="t-lead">
@@ -146,7 +149,7 @@ export function MoonToday({ now }: { now: number }) {
 					</p>
 				</div>
 
-				<div className="flex flex-wrap items-center gap-2">
+				<div className="col-span-2 flex flex-wrap items-center gap-2 sm:col-span-1">
 					<Button
 						type="button"
 						variant="secondary"
@@ -164,7 +167,7 @@ export function MoonToday({ now }: { now: number }) {
 						}}
 						placeholder="Pick a date"
 						// Shrinks on a phone so Previous, the date and Next stay on one row.
-						className="min-w-40 flex-1 sm:flex-none"
+						className="min-w-36 flex-1 sm:min-w-40 sm:flex-none"
 						// Opens below the controls so the readout above keeps showing the moon it names.
 						side="bottom"
 						yearRange={[1900, 2100]}
@@ -182,7 +185,7 @@ export function MoonToday({ now }: { now: number }) {
 					<Button
 						type="button"
 						variant="secondary"
-						className="h-11 px-4 text-base aria-disabled:cursor-default aria-disabled:opacity-50"
+						className="h-11 px-3 text-base aria-disabled:cursor-default aria-disabled:opacity-50 sm:px-4"
 						// aria-disabled, not disabled: pressing Today on the day itself would otherwise
 						// disable the button under the keyboard's focus and drop it to the page.
 						aria-disabled={isToday || undefined}
@@ -195,7 +198,7 @@ export function MoonToday({ now }: { now: number }) {
 				</div>
 
 				{shownDay.getFullYear() >= 1900 && shownDay.getFullYear() <= 2100 ? (
-					<div className="flex w-full flex-col gap-3">
+					<div className="col-span-2 flex w-full flex-col gap-3 sm:col-span-1">
 						<p className="m-0 font-medium">Put {shortDate.format(date)} on:</p>
 						<ul className="m-0 grid w-full max-w-[28rem] list-none grid-cols-4 gap-2 p-0">
 							{GIFTS.map((gift) => (
@@ -204,7 +207,7 @@ export function MoonToday({ now }: { now: number }) {
 										to="/products/$slug"
 										params={{ slug: gift.slug }}
 										search={{ date: isoOf(shownDay) } as never}
-										className="flex min-h-11 flex-col items-center gap-1 rounded-lg bg-secondary p-2 text-secondary-foreground text-sm font-medium transition-colors hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_8%)]"
+										className="flex min-h-11 flex-col items-center gap-1 rounded-lg bg-secondary p-2 text-secondary-foreground text-sm font-medium transition-[background-color] hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_8%)]"
 									>
 										<img src={`/img/thumbs/${gift.slug}.webp`} alt="" width={64} height={64} className="size-14 rounded-md" />
 										{gift.label}
@@ -222,7 +225,7 @@ export function MoonToday({ now }: { now: number }) {
 						/>
 					</div>
 				) : null}
-				<dl className="t-small grid grid-cols-2 gap-x-6 gap-y-1 max-w-sm">
+				<dl className="t-small col-span-2 grid max-w-sm grid-cols-2 gap-x-6 gap-y-1 sm:col-span-1">
 					<dt className="t-muted">Next new moon</dt>
 					<dd className="m-0 text-right">
 						<button
@@ -246,7 +249,7 @@ export function MoonToday({ now }: { now: number }) {
 						</button>
 					</dd>
 				</dl>
-				<p className="t-small t-muted">Seen from the northern hemisphere. Times are in your time zone.</p>
+				<p className="t-small t-muted col-span-2 sm:col-span-1">Seen from the northern hemisphere. Times are in your time zone.</p>
 			</div>
 		</div>
 	);

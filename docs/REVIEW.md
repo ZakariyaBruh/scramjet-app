@@ -22,7 +22,7 @@ Two agents (ui-ux-designer and accessibility-specialist) reviewed the running si
 
 | Finding | Result |
 | --- | --- |
-| The first screen shows no goods | Fixed. Six product pictures sit under the main button, and product grids are two across on a phone (the phone page went from 6,702 to 4,981 px) |
+| The first screen shows no goods | Fixed. Six product pictures sit under the lead (after the moon on a phone), and product grids are two across on a phone (the phone page went from 6,702 to 4,981 px) |
 | Poster and desk mat don't show what is printed | Fixed. Headlines say what is printed, flat artwork is a second picture, the desk mat leads with the desk scene, Details opens by default, "months" became "lunar cycles" |
 | Choosing a colour doesn't change the picture | Fixed. Each product names the colour of each picture; the page opens on the opening colour's picture |
 | Two inking rules across products | Fixed. See [DESIGN.md](../DESIGN.md). The tee and tote were re-rendered, updated on Printify and the galleries replaced |

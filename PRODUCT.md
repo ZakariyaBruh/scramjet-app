@@ -4,7 +4,7 @@
 
 Goods printed with the real phases of the moon. The moon is the only picture, and it is computed for the date, so it is correct: the poster shows the eight phases in order, the desk mat shows every day of 2027, and the clothes and the tote carry one to eight moons across the front.
 
-A visitor should understand that in a few seconds, without exploring. The home page says it in its first lines ("Moonday puts the real moon on things you keep"), opens with today's moon, which they can step through by date and send straight to a poster, and a section right under the first screen, "What Moonday is", gives the three ideas in plain words: the real moon, your date made for you, and the moon of the year. Below it the shelf is two: "Made for your date" (the birthday products, also at `/collections/birthday`) and "Ready-made".
+A visitor should understand that in a few seconds, without exploring. The home page says it in its first lines ("Pick any date and see the real moon from that day. We make it on a poster, a mug, a tee or a candle."), opens with today's moon, which they can step through by date and send straight to a poster, a mug, a tee or a candle (on a phone the moon and the date to pick are on the first screen, not below it), and a section right under the first screen, "What Moonday is", gives the three ideas in plain words: the real moon, your date made for you, and the moon of the year. Below it the shelf is two: "Made for your date" (the birthday products, also at `/collections/birthday`) and "Ready-made".
 
 ## Who it is for
 

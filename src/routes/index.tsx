@@ -174,26 +174,27 @@ function HomePage() {
 		<>
 			{/* z-10: the date picker hangs out of the hero over the ticker, whose animation would otherwise paint over it. */}
 			<Sky aria-labelledby="hero-title" className="z-10">
+				{/* The hero reads in the order of a visit. On a phone: the question, the moon with the date to pick, then the rest.
+				    On a wide screen the question and the rest stand in the left column, the moon with its date on the right. */}
 				<div
 					data-enter
-					className="wrap grid items-center gap-x-6 gap-y-12 py-12 lg:min-h-[calc(100svh-var(--bar-h)-var(--header-h)-1px)] lg:grid-cols-12 lg:py-10"
+					className="wrap grid items-center gap-x-6 gap-y-5 py-8 lg:min-h-[calc(100svh-var(--bar-h)-var(--header-h)-1px)] lg:grid-cols-12 lg:gap-y-6 lg:py-10"
 				>
-					<div className="flex flex-col items-start gap-6 lg:col-span-6">
+					<div className="flex flex-col items-start gap-4 lg:col-span-6 lg:col-start-1 lg:row-start-1 lg:gap-6 lg:self-end">
 						<h1 id="hero-title" className="t-display">
 							<SplitWords text="What did the moon look like the day you were born?" />
 						</h1>
 						<p className="t-lead t-muted max-w-[40ch]">
-							Moonday puts the real moon on things you keep. Pick any date, see how the moon looked that
-							day, and have it made on a poster, a mug, a tee and more.
+							Pick any date and see the real moon from that day. We make it on a poster, a mug, a tee or a candle.
 						</p>
-						<div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-							<Button asChild size="lg" variant="secondary" className="btn-shine h-12 px-6 text-base">
-								<a href="#your-moon">Pick your date</a>
-							</Button>
-							<Link to="/collections/$label" params={{ label: "all" }} className="link-draw inline-flex min-h-11 items-center">
-								Shop all products
-							</Link>
-						</div>
+					</div>
+					<div className="lg:col-span-6 lg:col-start-7 lg:row-span-2 lg:row-start-1 lg:self-center">
+						<MoonToday now={shop.now} />
+					</div>
+					<div className="mt-3 flex flex-col items-start gap-6 lg:col-span-6 lg:col-start-1 lg:row-start-2 lg:mt-0 lg:self-start">
+						<Link to="/collections/$label" params={{ label: "all" }} className="link-draw inline-flex min-h-11 items-center">
+							Shop all products
+						</Link>
 						<p className="t-small t-muted m-0">
 							Good materials, fair prices, US shipping included. We ship to Canada, the UK, Australia and Europe too.
 							{from ? ` From ${from}.` : ""}
@@ -223,9 +224,6 @@ function HomePage() {
 								</li>
 							))}
 						</ul>
-					</div>
-					<div className="lg:col-span-6">
-						<MoonToday now={shop.now} />
 					</div>
 				</div>
 			</Sky>
