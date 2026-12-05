@@ -385,6 +385,22 @@
 	}
 }
 
+/* A poster drawn for a new date settles in: it fades and rises 6px in 250ms. `backwards`, not `both`: once it has landed
+   the animation lets go of `transform`, so the hover zoom still works. */
+@keyframes poster-in {
+	from {
+		opacity: 0;
+		transform: translateY(6px);
+	}
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+.poster-in {
+	animation: poster-in var(--t-std) var(--ease-enter) backwards;
+}
+
 [data-enter] > * {
 	animation: enter var(--t-slow) var(--ease-enter) both;
 }

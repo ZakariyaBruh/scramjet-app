@@ -88,6 +88,16 @@ What the checks found: the date picker hangs below the hero and the ticker's ani
 
 What the owner found by looking, which no check did: moon craters drawn on the lit part read as blobs, not craters; a frosted header over the dark sky went muddy gray with ghost shapes of what was behind it; a shooting star crossed the headline; two blurred glows made the dark sections murky. All four are removed. Lesson kept: a screenshot at both widths is part of checking a visual change.
 
+## The front page after the date is picked (owner's finding)
+
+Two rounds on one complaint. The first reading was that visitors never reached the date picker, so it was moved onto the first phone screen (it was 1.7 screens down; it is now on the first screen at 360, 390, 412 and 430 wide). The owner then corrected the diagnosis: the layout wasn't the problem, people were reaching the picker, getting their date and leaving. The moon and its phase are a complete free answer, and what stood under it, four equal tiles with the same pictures for every date and no prices, gave no reason to go on.
+
+Changed: under the readout there is now the poster for the date shown, drawn by the print file's own code, with "12 × 18 in", the price from the shop's listing, "US shipping included", and one button to the poster page, which opens on the same poster. The mug, tee and candle are plain links under it. On a wide screen the moon is smaller (20 rem at most) so the button is on the first screen.
+
+Checked: after picking a date the button is fully on screen at 360 x 640, 390 x 664, 412 x 915, 768 x 1024, 1024 x 768, 1280 x 720, 1366 x 768, 1440 x 900 and 1920 x 1080 (on a phone the calendar's own scroll brings it there); before a date is picked it is on the first screen at 1024 x 768 and up. The poster page already opens on the visitor's own poster. `bun run keyboard` 28 of 28, `bun run a11y` 0 violations, `bun run console` clean (the poster is drawn after mount, so the server and the first browser render match), `bun run motion` 3 of 3. The drawing code is a separate file of about 22 kB gzipped, fetched after the page is up, so the page's first load is no heavier.
+
+Not known: whether it sells more. There is no analytics here to compare visits to the poster page before and after; the shop's own traffic numbers are the test. Still open, seen on the way: on a phone the poster page's Add to cart is 2.5 screens down, and the top bar's "Get my code" is the brightest button on the phone's first screen.
+
 ## Not checked
 
 - Real screen readers (VoiceOver, NVDA) and real phones. Everything here is Chromium and code.

@@ -169,6 +169,8 @@ function HomePage() {
 	const forDate = items.filter((item) => item.slug.startsWith("birthday-moon-"));
 	const ready = items.filter((item) => !item.slug.startsWith("birthday-moon-"));
 	const count = COUNT_WORDS[ready.length] ?? String(ready.length);
+	// What the poster costs, as Whop prices it, for the offer under the moon. Left out when Whop didn't return it.
+	const posterPrice = lowestPrice([forDate.find((item) => item.slug === "birthday-moon-poster")?.priceLabel ?? null]);
 
 	return (
 		<>
@@ -189,7 +191,7 @@ function HomePage() {
 						</p>
 					</div>
 					<div className="lg:col-span-6 lg:col-start-7 lg:row-span-2 lg:row-start-1 lg:self-center">
-						<MoonToday now={shop.now} />
+						<MoonToday now={shop.now} posterPrice={posterPrice} />
 					</div>
 					<div className="mt-3 flex flex-col items-start gap-6 lg:col-span-6 lg:col-start-1 lg:row-start-2 lg:mt-0 lg:self-start">
 						<Link to="/collections/$label" params={{ label: "all" }} className="link-draw inline-flex min-h-11 items-center">

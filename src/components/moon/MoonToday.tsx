@@ -27,12 +27,13 @@ function formats(local: boolean) {
 	};
 }
 
-// What a visitor can put the chosen date on, one tap away, with the date already filled in.
-const GIFTS = [
-	{ slug: "birthday-moon-poster", label: "Poster" },
-	{ slug: "birthday-moon-mug", label: "Mug" },
-	{ slug: "birthday-moon-tee", label: "Tee" },
-	{ slug: "birthday-moon-candle", label: "Candle" },
+// The one thing the date is offered on first: the poster, drawn for the day the visitor chose. Then the other
+// things it goes on, one tap away with the date already filled in.
+const POSTER = "birthday-moon-poster";
+const OTHERS = [
+	{ slug: "birthday-moon-mug", label: "mug" },
+	{ slug: "birthday-moon-tee", label: "tee" },
+	{ slug: "birthday-moon-candle", label: "candle" },
 ] as const;
 
 // A date as the shop writes it ("1996-03-10"): the day the visitor sees, in their own time zone.
@@ -48,7 +49,7 @@ function addDays(date: Date, days: number): Date {
 }
 
 // The moon for a date the visitor chooses, drawn with the same geometry as the printed goods.
-export function MoonToday({ now }: { now: number }) {
+export function MoonToday({ now, posterPrice }: { now: number; posterPrice: string | null }) {
 	const [date, setDate] = useState<Date>(() => new Date(now));
 	const [local, setLocal] = useState(false);
 	const { long: longDate, short: shortDate } = useMemo(() => formats(local), [local]);
@@ -118,10 +119,28 @@ export function MoonToday({ now }: { now: number }) {
 		[local, date],
 	);
 
+	// The poster for the day shown, drawn with the same code that makes the print file, so what the visitor sees is what
+	// would be made. The drawing (and the lettering it carries) is loaded once the page is up, not with it, and the
+	// last poster stays on show while the next one is drawn. Only after mount, when the day is the visitor's own.
+	const inRange = shownDay.getFullYear() >= 1900 && shownDay.getFullYear() <= 2100;
+	const posterDay = local && inRange ? isoOf(shownDay) : null;
+	const [poster, setPoster] = useState<{ day: string; src: string } | null>(null);
+	useEffect(() => {
+		if (!posterDay) return;
+		let current = true;
+		void import("../../lib/birthday-art.ts").then((art) => {
+			const made = art.birthdayArt("poster-12x18", posterDay, null);
+			if (current && made) setPoster({ day: posterDay, src: art.svgDataUrl(made.svg) });
+		});
+		return () => {
+			current = false;
+		};
+	}, [posterDay]);
+
 	return (
 		// On a phone the moon is small and sits beside its readout, so the date to pick is on the first screen, not two screens down.
 		// From `sm` up the moon is large and the readout and the controls stand under it.
-		<div id="your-moon" className="grid grid-cols-[auto_1fr] items-center gap-x-5 gap-y-5 sm:grid-cols-1 sm:items-stretch sm:gap-8 lg:justify-items-start">
+		<div id="your-moon" className="grid grid-cols-[auto_1fr] items-center gap-x-5 gap-y-5 sm:grid-cols-1 sm:items-stretch sm:gap-8 lg:justify-items-start lg:gap-y-6">
 			<div className="moon-stage justify-self-center lg:justify-self-start">
 				<MoonDisc
 					angle={drawn}
@@ -130,12 +149,12 @@ export function MoonToday({ now }: { now: number }) {
 					ring="var(--moon-muted)"
 					ringWidth={0.5}
 					label={`The moon on ${longDate.format(date)}: ${phase.name}, ${Math.round(phase.lit * 100)}% lit`}
-					className="size-[min(34vw,8rem)] sm:size-[min(78vw,24rem)] lg:size-[clamp(12rem,calc(100svh-24rem),24rem)]"
+					className="size-[min(34vw,8rem)] sm:size-[min(78vw,24rem)] lg:size-[clamp(11rem,calc(100svh-38rem),20rem)]"
 				/>
 			</div>
 
 			{/* Below `sm` this wrapper has no box of its own: its parts are cells of the grid above, the readout beside the moon. */}
-			<div className="contents sm:flex sm:w-full sm:flex-col sm:gap-6">
+			<div className="contents sm:flex sm:w-full sm:flex-col sm:gap-6 lg:gap-5">
 				<div aria-live={introDone ? "polite" : "off"} aria-atomic="true" className="flex flex-col gap-1">
 					<p className="t-small t-muted">
 						{isToday ? "Tonight, " : ""}
@@ -197,32 +216,68 @@ export function MoonToday({ now }: { now: number }) {
 					</Button>
 				</div>
 
-				{shownDay.getFullYear() >= 1900 && shownDay.getFullYear() <= 2100 ? (
-					<div className="col-span-2 flex w-full flex-col gap-3 sm:col-span-1">
-						<p className="m-0 font-medium">Put {shortDate.format(date)} on:</p>
-						<ul className="m-0 grid w-full max-w-[28rem] list-none grid-cols-4 gap-2 p-0">
-							{GIFTS.map((gift) => (
-								<li key={gift.slug}>
+				{inRange ? (
+					<div className="col-span-2 flex w-full flex-col gap-2 sm:col-span-1 sm:max-w-[30rem]">
+						{/* What the day just shown would be: the poster itself, drawn for it, with its price and one button. The visitor has the
+						    answer for free; this is the same moon on their wall, so the next thing on the screen is theirs, not a row of samples. */}
+						<div className="zoom flex items-center gap-4 rounded-lg bg-[var(--deep-raised)] p-3 sm:gap-5 sm:p-4">
+							<Link
+								to="/products/$slug"
+								params={{ slug: POSTER }}
+								search={{ date: isoOf(shownDay) } as never}
+								// The button beside it is the link for the keyboard and for a screen reader; the picture is the same link for a thumb.
+								tabIndex={-1}
+								aria-hidden="true"
+								className="frame block w-[6.25rem] shrink-0 rounded-md bg-[var(--deep)] sm:w-28"
+								style={{ aspectRatio: "2 / 3" }}
+							>
+								{poster ? <img key={poster.day} src={poster.src} alt="" width={3600} height={5400} className="poster-in" /> : null}
+							</Link>
+							<div className="flex min-w-0 flex-col items-start gap-1.5">
+								<p className="m-0 font-medium">{isToday ? "Tonight's moon, on a poster" : "Your moon, on a poster"}</p>
+								<p className="t-small t-muted m-0">
+									12 × 18 in{posterPrice ? <> · <span className="font-medium text-[var(--moon)]">{posterPrice}</span></> : null} · US shipping included
+								</p>
+								<Button asChild variant="secondary" className="btn-shine mt-1.5 h-12 w-full px-5 text-base sm:w-auto">
 									<Link
 										to="/products/$slug"
-										params={{ slug: gift.slug }}
+										params={{ slug: POSTER }}
 										search={{ date: isoOf(shownDay) } as never}
-										className="flex min-h-11 flex-col items-center gap-1 rounded-lg bg-secondary p-2 text-secondary-foreground text-sm font-medium transition-[background-color] hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_8%)]"
+										aria-label={`Get this poster: the moon on ${longDate.format(date)}`}
 									>
-										<img src={`/img/thumbs/${gift.slug}.webp`} alt="" width={64} height={64} className="size-14 rounded-md" />
-										{gift.label}
+										Get this poster
 									</Link>
-								</li>
-							))}
-						</ul>
-						{/* The address is the day's own page, whose preview shows this moon. */}
-						<ShareMoon
-							url={`${SITE.origin}/moon/${isoOf(shownDay)}`}
-							title={`The moon on ${longDate.format(date)}`}
-							text={`The moon on ${longDate.format(date)}: ${phase.name.toLowerCase()}, ${Math.round(phase.lit * 100)}% lit.`}
-							variant="secondary"
-							className="h-11 px-4 text-base"
-						/>
+								</Button>
+							</div>
+						</div>
+						<div className="flex flex-wrap items-center justify-between gap-x-4">
+							{/* A sentence, with a link for each thing: each link is 44px tall (the nav's own link, with the underline under the word). */}
+							<p className="t-small m-0">
+								<span className="t-muted">Or put it on a </span>
+								{OTHERS.map((other, index) => (
+									<span key={other.slug}>
+										<Link
+											to="/products/$slug"
+											params={{ slug: other.slug }}
+											search={{ date: isoOf(shownDay) } as never}
+											className="nav-link -mx-1 px-1 font-normal"
+										>
+											<span>{other.label}</span>
+										</Link>
+										<span className="t-muted">{index < OTHERS.length - 2 ? ", " : index === OTHERS.length - 2 ? " or " : "."}</span>
+									</span>
+								))}
+							</p>
+							{/* The address is the day's own page, whose preview shows this moon. */}
+							<ShareMoon
+								url={`${SITE.origin}/moon/${isoOf(shownDay)}`}
+								title={`The moon on ${longDate.format(date)}`}
+								text={`The moon on ${longDate.format(date)}: ${phase.name.toLowerCase()}, ${Math.round(phase.lit * 100)}% lit.`}
+								variant="ghost"
+								// On a phone the button is alone on its line: pulled left by its padding so the icon lines up with the text above.
+								className="h-11 px-3 text-base max-sm:-ml-3"
+							/>
+						</div>
 					</div>
 				) : null}
 				<dl className="t-small col-span-2 grid max-w-sm grid-cols-2 gap-x-6 gap-y-1 sm:col-span-1">
