@@ -177,7 +177,7 @@ var Net=(function(){
   'use strict';
   var T=window.__GL_TEST||{};
   var nativeFetch=window.fetch.bind(window);
-  var STALL=T.stall||15000,ROUNDS=T.rounds||3,TARGET=T.streams||8;
+  var STALL=T.stall||15000,ROUNDS=T.rounds||3,TARGET=T.streams||(navigator.maxTouchPoints>1?8:12);
   var MIRRORS=T.mirrors||['cdn.jsdelivr.net','fastly.jsdelivr.net','gcore.jsdelivr.net','testingcf.jsdelivr.net'];
   var JSD=/^https:\/\/[a-z]*\.?jsdelivr\.net\/gh\/([^\/]+)\/([^@\/]+)(?:@([^\/]+))?\/(.*)$/;
   var STAT={},ORIGIN_BASE=document.baseURI;
@@ -833,6 +833,9 @@ window.fetch = function (resource, options) {
   return originalFetch.call(window, resource, options);
 };
 
+const loaderScript = Net.script(LOADER_URL);
+loaderScript.catch(() => {});
+
 function getParts(file, start, end) {
   const parts = [];
   for (let i = start; i <= end; i++) parts.push(file + ".part" + i);
@@ -933,7 +936,7 @@ async function startUnity() {
   let crashed = false;
   try { crashed = sessionStorage.getItem("silk_eng") === "1"; sessionStorage.setItem("silk_eng", "1"); } catch (e) {}
   if (crashed) Loader.note("The last start ran out of memory. Close other apps and tabs for a better chance.");
-  await Net.script(LOADER_URL);
+  await loaderScript;
   createUnityInstance(canvas, config, (progress) => {
     progressBarFull.style.width = (progress * 100) + "%";
     Loader.progress(progress, "Starting engine");
@@ -943,7 +946,7 @@ async function startUnity() {
     loadingBar.remove();
     loadingText.remove();
     /* the engine plays its opening splash first; keep the loading screen over it */
-    setTimeout(() => Loader.hide(), 3000);
+    setTimeout(() => Loader.hide(), 2500);
     MC.enable();
   })
   .catch(e => { try { sessionStorage.removeItem("silk_eng"); } catch (x) {} Loader.error(String(e && e.message || e)); });
