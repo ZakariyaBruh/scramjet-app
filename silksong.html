@@ -942,7 +942,8 @@ async function startUnity() {
     try { sessionStorage.removeItem("silk_eng"); } catch (e) {}
     loadingBar.remove();
     loadingText.remove();
-    Loader.hide();
+    /* the engine plays its opening splash first; keep the loading screen over it */
+    setTimeout(() => Loader.hide(), 3000);
     MC.enable();
   })
   .catch(e => { try { sessionStorage.removeItem("silk_eng"); } catch (x) {} Loader.error(String(e && e.message || e)); });
