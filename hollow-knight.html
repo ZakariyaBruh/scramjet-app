@@ -539,15 +539,17 @@ var Net=(function(){
       tx.onerror=tx.onabort=function(){rej(tx.error||new Error('idb'));};
     });
   }
-  async function openStore(name,n){
-    var s={ok:false,get:async function(){return null;},put:async function(){}};
+  async function openStore(name,n,total){
+    var s={ok:false,ro:false,get:async function(){return null;},put:async function(){}};
     if(!name)return s;
+    try{if(sessionStorage.getItem('gl_nosave')==='1')s.ro=true;}catch(e){}
+    try{if(total&&navigator.storage&&navigator.storage.estimate){var es=await within(navigator.storage.estimate(),3000);if(es&&es.quota&&es.quota-(es.usage||0)<total*1.1)s.ro=true;}}catch(e){}
     if(window.caches&&/^https?:$/.test(location.protocol)){
       try{
         var c=await within(caches.open('gl-'+name+'-'+n),4000),key=function(i){return location.origin+'/__gl/'+name+'/'+i;};
         s.ok=true;savedKind='cache';
         s.get=async function(i){try{var r=await c.match(key(i));return r?await r.blob():null;}catch(e){return null;}};
-        s.put=async function(i,b){await c.put(key(i),new Response(b));};
+        s.put=async function(i,b){if(s.ro)return;await c.put(key(i),new Response(new Blob([await b.arrayBuffer()])));};
         try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}
         return s;
       }catch(e){s.ok=false;}
@@ -557,7 +559,7 @@ var Net=(function(){
         var db=await within(idbOpen(),4000),k=function(i){return 'gl-'+name+'-'+n+':'+i;};
         s.ok=true;savedKind='browser storage';
         s.get=async function(i){try{var v=await idbDo(db,'readonly',function(st){return st.get(k(i));});return (typeof Blob!=='undefined'&&v instanceof Blob)?v:null;}catch(e){return null;}};
-        s.put=async function(i,b){await idbDo(db,'readwrite',function(st){return st.put(b,k(i));});};
+        s.put=async function(i,b){if(s.ro)return;var cp=new Blob([await b.arrayBuffer()]);await idbDo(db,'readwrite',function(st){return st.put(cp,k(i));});};
         try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}
         return s;
       }catch(e){s.ok=false;}
@@ -676,7 +678,7 @@ var Net=(function(){
         }
       }
       (async function(){
-        store=await openStore(o.name,n);
+        store=await openStore(o.name,n,o.total);
         if(store.ok){
           await Promise.all(tasks.map(async function(t){var b=await store.get(t.i);if(b&&b.size){t.done=true;t.blob=b;t.size=b.size;doneN++;}}));
           if(doneN&&o.onResume)o.onResume(doneN,n);
@@ -776,7 +778,17 @@ var Net=(function(){
     return 'Page: '+location.protocol+'//'+(location.host||'(local file)')+(window.top!==window.self?' (inside a frame or preview)':'')
       +'\nOnline: '+(navigator.onLine===false?'no':'yes')+', secure context: '+(window.isSecureContext?'yes':'no')+', saved files: '+(savedKind!=='none'?savedKind:(window.caches||window.indexedDB?'not used yet':'unavailable'));
   }
-  return {hardenFetch:hardenFetch,fetchAll:fetchAll,getBlob:getBlob,script:script,maybeSwitch:maybeSwitch,explain:explain,where:where,clear:clear,abs:abs,sleep:sleep,nativeFetch:nativeFetch,stat:stat};
+  function heal(e){
+    try{
+      var m=String(e&&(e.name+' '+e.message)||e);
+      if(/NotReadable|could not be read|QuotaExceeded|Quota/i.test(m)&&sessionStorage.getItem('gl_healed')!=='1'){
+        sessionStorage.setItem('gl_healed','1');sessionStorage.setItem('gl_nosave','1');
+        var go=function(){location.reload();};clear().then(go,go);return true;
+      }
+    }catch(x){}
+    return false;
+  }
+  return {heal:heal,hardenFetch:hardenFetch,fetchAll:fetchAll,getBlob:getBlob,script:script,maybeSwitch:maybeSwitch,explain:explain,where:where,clear:clear,abs:abs,sleep:sleep,nativeFetch:nativeFetch,stat:stat};
 })();
 /* Per-game loading screens. cfg: {skin:'hk'|'silk'|'ut', parts:[..], steps:[..], size:'913 MB download', tips:[..], note} */
 function createLoader(cfg){
@@ -1092,11 +1104,12 @@ const hkFramework=Net.getBlob(Net.abs("Build/hktruffled.framework.js")).catch(()
         setTimeout(()=>{URL.revokeObjectURL(du);URL.revokeObjectURL(wu);},8000);
       })
       .catch(e=>{
+        if(Net.heal(e)){Loader.status('Saved files were damaged, downloading again');return;}
         if(tries++<1&&fwBlobUrl){Loader.status('Retrying engine start');go(fwBlobUrl);}   /* engine file failed to load: use the copy we already hold */
         else{try{sessionStorage.removeItem('hk_eng');}catch(x){}Loader.error(String(e&&e.message||e));}
       });
     go("Build/hktruffled.framework.js");
-  }catch(e){Loader.error(String(e&&e.message||e));}
+  }catch(e){if(Net.heal(e)){Loader.status('Saved files were damaged, downloading again');return;}Loader.error(String(e&&e.message||e));}
 })();
 
 // -------- EXPORT SAVE (slot-based) --------
