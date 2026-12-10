@@ -1,0 +1,1574 @@
+<!DOCTYPE html>
+<html lang="en-us">
+<head>
+  <base href="https://cdn.jsdelivr.net/gh/HorizonOfficia/hollow-knight@latest/">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <title>Hollow Knight</title>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box}
+    body{background:#000;overflow:hidden}
+    #loading-text{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);color:#fff;font:24px Arial}
+    #unity-canvas{width:100vw;height:100vh;display:block}
+    #unity-mobile-warning{display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);color:#fff;background:rgba(0,0,0,.9);padding:20px;border-radius:8px;font:14px Arial}
+    .savebtn{display:none}/* replaced by themed panel */
+    .hidden{opacity:0;pointer-events:none}
+
+    #save-panel {
+      position: fixed;
+      top: 12px;
+      right: 12px;
+      display: flex;
+      gap: 6px;
+      z-index: 10000;
+      font-family: 'Exo 2', sans-serif;
+    }
+
+    .save-panel-btn {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      background: rgba(10,10,14,0.55);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 6px;
+
+
+      box-shadow: 0 4px 20px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.06);
+      color: rgba(255,255,255,0.6);
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: background 0.2s, color 0.2s, border-color 0.2s;
+    }
+
+    .save-panel-btn:hover {
+      background: rgba(20,20,28,0.75);
+      color: #fff;
+    }
+
+    .save-panel-btn .btn-icon {
+      font-size: 13px;
+      opacity: 0.7;
+    }
+
+    #btn-download:hover { border-color: rgba(77,195,247,0.35); }
+    #btn-download:hover .btn-icon { color: #4fc3f7; opacity: 1; }
+    #btn-import:hover  { border-color: rgba(61,220,132,0.35); }
+    #btn-import:hover  .btn-icon { color: #3ddc84; opacity: 1; }
+
+    /* ── LiveSplit-style Timer ── */
+    @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Exo+2:wght@300;500;700&display=swap');
+
+    #ls-timer {
+      position: fixed;
+      top: 60px;
+      right: 12px;
+      width: 220px;
+      background: rgba(10, 10, 14, 0.55);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 8px;
+
+
+      box-shadow: 0 4px 32px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.06);
+      z-index: 10000;
+      font-family: 'Exo 2', sans-serif;
+      overflow: hidden;
+      user-select: none;
+      cursor: default;
+    }
+
+    #ls-title-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 10px 4px;
+      border-bottom: 1px solid rgba(255,255,255,0.07);
+    }
+
+    #ls-game-name {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.55);
+    }
+
+    #ls-controls {
+      display: flex;
+      gap: 5px;
+    }
+
+    .ls-ctrl-btn {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: none;
+      cursor: pointer;
+      font-size: 0;
+      transition: opacity 0.2s;
+      opacity: 0.7;
+    }
+    .ls-ctrl-btn:hover { opacity: 1; }
+    #ls-btn-start  { background: #3ddc84; }
+    #ls-btn-split  { background: #4fc3f7; }
+    #ls-btn-reset  { background: #ef5350; }
+    #ls-btn-hide   { background: rgba(255,255,255,0.25); }
+
+    #ls-show-tab {
+      position: fixed;
+      top: 60px;
+      right: 0;
+      background: rgba(10,10,14,0.55);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-right: none;
+      border-radius: 6px 0 0 6px;
+
+
+      color: rgba(255,255,255,0.5);
+      font-family: 'Exo 2', sans-serif;
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 8px 6px;
+      writing-mode: vertical-rl;
+      cursor: pointer;
+      z-index: 10000;
+      display: none;
+      transition: color 0.2s, background 0.2s;
+    }
+    #ls-show-tab:hover {
+      color: #fff;
+      background: rgba(10,10,14,0.8);
+    }
+
+    #ls-splits-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      max-height: 200px;
+      overflow-y: auto;
+    }
+
+    #ls-splits-list::-webkit-scrollbar { width: 3px; }
+    #ls-splits-list::-webkit-scrollbar-track { background: transparent; }
+    #ls-splits-list::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 2px; }
+
+    .ls-split-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 10px;
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+      transition: background 0.15s;
+    }
+
+    .ls-split-row.ls-current {
+      background: rgba(255,255,255,0.07);
+    }
+
+    .ls-split-row.ls-done-good .ls-split-delta { color: #3ddc84; }
+    .ls-split-row.ls-done-bad  .ls-split-delta { color: #ef5350; }
+    .ls-split-row.ls-done-gold .ls-split-delta { color: #ffd54f; }
+
+    .ls-split-name {
+      font-size: 11px;
+      font-weight: 300;
+      color: rgba(255,255,255,0.75);
+      flex: 1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .ls-split-name::before {
+      content: '▶ ';
+      opacity: 0;
+      font-size: 8px;
+    }
+
+    .ls-split-row.ls-current .ls-split-name::before {
+      opacity: 1;
+      color: #4fc3f7;
+    }
+
+    .ls-split-pb {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 10px;
+      color: rgba(255,255,255,0.3);
+      margin-right: 6px;
+    }
+
+    .ls-split-delta {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 10px;
+      min-width: 46px;
+      text-align: right;
+      color: rgba(255,255,255,0.25);
+    }
+
+    #ls-divider {
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.12), transparent);
+      margin: 0;
+    }
+
+    #ls-main-time-wrap {
+      padding: 6px 10px 2px;
+      display: flex;
+      justify-content: flex-end;
+      align-items: baseline;
+    }
+
+    #ls-main-time {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 30px;
+      font-weight: 400;
+      color: #fff;
+      letter-spacing: 0.02em;
+      transition: color 0.3s;
+      text-shadow: 0 0 20px rgba(77,195,247,0.35);
+    }
+
+    #ls-main-time.ls-time-running { color: #e0f7ff; }
+    #ls-main-time.ls-time-stopped { color: rgba(255,255,255,0.55); }
+    #ls-main-time.ls-time-paused  { color: #ffd54f; }
+
+    #ls-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 3px 10px 7px;
+    }
+
+    #ls-sum-label {
+      font-size: 9px;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.3);
+    }
+
+    #ls-sum-time {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 11px;
+      color: rgba(255,255,255,0.45);
+    }
+
+    #ls-kb-hint {
+      font-size: 8px;
+      color: rgba(255,255,255,0.2);
+      letter-spacing: 0.08em;
+    }
+
+    #ls-edit-bar {
+      display: flex;
+      gap: 5px;
+      padding: 5px 10px;
+      border-top: 1px solid rgba(255,255,255,0.05);
+    }
+
+    #ls-edit-bar button {
+      flex: 1;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 4px;
+      color: rgba(255,255,255,0.6);
+      font-family: 'Exo 2', sans-serif;
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 0.05em;
+      padding: 4px 0;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    #ls-edit-bar button:hover {
+      background: rgba(255,255,255,0.12);
+      color: #fff;
+    }
+
+    #ls-btn-add:hover  { border-color: rgba(61,220,132,0.4); color: #3ddc84; }
+    #ls-btn-remove:hover { border-color: rgba(239,83,80,0.4); color: #ef5350; }
+
+    /* collapsed state */
+    #ls-timer.ls-collapsed #ls-splits-list,
+    #ls-timer.ls-collapsed #ls-edit-bar,
+    #ls-timer.ls-collapsed #ls-divider,
+    #ls-timer.ls-collapsed #ls-footer { display: none; }
+    #ls-timer.ls-collapsed #ls-main-time { font-size: 22px; }
+    #ls-timer.ls-collapsed #ls-main-time-wrap { padding: 4px 10px; }
+  </style>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="dns-prefetch" href="https://fastly.jsdelivr.net"><link rel="dns-prefetch" href="https://gcore.jsdelivr.net"><link rel="dns-prefetch" href="https://testingcf.jsdelivr.net"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,400&family=IM+Fell+English:ital@0;1&family=DotGothic16&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,400&family=IM+Fell+English:ital@0;1&family=DotGothic16&display=swap" rel="stylesheet"></noscript><style>#gl-loader{position:fixed;inset:0;z-index:2147483000;overflow:hidden;transition:opacity .8s ease,visibility .8s;-webkit-user-select:none;user-select:none}
+#gl-loader.gl-done{opacity:0;visibility:hidden;pointer-events:none}
+#gl-loader button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+.gl-stuck,.gl-err{display:none}
+#gl-loader.gl-isstuck:not(.gl-failed) .gl-stuck{display:block}
+#gl-loader.gl-failed .gl-err{display:block}
+#gl-loader.gl-failed .gl-stuck{display:none}
+.gl-stuck{margin-top:14px;font-size:14px;opacity:.8}.gl-stuck span{display:block;margin-bottom:6px}
+.gl-stuck button,.gl-err button{margin-right:18px;text-decoration:underline;text-underline-offset:4px}
+.gl-err p{margin:14px 0 6px;color:#ff8d8d}.gl-err small{display:block;opacity:.7;margin-bottom:10px;max-height:34vh;overflow:auto;-webkit-overflow-scrolling:touch;word-break:break-all;white-space:pre-wrap;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace}
+body.gl-active .loading{visibility:hidden}
+.gl-ctl-btn:empty{display:none}
+
+/* ═════ Hollow Knight — a title card in the dark ═════ */
+#gl-loader.sk-hk{background:radial-gradient(70% 60% at 78% 100%,#101a2c 0%,#07090f 60%,#030408 100%);color:#d7dce6;font-family:"Cormorant Garamond","Palatino Linotype",Georgia,serif}
+.hk-ash{position:absolute;inset:0;pointer-events:none}
+.hk-ash i{position:absolute;top:-4px;border-radius:50%;background:#cfd8e6;animation:hk-fall linear infinite}
+@keyframes hk-fall{to{transform:translate3d(-60px,105vh,0)}}
+.hk-wrap{position:absolute;inset:0;display:grid;grid-template-rows:auto 1fr auto auto;padding:max(26px,env(safe-area-inset-top)) max(34px,env(safe-area-inset-right)) calc(max(26px,env(safe-area-inset-bottom)) + 4px) max(34px,env(safe-area-inset-left))}
+.sk-hk .gl-steps{display:flex;gap:22px;font-size:17px;font-style:italic;color:#6b778b}
+.sk-hk .gl-step.on{color:#e9eef7;border-bottom:1px solid #8fb4d9;padding-bottom:2px}.sk-hk .gl-step.done{color:#9aa6ba}
+.hk-main{align-self:end;display:flex;justify-content:space-between;align-items:flex-end;gap:20px;min-height:0}
+.sk-hk .gl-title{margin:0;font-weight:300;font-size:min(13vw,26vh,150px);line-height:.88;letter-spacing:-.015em;color:#f1f5fb}
+.sk-hk .gl-title span{display:block}
+.hk-num{display:flex;align-items:baseline;font-weight:300;line-height:.8;color:#8fb4d9;font-variant-numeric:lining-nums tabular-nums}
+.hk-num b{font-weight:300;font-size:min(16vw,30vh,190px)}.hk-num i{font-style:normal;font-size:min(5vw,9vh,56px);margin-left:4px;opacity:.7}
+.hk-meta{display:flex;justify-content:space-between;gap:18px;margin-top:22px;font-size:20px}
+.sk-hk .gl-status{font-style:italic;color:#e3e9f3}.sk-hk .gl-detail{color:#8b97ab;font-variant-numeric:lining-nums tabular-nums}
+.hk-foot{display:flex;gap:22px;align-items:baseline;margin-top:6px;font-size:16px;color:#6b778b;min-height:22px;font-variant-numeric:lining-nums tabular-nums}
+.sk-hk .gl-ctl-btn{margin-left:auto;font-style:italic;color:#8b97ab;text-decoration:underline;text-underline-offset:4px;font-size:17px}
+.hk-rule{position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(215,220,230,.08)}
+.hk-rule .gl-fill{height:100%;width:0;background:linear-gradient(90deg,rgba(143,180,217,.15),#dfe9f6);transition:width .3s ease-out}
+.sk-hk.gl-ind .hk-rule .gl-fill{width:18%!important;animation:hk-run 2.4s cubic-bezier(.5,0,.5,1) infinite}
+@keyframes hk-run{from{transform:translateX(-100%)}to{transform:translateX(560%)}}
+.sk-hk .gl-stuck,.sk-hk .gl-err{grid-row:3;margin-top:8px}
+
+/* ═════ Silksong — a thread being pulled through the dark ═════ */
+#gl-loader.sk-silk{background:linear-gradient(180deg,#09040a 0%,#0e0509 55%,#2a0712 100%);color:#efe3d6;font-family:"IM Fell English","Palatino Linotype",Georgia,serif}
+.sk-thread{position:absolute;top:0;bottom:0;left:max(44px,11vw);width:2px}
+.sk-thread .gl-fill{position:absolute;top:0;left:0;width:2px;height:0;background:#e0283f;transition:height .3s ease-out}
+.sk-needle{position:absolute;left:-6px;top:-6px;transition:top .3s ease-out}
+.sk-silk.gl-ind .sk-thread .gl-fill{height:14%!important;animation:sk-bob 2.8s ease-in-out infinite alternate}
+.sk-silk.gl-ind .sk-needle{top:calc(14% - 6px)!important;animation:sk-bob 2.8s ease-in-out infinite alternate}
+@keyframes sk-bob{from{transform:translateY(0)}to{transform:translateY(7vh)}}
+.sk-copy{position:absolute;left:calc(max(44px,11vw) + clamp(36px,8vw,110px));right:max(26px,5vw);top:50%;transform:translateY(-50%);max-height:100%;padding:12px 0}
+.sk-silk .gl-steps{display:flex;gap:18px;flex-wrap:wrap;font-size:16px;font-style:italic;color:#8a6168;margin-bottom:20px}
+.sk-silk .gl-step.on{color:#efe3d6}.sk-silk .gl-step.done{color:#c9606f}
+.sk-silk .gl-title{margin:0 0 22px;font-weight:400;font-size:min(9.5vw,17vh,92px);line-height:.98;letter-spacing:.005em;color:#f6ece3}
+.sk-silk .gl-title span{display:block}.sk-silk .gl-title span:last-child{color:#e0283f;margin-left:.9em}
+.sk-silk .gl-status{margin:0;font-size:21px;font-style:italic}
+.sk-silk .gl-detail{margin:4px 0 0;font-size:17px;color:#b79a9a;font-variant-numeric:lining-nums}
+.sk-sub{margin:2px 0 0;display:flex;gap:16px;font-size:15px;color:#8a6168;min-height:20px}
+.sk-num{position:absolute;right:0;bottom:calc(100% + 0px);display:none}
+.sk-silk .gl-ctl-btn{display:block;margin-top:22px;font-style:italic;color:#b79a9a;text-decoration:underline;text-underline-offset:4px;font-size:16px}
+.sk-silk .sk-num{display:flex;position:static;align-items:baseline;margin-top:14px;color:#e0283f}
+.sk-silk .sk-num b{font-weight:400;font-size:min(14vw,22vh,120px);line-height:.85}.sk-silk .sk-num i{font-style:normal;font-size:min(4vw,7vh,36px);margin-left:4px}
+
+/* ═════ Undertale — the dialogue box ═════ */
+#gl-loader.sk-ut{background:#000;color:#fff;font-family:"DotGothic16","Courier New",Courier,monospace;font-weight:700;display:flex;align-items:flex-end;justify-content:center;padding:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));-webkit-font-smoothing:none}
+.ut-box{width:min(780px,100%);border:6px solid #fff;padding:20px 24px 18px;background:#000;font-size:clamp(17px,4.4vw,26px);line-height:1.35;letter-spacing:.02em}
+.ut-box p{margin:0}
+.sk-ut .gl-status{min-height:1.35em}
+.sk-ut .gl-status::after{content:"";display:inline-block;width:.5em;height:.9em;margin-left:.2em;vertical-align:-.1em;background:#fff;animation:ut-blink .9s steps(1) infinite}
+@keyframes ut-blink{50%{opacity:0}}
+.ut-row{display:flex;justify-content:space-between;gap:16px;margin-top:6px}
+.ut-row .gl-pct{color:#ffff00}
+.ut-dim{opacity:.55;font-size:.7em;min-height:1.3em}
+.sk-ut .gl-seg{display:grid;grid-template-columns:repeat(30,1fr);gap:3px;height:20px;margin-top:10px}
+.sk-ut .gl-seg span{background:#2b2b2b}.sk-ut .gl-seg span.on{background:#fff}
+.sk-ut.gl-ind .gl-seg span{animation:ut-chase 1.5s steps(1) infinite}
+@keyframes ut-chase{0%{background:#fff}20%,100%{background:#2b2b2b}}
+.sk-ut .gl-tip{margin-top:12px;font-size:.62em;opacity:.7}
+.sk-ut .gl-ctl-btn{display:block;margin-top:10px;font-size:.78em;text-align:left;color:#fff}
+.sk-ut .gl-ctl-btn::before{content:"* "}
+.sk-ut .gl-ctl-btn:hover,.sk-ut .gl-ctl-btn:focus-visible{color:#ffff00;outline:none}
+.sk-ut .gl-err p{color:#ff3b3b}
+
+@media (max-height:460px){
+  .hk-wrap{padding-top:14px;padding-bottom:16px}.hk-meta{margin-top:6px;font-size:16px}
+  .hk-foot{margin-top:2px;font-size:13px;min-height:18px;gap:16px}.sk-hk .gl-ctl-btn{font-size:14px;text-underline-offset:3px}
+  .sk-hk .gl-title{font-size:min(11vw,21vh,150px)}.hk-num b{font-size:min(14vw,24vh,190px)}
+  .sk-copy{padding:0}.sk-silk .gl-steps{margin-bottom:8px}.sk-silk .gl-title{margin-bottom:8px}.sk-silk .sk-num{display:none}.sk-silk .gl-ctl-btn{margin-top:8px}
+  .ut-box{padding:12px 16px}.sk-ut .gl-tip{display:none}.ut-dim{font-size:13px;margin-top:2px}
+}
+@media (max-width:560px) and (orientation:portrait){
+  .hk-main{flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:26px}
+  .hk-meta{flex-direction:column;gap:2px}.hk-meta .gl-status{font-size:19px}.hk-meta .gl-detail{font-size:17px}
+  .sk-copy{left:calc(max(44px,11vw) + 28px)}
+}
+@media (prefers-reduced-motion:reduce){.hk-ash,.sk-ind *{display:none}.sk-silk.gl-ind .sk-thread .gl-fill,.sk-silk.gl-ind .sk-needle,.sk-hk.gl-ind .hk-rule .gl-fill,.sk-ut .gl-status::after,.sk-ut.gl-ind .gl-seg span{animation:none}}
+#mc-root{position:fixed;inset:0;z-index:2147482000;pointer-events:none;display:none;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:none}
+#mc-root.mc-on{display:block}
+#mc-root:not(.mc-ready){display:none}
+#mc-root *{touch-action:none;-webkit-user-select:none;user-select:none}
+html.mc-touch,html.mc-touch body{overscroll-behavior:none}
+.mc-layer{transition:opacity .2s}
+#mc-root.mc-off .mc-layer,#mc-root.mc-off .mc-sheet{opacity:0;visibility:hidden;pointer-events:none}
+.mc-pad{position:absolute;left:calc(max(14px,env(safe-area-inset-left)) + 10px);bottom:calc(max(14px,env(safe-area-inset-bottom)) + 10px);width:clamp(130px,34vmin,200px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.07),rgba(255,255,255,.14));border:2px solid rgba(255,255,255,.28);pointer-events:auto;}
+.mc-pad::before,.mc-pad::after{content:"";position:absolute;background:rgba(255,255,255,.14);border-radius:3px}
+.mc-pad::before{left:50%;top:14%;bottom:14%;width:2px;margin-left:-1px}
+.mc-pad::after{top:50%;left:14%;right:14%;height:2px;margin-top:-1px}
+.mc-arrow{position:absolute;font-size:calc(var(--mc-s,34px)*.5);line-height:1;color:rgba(255,255,255,.55);transition:color .08s}
+.mc-arrow.on{color:#fff;text-shadow:0 0 8px #fff}
+.mc-a-u{left:50%;top:6%;transform:translateX(-50%)}.mc-a-d{left:50%;bottom:6%;transform:translateX(-50%)}
+.mc-a-l{top:50%;left:7%;transform:translateY(-50%)}.mc-a-r{top:50%;right:7%;transform:translateY(-50%)}
+.mc-knob{position:absolute;left:50%;top:50%;width:38%;aspect-ratio:1;margin:-19% 0 0 -19%;border-radius:50%;background:rgba(255,255,255,.3);border:2px solid rgba(255,255,255,.55);box-shadow:0 2px 10px rgba(0,0,0,.4);will-change:transform}
+.mc-actions{position:absolute;right:calc(max(14px,env(safe-area-inset-right)) + 6px);bottom:calc(max(14px,env(safe-area-inset-bottom)) + 6px);width:clamp(190px,var(--mc-cluster,56vmin),310px);aspect-ratio:1;pointer-events:none}
+.mc-btn{position:absolute;transform:translate(-50%,-50%);aspect-ratio:1;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.4);color:#fff;font-weight:700;pointer-events:auto;transition:background .06s,transform .06s;text-shadow:0 1px 3px rgba(0,0,0,.7)}
+.mc-btn.on{background:var(--mc-accent,#6cf);border-color:#fff;transform:translate(-50%,-50%) scale(.92);color:#000;text-shadow:none}
+.mc-btn b{font-size:clamp(11px,3.2vmin,17px);line-height:1}
+.mc-btn small{font-size:clamp(8px,2.2vmin,11px);opacity:.75;font-weight:600;line-height:1;text-transform:uppercase;letter-spacing:.04em}
+.mc-top{position:absolute;top:calc(max(8px,env(safe-area-inset-top)) + 40px);left:50%;transform:translateX(-50%);display:flex;gap:8px;pointer-events:none}
+#mc-toggle{position:absolute;top:calc(max(8px,env(safe-area-inset-top)) + 2px);left:50%;transform:translateX(-50%);pointer-events:auto}
+#mc-root.mc-off #mc-toggle{opacity:.75}
+.mc-pill{pointer-events:auto;min-width:44px;height:34px;padding:0 14px;border-radius:99px;background:rgba(0,0,0,.45);border:1.5px solid rgba(255,255,255,.35);color:#fff;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;display:flex;align-items:center;justify-content:center;}
+.mc-pill.on{background:var(--mc-accent,#6cf);color:#000;border-color:#fff}
+
+html:not(.mc-touch) #mc-root{display:none!important}
+@media (hover:none) and (pointer:coarse){
+  #ls-timer,#ls-show-tab{display:none!important}
+}
+
+.mc-sheet{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.6);pointer-events:auto}
+.mc-sheet.open{display:flex}
+.mc-sheet-box{width:min(420px,92vw);max-height:90vh;overflow:auto;background:rgba(18,18,24,.96);border:1px solid rgba(255,255,255,.2);border-radius:14px;padding:16px;color:#fff}
+.mc-sheet-h{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;margin-bottom:12px}
+.mc-x{padding:6px 10px;font-size:16px;cursor:pointer}
+.mc-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.mc-key{height:52px;border-radius:10px;border:1.5px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.mc-key b{font-size:14px}.mc-key small{font-size:9px;opacity:.7;text-transform:uppercase;letter-spacing:.05em}
+.mc-key.on{background:var(--mc-accent,#6cf);color:#000;border-color:#fff}
+.mc-sw-row{display:flex;justify-content:space-between;align-items:center;margin-top:16px;padding-top:14px;border-top:1px solid rgba(255,255,255,.12);font-size:14px}
+.mc-switch{width:50px;height:28px;border-radius:99px;background:rgba(255,255,255,.2);position:relative;flex:none;cursor:pointer;transition:background .2s;touch-action:none}
+.mc-switch i{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s}
+.mc-switch.on{background:var(--mc-accent,#6cf)}.mc-switch.on i{transform:translateX(22px)}
+#gl-loader.sk-hk{--mc-accent:#9ad7ff}#gl-loader.sk-silk{--mc-accent:#ff4b69}#gl-loader.sk-ut{--mc-accent:#ffe14d}
+</style>
+<style>#loading-text{display:none}
+/* low-power start screen: nothing animates while the engine starts, so the game gets the memory and processor */
+#gl-loader.gl-lite *,#gl-loader.gl-lite *::before,#gl-loader.gl-lite *::after{animation:none!important;transition:none!important}
+#gl-loader.gl-lite .hk-ash{display:none}
+#gl-loader.gl-lite.gl-done{transition:opacity .25s ease,visibility .25s!important}
+</style>
+</head>
+<body>
+  <div id="loading-text">Loading...</div>
+  <div id="unity-mobile-warning">Rotate to landscape for the best view</div>
+  <canvas id="unity-canvas"></canvas>
+<script>
+/* Net: fast, fault-tolerant downloader shared by every game page.
+   Parallel parts across several mirrors, retry + failover, stall detection, tail hedging,
+   progress saved to Cache Storage so a reload resumes instead of starting over. */
+var Net=(function(){
+  'use strict';
+  var T=window.__GL_TEST||{};
+  var nativeFetch=window.fetch.bind(window);
+  var STALL=T.stall||15000,ROUNDS=T.rounds||3,TARGET=T.streams||8;
+  var MIRRORS=T.mirrors||['cdn.jsdelivr.net','fastly.jsdelivr.net','gcore.jsdelivr.net','testingcf.jsdelivr.net'];
+  var JSD=/^https:\/\/[a-z]*\.?jsdelivr\.net\/gh\/([^\/]+)\/([^@\/]+)(?:@([^\/]+))?\/(.*)$/;
+  var STAT={},ORIGIN_BASE=document.baseURI;
+
+  function sleep(ms){return new Promise(function(r){setTimeout(r,ms);});}
+  function abs(rel){return new URL(rel,document.baseURI).href;}
+  function stat(k){return STAT[k]||(STAT[k]={ok:0,fail:0,bytes:0,ms:0,last:''});}
+  function label(k){return k.indexOf('raw:')===0?'raw.githubusercontent.com ('+k.slice(4)+')':k;}
+  function rel(u){try{var x=new URL(u),b=new URL(ORIGIN_BASE);return x.pathname.indexOf(b.pathname)===0?x.pathname.slice(b.pathname.length):x.pathname.split('/').slice(-2).join('/');}catch(e){return u;}}
+  function desc(e){if(!e)return 'Unknown error';if(e.http)return 'HTTP '+e.http;if(e.name==='TypeError')return 'Network error (blocked, offline or refused)';return e.message||String(e);}
+  function median(a){var s=a.slice().sort(function(x,y){return x-y;});return s[Math.floor(s.length/2)];}
+
+  /* One resource -> every place it can be fetched from, best known first. */
+  function mk(a){
+    var m=JSD.exec(a);
+    if(!m){var h;try{h=new URL(a).host;}catch(e){h=a;}return [{key:h,tier:0,url:a}];}
+    var u=m[1],r=m[2],v=m[3]||'',p=m[4];
+    var out=MIRRORS.map(function(h){return {key:h,tier:0,url:'https://'+h+'/gh/'+u+'/'+r+(v?'@'+v:'')+'/'+p};});
+    (!v||v==='latest'?['main','master']:[v]).forEach(function(ref){
+      out.push({key:'raw:'+ref,tier:1,url:'https://raw.githubusercontent.com/'+u+'/'+r+'/'+ref+'/'+p});});
+    var bh=''; try{bh=new URL(document.baseURI).host;}catch(e){}
+    out.sort(function(x,y){
+      if(x.tier!==y.tier)return x.tier-y.tier;
+      var sx=stat(x.key),sy=stat(y.key),ax=(sx.ok?1:0)-(sx.fail&&!sx.ok?1:0)+(x.key===bh?.5:0),ay=(sy.ok?1:0)-(sy.fail&&!sy.ok?1:0)+(y.key===bh?.5:0);
+      return ay-ax;});
+    return out;
+  }
+
+  /* Download one URL into a Blob. Throws on HTTP errors, HTML pages, short reads and stalls. */
+  function download(url,o){
+    var ctl=o.ctl||new AbortController(),stalled=false,tm=null,got=0;
+    function arm(){clearTimeout(tm);tm=setTimeout(function(){stalled=true;ctl.abort();},o.stall||STALL);}
+    arm();
+    return (async function(){
+      try{
+        var r=await nativeFetch(url,{signal:ctl.signal,mode:'cors',credentials:'omit'});
+        if(!r.ok){var e=new Error('HTTP '+r.status);e.http=r.status;throw e;}
+        var ct=r.headers.get('content-type')||'';
+        if(/text\/html/i.test(ct)&&!o.allowHtml)throw new Error('Got a web page instead of game data (blocked network or captive portal?)');
+        var len=+r.headers.get('content-length')||0,enc=r.headers.get('content-encoding');
+        if(len&&o.onLen)o.onLen(len);
+        if(o.minBytes&&len&&len<o.minBytes)throw new Error('File is only '+len+' bytes, not real game data');
+        var blob;
+        if(r.body&&r.body.getReader){
+          var rd=r.body.getReader(),ch=[];
+          for(;;){var s=await rd.read();if(s.done)break;arm();got+=s.value.length;ch.push(s.value);if(o.onChunk)o.onChunk(got);}
+          blob=new Blob(ch);
+        }else{blob=await r.blob();got=blob.size;if(o.onChunk)o.onChunk(got);}
+        /* Only jsDelivr is known to expose content-encoding, so only there is a short body proof of a cut connection. */
+        if(len&&!enc&&blob.size<len&&/(^|\.)jsdelivr\.net$/.test(new URL(url).hostname))throw new Error('Connection dropped ('+blob.size+' of '+len+' bytes)');
+        return blob;
+      }catch(e){
+        if(stalled){var s2=new Error('No data for '+Math.round((o.stall||STALL)/1000)+' s (stalled)');s2.stalled=true;throw s2;}
+        throw e;
+      }finally{clearTimeout(tm);}
+    })();
+  }
+
+  /* Saved-files store. Never throws; if nothing can be saved the download simply runs without resume.
+     Uses Cache Storage where the page allows it, otherwise browser storage (IndexedDB), which also works on plain http. */
+  var savedKind='none';
+  function within(p,ms){return new Promise(function(res,rej){var d=setTimeout(function(){rej(new Error('timeout'));},ms);p.then(function(v){clearTimeout(d);res(v);},function(e){clearTimeout(d);rej(e);});});}
+  function idbOpen(){
+    return new Promise(function(res,rej){
+      var r;try{r=indexedDB.open('gl-saved',1);}catch(e){return rej(e);}
+      r.onupgradeneeded=function(){try{r.result.createObjectStore('p');}catch(e){}};
+      r.onsuccess=function(){res(r.result);};
+      r.onerror=function(){rej(r.error||new Error('idb'));};
+      r.onblocked=function(){rej(new Error('blocked'));};
+    });
+  }
+  function idbDo(db,mode,fn){
+    return new Promise(function(res,rej){
+      var tx=db.transaction('p',mode),out;
+      var rq=fn(tx.objectStore('p'));
+      if(rq)rq.onsuccess=function(){out=rq.result;};
+      tx.oncomplete=function(){res(out);};
+      tx.onerror=tx.onabort=function(){rej(tx.error||new Error('idb'));};
+    });
+  }
+  async function openStore(name,n){
+    var s={ok:false,get:async function(){return null;},put:async function(){}};
+    if(!name)return s;
+    if(window.caches&&/^https?:$/.test(location.protocol)){
+      try{
+        var c=await within(caches.open('gl-'+name+'-'+n),4000),key=function(i){return location.origin+'/__gl/'+name+'/'+i;};
+        s.ok=true;savedKind='cache';
+        s.get=async function(i){try{var r=await c.match(key(i));return r?await r.blob():null;}catch(e){return null;}};
+        s.put=async function(i,b){await c.put(key(i),new Response(b));};
+        try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}
+        return s;
+      }catch(e){s.ok=false;}
+    }
+    if(window.indexedDB&&/^https?:$/.test(location.protocol)){
+      try{
+        var db=await within(idbOpen(),4000),k=function(i){return 'gl-'+name+'-'+n+':'+i;};
+        s.ok=true;savedKind='browser storage';
+        s.get=async function(i){try{var v=await idbDo(db,'readonly',function(st){return st.get(k(i));});return (typeof Blob!=='undefined'&&v instanceof Blob)?v:null;}catch(e){return null;}};
+        s.put=async function(i,b){await idbDo(db,'readwrite',function(st){return st.put(b,k(i));});};
+        try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}
+        return s;
+      }catch(e){s.ok=false;}
+    }
+    return s;
+  }
+  function clear(){
+    var jobs=[];
+    if(window.caches)jobs.push(caches.keys().then(function(ks){return Promise.all(ks.filter(function(k){return k.indexOf('gl-')===0;}).map(function(k){return caches.delete(k);}));}).catch(function(){}));
+    if(window.indexedDB)jobs.push(new Promise(function(res){try{var r=indexedDB.deleteDatabase('gl-saved');r.onsuccess=r.onerror=r.onblocked=function(){res();};setTimeout(res,3000);}catch(e){res();}}));
+    return Promise.all(jobs);
+  }
+  function waitOnline(){
+    return new Promise(function(res){
+      function ok(){window.removeEventListener('online',ok);res();}
+      window.addEventListener('online',ok);
+      setTimeout(function(){if(navigator.onLine!==false){window.removeEventListener('online',ok);res();}},1500);
+    });
+  }
+
+  /* Download many parts (ordered) with several workers per mirror. Resolves to Blob[] in order. */
+  function fetchAll(urls,o){
+    o=o||{};
+    var n=urls.length;
+    var tasks=urls.map(function(u,i){
+      var map={},opts=mk(u);opts.forEach(function(x){map[x.key]=x.url;});
+      return {i:i,abs:u,map:map,opts:opts,done:false,blob:null,size:0,expect:0,bytes:0,live:{},ctl:{},skip:{},rounds:0,wait:0,started:0,running:0,err:null};
+    });
+    var hosts=tasks[0].opts.map(function(x){return {key:x.key,tier:x.tier,dead:false,streak:0,ok:0,workers:0};});
+    var finished=false,doneN=0,persistQ=[],persisting=false,store=null,retries=0,durs=[],lastTick=0;
+    return new Promise(function(resolve,reject){
+      function fail(e){if(finished)return;finished=true;tasks.forEach(function(t){Object.keys(t.ctl).forEach(function(k){t.ctl[k].__cancel=1;t.ctl[k].abort();});});reject(e);}
+      function progress(force){
+        var now=performance.now();if(!force&&now-lastTick<90)return;lastTick=now;
+        if(!o.onProgress)return;
+        var loaded=0,known=0,kn=0;
+        tasks.forEach(function(t){loaded+=t.done?t.size:t.bytes;var e=t.done?t.size:t.expect;if(e){known+=e;kn++;}});
+        var total=o.total||(kn?known+(n-kn)*(known/kn):0);
+        if(total<loaded)total=loaded;
+        o.onProgress(loaded,total);
+      }
+      function alive0(){return hosts.filter(function(x){return x.tier===0&&!x.dead;});}
+      function cap(h){return h.tier===1?1:Math.max(1,Math.ceil(TARGET/(alive0().length||1)));}
+      function spawn(h){while(!finished&&!h.dead&&h.workers<cap(h)){h.workers++;worker(h).then(function(){h.workers--;});}}
+      function rebalance(){hosts.forEach(spawn);}
+      function eligible(t,h){
+        if(t.done||t.running||t.wait>Date.now()||t.skip[h.key])return false;
+        if(h.tier===1&&alive0().length&&t.rounds<1)return false;   /* raw GitHub is the last resort */
+        return true;
+      }
+      function pick(h){
+        var i,t;
+        for(i=0;i<n;i++){t=tasks[i];if(eligible(t,h))return t;}
+        if(h.tier===0){                                             /* endgame: race a slow part on this idle mirror */
+          var lim=durs.length>=3?Math.max(4000,2.5*median(durs)):15000,now=Date.now();
+          for(i=0;i<n;i++){t=tasks[i];
+            if(!t.done&&t.running===1&&!t.ctl[h.key]&&!t.skip[h.key]&&now-t.started>lim)return t;}
+        }
+        return null;
+      }
+      function summary(t){
+        var lines=['Download failed: '+rel(t.abs)+' ('+doneN+' of '+n+' parts done)'];
+        Object.keys(STAT).forEach(function(k){var s=STAT[k];if(s.ok||s.fail)lines.push(label(k)+': '+s.ok+' ok'+(s.fail?', '+s.fail+' failed, last: '+s.last:''));});
+        lines.push('URL: '+t.opts[0].url);lines.push(where());
+        var e=new Error(lines.join('\n'));e.shown=true;return e;
+      }
+      function failure(t,h,e){
+        var st=stat(h.key);st.fail++;st.last=desc(e);
+        h.streak++;t.skip[h.key]=1;t.err=e;retries++;if(o.onRetry)o.onRetry(retries,h.key,desc(e));
+        if(!h.ok&&h.streak>=4){h.dead=true;rebalance();}
+        var pool=alive0();if(!pool.length)pool=hosts.filter(function(x){return x.tier===1&&!x.dead;});
+        if(!pool.length){return fail(summary(t));}
+        if(pool.every(function(x){return t.skip[x.key];})){
+          t.rounds++;t.skip={};
+          if(t.rounds>=ROUNDS)return fail(summary(t));
+          t.wait=Date.now()+Math.min(6000,T.backoff||800*Math.pow(2,t.rounds-1));
+        }
+      }
+      function complete(t,h,blob,ms){
+        if(t.done)return;
+        t.done=true;t.blob=blob;t.size=blob.size;t.bytes=blob.size;
+        Object.keys(t.ctl).forEach(function(k){if(k!==h.key){t.ctl[k].__cancel=1;t.ctl[k].abort();}});
+        h.ok++;h.streak=0;var st=stat(h.key);st.ok++;st.bytes+=blob.size;st.ms+=ms;durs.push(ms);
+        if(store&&store.ok){persistQ.push(t);if(!persisting)drain();}
+        doneN++;progress(true);
+        if(doneN===n){finished=true;resolve(tasks.map(function(x){return x.blob;}));}
+      }
+      async function drain(){
+        persisting=true;
+        while(persistQ.length){var t=persistQ.shift();try{await store.put(t.i,t.blob);}catch(e){store.ok=false;persistQ.length=0;}}
+        persisting=false;
+      }
+      async function worker(h){
+        while(!finished&&!h.dead){
+          if(navigator.onLine===false){if(o.onStatus)o.onStatus('Waiting for connection');await waitOnline();if(o.onStatus)o.onStatus('');continue;}
+          var t=pick(h);
+          if(!t){await sleep(120);continue;}
+          if(!t.running)t.started=Date.now();
+          t.running++;
+          var ctl=new AbortController();t.ctl[h.key]=ctl;t.live[h.key]=0;
+          var t0=performance.now();
+          try{
+            var blob=await download(t.map[h.key],{ctl:ctl,minBytes:o.minBytes,
+              onLen:function(l){t.expect=l;},
+              onChunk:function(g){t.live[h.key]=g;var m=0;for(var k in t.live)if(t.live[k]>m)m=t.live[k];t.bytes=m;progress();}});
+            complete(t,h,blob,performance.now()-t0);
+          }catch(e){
+            if(t.done||finished||ctl.__cancel){}
+            else if(navigator.onLine===false){}
+            else failure(t,h,e);
+          }finally{
+            t.running--;delete t.ctl[h.key];delete t.live[h.key];
+            if(!t.done){var m2=0;for(var k2 in t.live)if(t.live[k2]>m2)m2=t.live[k2];t.bytes=m2;}
+          }
+          if(!finished&&h.streak)await sleep(Math.min(3000,300*h.streak));
+        }
+      }
+      (async function(){
+        store=await openStore(o.name,n);
+        if(store.ok){
+          await Promise.all(tasks.map(async function(t){var b=await store.get(t.i);if(b&&b.size){t.done=true;t.blob=b;t.size=b.size;doneN++;}}));
+          if(doneN&&o.onResume)o.onResume(doneN,n);
+          progress(true);
+        }
+        if(doneN===n){finished=true;return resolve(tasks.map(function(x){return x.blob;}));}
+        rebalance();
+      })().catch(fail);
+    });
+  }
+
+  /* One small resource with failover (used to warm files the engine will request itself). */
+  async function getBlob(a,o){
+    o=o||{};
+    var opts=mk(a),last=null;
+    if(o.tier1Only)opts=opts.filter(function(x){return x.tier===1;});
+    for(var round=0;round<2;round++){
+      for(var i=0;i<opts.length;i++){
+        var x=opts[i],t0=performance.now();
+        try{
+          var b=await download(x.url,{minBytes:o.minBytes,stall:o.stall||15000,allowHtml:o.allowHtml});
+          var s=stat(x.key);s.ok++;s.bytes+=b.size;s.ms+=performance.now()-t0;
+          return {blob:b,key:x.key,url:x.url};
+        }catch(e){var s2=stat(x.key);s2.fail++;s2.last=desc(e);last=e;}
+      }
+      await sleep(600);
+    }
+    var err=new Error('Could not load '+rel(a)+'\n'+explain()+'\n'+where());err.shown=true;err.cause=last;throw err;
+  }
+
+  /* Load a script, trying each jsDelivr mirror in turn. Resolves with the mirror that worked. */
+  function script(u,o){
+    o=o||{};
+    return new Promise(function(resolve,reject){
+      var opts=mk(abs(u)).filter(function(x){return x.tier===0;}),i=0;
+      (function next(){
+        if(i>=opts.length){
+          /* every jsDelivr mirror failed: fetch the text from raw GitHub and run it from a blob */
+          return getBlob(abs(u),{tier1Only:true}).then(function(g){
+            var s=document.createElement('script');
+            s.onload=function(){resolve(g.key);};
+            s.onerror=function(){var e=new Error('Could not run '+rel(abs(u)));e.shown=true;reject(e);};
+            s.src=URL.createObjectURL(new Blob([g.blob],{type:'text/javascript'}));(document.body||document.head).appendChild(s);
+          },function(err){reject(err);});
+        }
+        var x=opts[i++],s=document.createElement('script'),done=false,t0=performance.now();
+        var to=setTimeout(function(){bad('timed out');},o.timeout||15000);
+        function bad(m){if(done)return;done=true;clearTimeout(to);s.onload=s.onerror=null;if(s.parentNode)s.parentNode.removeChild(s);var st=stat(x.key);st.fail++;st.last=m;next();}
+        s.onload=function(){if(done)return;done=true;clearTimeout(to);stat(x.key).ok++;resolve(x.key);};
+        s.onerror=function(){bad('failed to load');};
+        s.src=x.url;(document.body||document.head).appendChild(s);
+      })();
+    });
+  }
+
+  /* Point <base> at another mirror when the current one is failing or clearly slower. */
+  function maybeSwitch(){
+    var b=document.querySelector('base');if(!b)return;
+    var m=JSD.exec(b.href);if(!m)return;
+    var cur=new URL(b.href).host,cs=stat(cur),best=null,bt=0;
+    MIRRORS.forEach(function(k){var s=stat(k);if(s.ok&&s.ms){var tp=s.bytes/s.ms;if(tp>bt){bt=tp;best=k;}}});
+    if(!best||best===cur)return;
+    var ctp=cs.ms?cs.bytes/cs.ms:0;
+    if((!cs.ok&&cs.fail)||(ctp&&bt>ctp*2.5&&cs.ok>=3&&stat(best).ok>=3)){
+      b.href='https://'+best+'/gh/'+m[1]+'/'+m[2]+(m[3]?'@'+m[3]:'')+'/'+m[4];
+    }
+  }
+
+  /* Requests the engine makes by itself (assets, audio...) retry on another mirror when one fails. */
+  function hardenFetch(){
+    if(window.__glHard)return;window.__glHard=1;
+    var cur=window.fetch;
+    window.fetch=function(resource,options){
+      var url=typeof resource==='string'?resource:(typeof URL!=='undefined'&&resource instanceof URL?resource.href:null);
+      var meth=((options&&options.method)||'GET').toUpperCase(),a;
+      try{a=url&&abs(url);}catch(e){a=null;}
+      if(!a||meth!=='GET'||(options&&(options.body||options.signal))||!JSD.test(a))return cur.apply(this,arguments);
+      var opts=mk(a).slice(0,6);
+      return cur.call(window,resource,options).then(function(r){return (r.status>=500||r.status===429)?alt(r):r;},function(e){return alt(null,e);});
+      function alt(orig,err){
+        var i=0;
+        function next(){
+          if(i>=opts.length)return orig?orig:Promise.reject(err);
+          var x=opts[i++];if(x.url===a)return next();
+          return nativeFetch(x.url,options).then(function(r){return r.ok?r:next();},function(){return next();});
+        }
+        return next();
+      }
+    };
+  }
+  function explain(){
+    var lines=[];
+    Object.keys(STAT).forEach(function(k){var s=STAT[k];if(s.ok||s.fail)lines.push(label(k)+': '+s.ok+' ok'+(s.fail?', '+s.fail+' failed, last: '+s.last:''));});
+    return lines.join('\n');
+  }
+  function where(){
+    return 'Page: '+location.protocol+'//'+(location.host||'(local file)')+(window.top!==window.self?' (inside a frame or preview)':'')
+      +'\nOnline: '+(navigator.onLine===false?'no':'yes')+', secure context: '+(window.isSecureContext?'yes':'no')+', saved files: '+(savedKind!=='none'?savedKind:(window.caches||window.indexedDB?'not used yet':'unavailable'));
+  }
+  return {hardenFetch:hardenFetch,fetchAll:fetchAll,getBlob:getBlob,script:script,maybeSwitch:maybeSwitch,explain:explain,where:where,clear:clear,abs:abs,sleep:sleep,nativeFetch:nativeFetch,stat:stat};
+})();
+/* Per-game loading screens. cfg: {skin:'hk'|'silk'|'ut', parts:[..], steps:[..], size:'913 MB download', tips:[..], note} */
+function createLoader(cfg){
+  var skin=cfg.skin;cfg.parts=cfg.parts||[];
+  var root=document.createElement('div');root.id='gl-loader';root.className='sk-'+skin;
+  var steps='<div class="gl-steps">'+cfg.steps.map(function(s){return '<span class="gl-step">'+s+'</span>';}).join('')+'</div>';
+  var tail='<div class="gl-stuck"><span>Still loading. Slow connections take a while.</span><button type="button" data-a="retry">Retry</button><button type="button" data-a="hide">Hide this screen</button></div>'
+    +'<div class="gl-err"><p></p><small></small><button type="button" data-a="retry">Try again</button><button type="button" data-a="clear">Clear saved files and retry</button></div>';
+  var ctl='<button type="button" class="gl-ctl-btn"></button>';
+  var T={
+   hk:'<div class="hk-ash"></div><div class="hk-wrap">'+steps
+     +'<div class="hk-main"><h1 class="gl-title">'+cfg.parts.map(function(p){return '<span>'+p+'</span>';}).join('')+'</h1><div class="hk-num"><b class="gl-pct">0</b><i>%</i></div></div>'
+     +'<div class="hk-meta"><span class="gl-status"></span><span class="gl-detail"></span></div>'
+     +'<div class="hk-foot"><span class="gl-speed"></span><span class="gl-eta"></span>'+ctl+'</div>'+tail+'</div><div class="hk-rule"><div class="gl-fill"></div></div>',
+   silk:'<div class="sk-thread"><div class="gl-fill"></div><svg class="sk-needle" viewBox="0 0 14 70" width="14" height="70"><path d="M7 14 L7 70" stroke="#efe3d6" stroke-width="1.6" fill="none"/><ellipse cx="7" cy="7" rx="2.6" ry="6" fill="none" stroke="#efe3d6" stroke-width="1.4"/></svg></div>'
+     +'<div class="sk-copy">'+steps+'<h1 class="gl-title">'+cfg.parts.map(function(p){return '<span>'+p+'</span>';}).join('')+'</h1>'
+     +'<p class="gl-status"></p><p class="gl-detail"></p><p class="sk-sub"><span class="gl-speed"></span><span class="gl-eta"></span></p>'
+     +'<div class="sk-num"><b class="gl-pct">0</b><i>%</i></div>'+ctl+tail+'</div>',
+   ut:'<div class="ut-box"><div class="gl-steps"></div><p class="gl-status"></p>'
+     +'<p class="ut-row"><span class="gl-pct"></span><span class="gl-detail"></span></p><div class="gl-seg">'+new Array(31).join('<span></span>')+'</div>'
+     +'<p class="ut-row ut-dim"><span class="gl-speed"></span><span class="gl-eta"></span></p><p class="gl-tip"></p>'+ctl+tail+'</div>'
+  }[skin];
+  root.innerHTML=T;document.body.appendChild(root);document.body.classList.add('gl-active');
+  var $=function(s){return root.querySelector(s);};
+  var stepEls=[].slice.call(root.querySelectorAll('.gl-step')),fill=$('.gl-fill'),pct=$('.gl-pct'),detail=$('.gl-detail'),status=$('.gl-status'),
+      speedEl=$('.gl-speed'),etaEl=$('.gl-eta'),tip=$('.gl-tip'),needle=$('.sk-needle'),segs=[].slice.call(root.querySelectorAll('.gl-seg span')),ctlBtn=$('.gl-ctl-btn');
+  var extra='',samples=[],lastUi=0,tipI=0,lastAct=Date.now(),lastErr='',typeT=null,hidden=false,ind=true;
+  window.addEventListener('error',function(e){lastErr=(e.message||'')+(e.filename?' ('+e.filename.split('/').pop()+':'+e.lineno+')':'');});
+  window.addEventListener('unhandledrejection',function(e){lastErr=String(e.reason&&e.reason.message||e.reason);});
+  function fmtB(b){return b>=1073741824?(b/1073741824).toFixed(2)+' GB':b>=10485760?Math.round(b/1048576)+' MB':b>=1048576?(b/1048576).toFixed(1)+' MB':Math.round(b/1024)+' KB';}
+  function fmtT(s){if(!isFinite(s)||s<0)return '';s=Math.round(s);if(s<60)return s+' s left';var m=Math.floor(s/60);return m<60?m+' min left':Math.floor(m/60)+' h '+(m%60)+' min left';}
+  function act(){lastAct=Date.now();root.classList.remove('gl-isstuck');}
+  function typeText(el,t){
+    if(skin!=='ut'){el.textContent=t;return;}
+    clearInterval(typeT);var i=0;el.textContent='* ';
+    typeT=setInterval(function(){i++;el.textContent='* '+t.slice(0,i);if(i>=t.length)clearInterval(typeT);},24);
+  }
+  if(skin==='hk'){var ash=$('.hk-ash');for(var k=0;k<18;k++){var s=document.createElement('i');s.style.cssText='left:'+(Math.random()*100)+'%;animation-duration:'+(14+Math.random()*18)+'s;animation-delay:-'+(Math.random()*30)+'s;opacity:'+(.15+Math.random()*.35)+';width:'+(1+Math.random()*1.6)+'px;height:'+(1+Math.random()*1.6)+'px';ash.appendChild(s);}}
+  if(skin==='ut'&&cfg.tips&&cfg.tips.length){tip.textContent='* '+cfg.tips[0];}
+  var watch=setInterval(function(){if(Date.now()-lastAct>45000&&!hidden)root.classList.add('gl-isstuck');},5000);
+  function setFill(f){
+    if(skin==='silk'){var h=f*100;fill.style.height=h+'%';needle.style.top='calc('+h+'% - 6px)';}
+    else if(fill)fill.style.width=(f*100).toFixed(2)+'%';
+    if(segs.length){var n=Math.round(f*segs.length);segs.forEach(function(s,i){s.classList.toggle('on',i<n);});}
+  }
+  function setPct(f){pct.textContent=skin==='ut'?'LOAD '+Math.floor(f*100)+'%':String(Math.floor(f*100));}
+  var api={
+    slot:null,
+    stage:function(i,label){
+      act();stepEls.forEach(function(el,j){el.className='gl-step'+(j<i?' done':j===i?' on':'');});
+      if(label)typeText(status,label);
+      samples=[];extra='';speedEl.textContent='';etaEl.textContent='';detail.textContent=(i===0&&cfg.size)?cfg.size:'';
+      api.indeterminate(true);
+    },
+    status:function(t){act();if(status.dataset.t!==t){status.dataset.t=t;typeText(status,t);}},
+    indeterminate:function(on){ind=!!on;root.classList.toggle('gl-ind',ind);if(on){pct.textContent=skin==='ut'?'':'–';setFill(0);}},
+    progress:function(f,text){act();f=Math.max(0,Math.min(1,f||0));ind=false;root.classList.remove('gl-ind');setFill(f);setPct(f);if(text!=null)detail.textContent=text;},
+    bytes:function(loaded,total){
+      var now=performance.now();if(now-lastUi<120)return;lastUi=now;
+      samples.push([now,loaded]);while(samples.length>2&&now-samples[0][0]>5000)samples.shift();
+      api.progress(Math.min(loaded/total,0.995),fmtB(loaded)+' of '+fmtB(total)+(extra?' · '+extra:''));
+      var a=samples[0],dt=(now-a[0])/1000;
+      if(dt>0.8){var sp=(loaded-a[1])/dt;if(sp>0){speedEl.textContent=fmtB(sp)+'/s';etaEl.textContent=fmtT((total-loaded)/sp);}}
+    },
+    note:function(t){extra=t||'';},
+    allDone:function(){stepEls.forEach(function(el){el.className='gl-step done';});},
+    error:function(msg,retry){
+      clearInterval(watch);root.classList.add('gl-failed');
+      $('.gl-err p').textContent="Couldn't load the game.";
+      $('.gl-err small').textContent=String(msg||'Unknown error')+(lastErr&&String(msg).indexOf(lastErr)<0?'\n'+lastErr:'');
+      
+      root._retry=retry;typeText(status,'Loading failed');root.classList.remove('gl-ind');
+    },
+    hide:function(){
+      if(hidden)return;hidden=true;api.allDone();api.progress(1,'');typeText(status,'Ready');
+      clearInterval(watch);document.body.classList.remove('gl-active');
+      root.classList.add('gl-done');setTimeout(function(){root.remove();},900);
+    },
+    toggleButton:ctlBtn
+  };
+  root.addEventListener('click',function(e){var a=e.target.getAttribute&&e.target.getAttribute('data-a');
+    if(a==='retry')(root._retry||function(){location.reload();})();if(a==='hide')api.hide();
+    if(a==='clear'){var go=function(){location.reload();};(window.Net&&Net.clear?Net.clear():Promise.resolve()).then(go,go);}});
+  root.classList.add('gl-ind');
+  return api;
+}
+/* Touch controls. cfg: {canvasId, accent, cluster, buttons:[{label,sub,key,x,y,s}], pills:[{label,key}]} */
+function createMobileControls(cfg){
+  var forced=/[?&]controls\b/.test(location.search);
+  var isTouch=forced||(window.matchMedia&&matchMedia('(pointer:coarse)').matches)||('ontouchstart' in window&&navigator.maxTouchPoints>0);
+  var noop={enable:function(){},disable:function(){},mount:function(){},makeSwitch:function(){}};
+  if(!isTouch)return noop;
+  document.documentElement.classList.add('mc-touch');
+
+  var NAMED={ArrowLeft:[37,'ArrowLeft'],ArrowRight:[39,'ArrowRight'],ArrowUp:[38,'ArrowUp'],ArrowDown:[40,'ArrowDown'],
+    Escape:[27,'Escape'],Enter:[13,'Enter'],Tab:[9,'Tab'],Shift:[16,'ShiftLeft'],Control:[17,'ControlLeft'],' ':[32,'Space']};
+  function keyInfo(k){
+    if(NAMED[k])return {key:k,code:NAMED[k][1],keyCode:NAMED[k][0]};
+    var u=k.toUpperCase();return {key:k.toLowerCase(),code:'Key'+u,keyCode:u.charCodeAt(0)};
+  }
+  var down={};
+  var ready=false,off=false;
+  try{off=localStorage.getItem('mc_off')==='1';}catch(_){}
+  var switchers=[],mounts=[];
+  function fire(type,k){
+    var e=new KeyboardEvent(type,{key:k.key,code:k.code,bubbles:true,cancelable:true,composed:true,view:window});
+    try{
+      Object.defineProperty(e,'keyCode',{get:function(){return k.keyCode;}});
+      Object.defineProperty(e,'which',{get:function(){return k.keyCode;}});
+    }catch(_){}
+    (document.getElementById(cfg.canvasId)||document.body).dispatchEvent(e);
+  }
+  function press(name){var k=keyInfo(name);down[name]=(down[name]||0)+1;if(down[name]===1)fire('keydown',k);}
+  function release(name){if(!down[name])return;down[name]--;if(down[name]===0)fire('keyup',keyInfo(name));}
+  function releaseAll(){Object.keys(down).forEach(function(n){while(down[n])release(n);});}
+  function buzz(){try{navigator.vibrate&&navigator.vibrate(6);}catch(_){}}
+
+  var root=document.createElement('div');root.id='mc-root';
+  root.style.setProperty('--mc-accent',cfg.accent||'#6cf');
+  if(cfg.cluster)root.style.setProperty('--mc-cluster',cfg.cluster);
+  root.innerHTML='<div class="mc-layer mc-pad"><span class="mc-arrow mc-a-u">▲</span><span class="mc-arrow mc-a-d">▼</span><span class="mc-arrow mc-a-l">◀</span><span class="mc-arrow mc-a-r">▶</span><div class="mc-knob"></div></div>'
+    +'<div class="mc-layer mc-actions"></div><div class="mc-top"></div>';
+  document.body.appendChild(root);
+  ['contextmenu','selectstart','dragstart'].forEach(function(t){root.addEventListener(t,function(e){e.preventDefault();});});
+
+  /* Action buttons: multi-touch safe, one pointer per button */
+  function bindHold(el,name){
+    var pid=null;
+    function up(e){if(pid===null||(e&&e.pointerId!==pid))return;pid=null;el.classList.remove('on');release(name);}
+    el.addEventListener('pointerdown',function(e){
+      e.preventDefault();if(pid!==null)return;pid=e.pointerId;
+      try{el.setPointerCapture(pid);}catch(_){}
+      el.classList.add('on');press(name);buzz();
+    });
+    ['pointerup','pointercancel','lostpointercapture'].forEach(function(t){el.addEventListener(t,up);});
+  }
+  var actions=root.querySelector('.mc-actions');
+  cfg.buttons.forEach(function(b){
+    var el=document.createElement('div');el.className='mc-btn';
+    el.style.left=b.x+'%';el.style.top=b.y+'%';el.style.width=b.s+'%';
+    el.innerHTML='<b>'+b.label+'</b>'+(b.sub?'<small>'+b.sub+'</small>':'');
+    actions.appendChild(el);bindHold(el,b.key);
+  });
+
+  /* Top pills */
+  var top=root.querySelector('.mc-top');
+  cfg.pills.forEach(function(p){
+    var el=document.createElement('div');el.className='mc-pill';el.textContent=p.label;
+    top.appendChild(el);bindHold(el,p.key);
+  });
+  var keysPill=document.createElement('div');keysPill.className='mc-pill';keysPill.textContent='☰ Keys';
+  top.appendChild(keysPill);
+  if(document.fullscreenEnabled){
+    var fs=document.createElement('div');fs.className='mc-pill';fs.textContent='⛶';fs.title='Fullscreen';
+    fs.addEventListener('pointerdown',function(e){e.preventDefault();
+      if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen().catch(function(){});});
+    top.appendChild(fs);
+  }
+  top.classList.add('mc-layer');
+
+  /* Always-visible on/off button */
+  var tg=document.createElement('div');tg.id='mc-toggle';tg.className='mc-pill';
+  root.appendChild(tg);
+  tg.addEventListener('pointerdown',function(e){e.preventDefault();setOff(!off);});
+
+  /* Sheet with every key the game uses + the on/off switch */
+  var sheet=document.createElement('div');sheet.className='mc-sheet';
+  sheet.innerHTML='<div class="mc-sheet-box"><div class="mc-sheet-h">All game keys<span class="mc-x">✕</span></div><div class="mc-grid"></div>'
+    +'<div class="mc-sw-row"><span>Touch controls</span></div></div>';
+  root.appendChild(sheet);
+  var grid=sheet.querySelector('.mc-grid');
+  (cfg.extra||[]).forEach(function(x){
+    var el=document.createElement('div');el.className='mc-key';el.innerHTML='<b>'+x.label+'</b>'+(x.sub?'<small>'+x.sub+'</small>':'');
+    grid.appendChild(el);bindHold(el,x.key);
+  });
+  sheet.querySelector('.mc-sw-row').appendChild(makeSwitch());
+  keysPill.addEventListener('pointerdown',function(e){e.preventDefault();sheet.classList.add('open');});
+  sheet.addEventListener('pointerdown',function(e){if(e.target===sheet||e.target.classList.contains('mc-x')){e.preventDefault();sheet.classList.remove('open');}});
+
+  function makeSwitch(){
+    var s=document.createElement('div');s.className='mc-switch';s.innerHTML='<i></i>';
+    s.addEventListener('pointerdown',function(e){e.preventDefault();setOff(!off);});
+    s.classList.toggle('on',!off);switchers.push(s);return s;
+  }
+  function render(){
+    root.classList.toggle('mc-on',ready||true);
+    root.classList.toggle('mc-off',off);
+    root.classList.toggle('mc-ready',ready);
+    tg.textContent=off?'🎮 Controls: Off':'🎮';
+    switchers.forEach(function(s){s.classList.toggle('on',!off);});
+    mounts.forEach(function(m){m.textContent='Touch controls: '+(off?'off':'on');});
+  }
+  function setOff(v){
+    off=!!v;if(off){releaseAll();sheet.classList.remove('open');}
+    try{localStorage.setItem('mc_off',off?'1':'0');}catch(_){}
+    render();
+  }
+
+  /* Analog-style D-pad: thumb position -> arrow keys (8 directions) */
+  var pad=root.querySelector('.mc-pad'),knob=pad.querySelector('.mc-knob');
+  var arrows=[].slice.call(pad.querySelectorAll('.mc-arrow'));
+  var aMap={ArrowUp:arrows[0],ArrowDown:arrows[1],ArrowLeft:arrows[2],ArrowRight:arrows[3]};
+  var held={ArrowUp:false,ArrowDown:false,ArrowLeft:false,ArrowRight:false},padPid=null;
+  pad.style.setProperty('--mc-s',pad.offsetWidth+'px');
+  function setDir(n,on){if(held[n]===on)return;held[n]=on;aMap[n].classList.toggle('on',on);if(on){press(n);buzz();}else release(n);}
+  function padMove(e){
+    var r=pad.getBoundingClientRect(),R=r.width/2;
+    var dx=e.clientX-(r.left+R),dy=e.clientY-(r.top+R),d=Math.hypot(dx,dy)||1,lim=R*.55,c=Math.min(d,lim);
+    knob.style.transform='translate('+(dx/d*c)+'px,'+(dy/d*c)+'px)';
+    var t=R*.26;
+    setDir('ArrowLeft',dx<-t);setDir('ArrowRight',dx>t);setDir('ArrowUp',dy<-t);setDir('ArrowDown',dy>t);
+  }
+  function padEnd(e){
+    if(padPid===null||e.pointerId!==padPid)return;padPid=null;knob.style.transform='';
+    Object.keys(held).forEach(function(n){setDir(n,false);});
+  }
+  pad.addEventListener('pointerdown',function(e){e.preventDefault();if(padPid!==null)return;padPid=e.pointerId;try{pad.setPointerCapture(padPid);}catch(_){}padMove(e);});
+  pad.addEventListener('pointermove',function(e){if(e.pointerId===padPid)padMove(e);});
+  ['pointerup','pointercancel','lostpointercapture'].forEach(function(t){pad.addEventListener(t,padEnd);});
+
+  document.addEventListener('visibilitychange',function(){if(document.hidden)releaseAll();});
+  window.addEventListener('blur',releaseAll);
+
+  render();
+  return {
+    enable:function(){ready=true;render();pad.style.setProperty('--mc-s',pad.offsetWidth+'px');},
+    disable:function(){releaseAll();ready=false;render();},
+    makeSwitch:makeSwitch,
+    mount:function(el){if(!el)return;mounts.push(el);el.addEventListener('click',function(){setOff(!off);});render();}
+  };
+}
+
+var Loader=createLoader({"skin": "hk", "parts": ["Hollow", "Knight"], "steps": ["Download", "Engine", "Play"], "size": "913 MB download"});
+var MC=createMobileControls({"canvasId": "unity-canvas", "accent": "#9ad7ff", "buttons": [{"label": "Attack", "sub": "X", "key": "x", "x": 34, "y": 78, "s": 30}, {"label": "Jump", "sub": "Z", "key": "z", "x": 73, "y": 62, "s": 30}, {"label": "Dash", "sub": "C", "key": "c", "x": 22, "y": 44, "s": 24}, {"label": "Cast", "sub": "A", "key": "a", "x": 52, "y": 38, "s": 24}, {"label": "Super", "sub": "S", "key": "s", "x": 82, "y": 30, "s": 22}, {"label": "Dream", "sub": "D", "key": "d", "x": 60, "y": 12, "s": 22}, {"label": "Quick", "sub": "F", "key": "f", "x": 30, "y": 14, "s": 22}], "pills": [{"label": "Pause", "key": "Escape"}, {"label": "Inv", "key": "i"}, {"label": "Map", "key": "Tab"}], "extra": [{"label": "Z", "sub": "Jump / OK", "key": "z"}, {"label": "X", "sub": "Attack / Back", "key": "x"}, {"label": "C", "sub": "Dash", "key": "c"}, {"label": "A", "sub": "Cast / Focus", "key": "a"}, {"label": "S", "sub": "Super Dash", "key": "s"}, {"label": "D", "sub": "Dream Nail", "key": "d"}, {"label": "F", "sub": "Quick Cast", "key": "f"}, {"label": "I", "sub": "Inventory", "key": "i"}, {"label": "Tab", "sub": "Map", "key": "Tab"}, {"label": "Esc", "sub": "Pause", "key": "Escape"}, {"label": "Enter", "sub": "Confirm", "key": "Enter"}, {"label": "\u25b2", "sub": "Up", "key": "ArrowUp"}, {"label": "\u25bc", "sub": "Down", "key": "ArrowDown"}, {"label": "\u25c0", "sub": "Left", "key": "ArrowLeft"}, {"label": "\u25b6", "sub": "Right", "key": "ArrowRight"}]});
+MC.mount(Loader.toggleButton);
+try{var _f=location.pathname.split('/').pop();if(_f){var _s=JSON.parse(localStorage.getItem('gl_seen')||'[]');if(!_s.some(function(x){return x.f===_f;})){_s.push({f:_f,t:document.title});localStorage.setItem('gl_seen',JSON.stringify(_s));}}}catch(e){}
+</script>
+<script>
+const lt=document.getElementById("loading-text"),
+      cv=document.getElementById("unity-canvas"),
+      mw=document.getElementById("unity-mobile-warning");
+
+let lb=0;
+const tm='912.81';
+
+// -------- Mobile warning --------
+if(/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)){
+  const m=document.createElement('meta');
+  m.name='viewport';
+  m.content='width=device-width,height=device-height,initial-scale=1,user-scalable=no,shrink-to-fit=yes';
+  document.head.appendChild(m);
+  mw.style.display="block";
+  setTimeout(()=>mw.style.display="none",5000);
+}
+
+// -------- Download: parallel, several mirrors, resumable --------
+const TOTAL_BYTES=parseFloat(tm)*1048576;
+function gp(f,s,e){
+  return Array.from({length:e-s+1},(_,i)=>`${f}.part${s+i}`);
+}
+const HK_PARTS=gp("Build/hktruffled.wasm",1,2).concat(gp("Build/hktruffled.data",1,45));
+
+// -------- Unity bootstrapping --------
+(async()=>{
+  try{
+    Net.hardenFetch();
+    Loader.stage(0,'Downloading game data');
+    const blobs=await Net.fetchAll(HK_PARTS.map(Net.abs),{
+      name:'hk',total:TOTAL_BYTES,
+      onProgress:(l,t)=>Loader.bytes(l,t),
+      onRetry:n=>Loader.note(n+(n===1?' retry':' retries')),
+      onStatus:s=>Loader.status(s||'Downloading game data'),
+      onResume:(d,n)=>Loader.status('Resuming, '+d+' of '+n+' parts already saved')
+    });
+    Net.maybeSwitch();
+    const wu=URL.createObjectURL(new Blob(blobs.slice(0,2)));
+    const du=URL.createObjectURL(new Blob(blobs.slice(2)));
+    blobs.length=0;
+    Loader.stage(1,'Starting the engine');
+    document.getElementById('gl-loader').classList.add('gl-lite');
+    let crashed=false;try{crashed=sessionStorage.getItem('hk_eng')==='1';sessionStorage.setItem('hk_eng','1');}catch(e){}
+    if(crashed)Loader.note('The last start ran out of memory. Close other apps and tabs for a better chance.');
+    await Net.script("Build/hktruffled.loader.js");
+    let fwBlobUrl=null;
+    try{
+      const fw=await Net.getBlob(Net.abs("Build/hktruffled.framework.js"));Net.maybeSwitch();
+      fwBlobUrl=URL.createObjectURL(new Blob([fw.blob],{type:"text/javascript"}));
+    }catch(e){}
+    const start=(fwUrl)=>createUnityInstance(cv,{
+      dataUrl:du,
+      frameworkUrl:fwUrl,
+      codeUrl:wu,
+      streamingAssetsUrl:"StreamingAssets",
+      companyName:"Team Cherry",
+      productName:"Hollow Knight",
+      productVersion:"1.0",
+      devicePixelRatio:1,
+      cacheControl:function(){return "no-store";},
+      showBanner:function(){},
+      memory:384*1024*1024,
+      useWebGL2:true,
+      webglContextAttributes:{antialias:false,alpha:false,depth:true,stencil:false,premultipliedAlpha:false,preserveDrawingBuffer:false,powerPreference:"high-performance"}
+    },p=>Loader.progress(p,'Starting engine'));
+    let tries=0;
+    const go=(fwUrl)=>start(fwUrl)
+      .then(()=>{
+        try{sessionStorage.removeItem('hk_eng');}catch(e){}
+        lt.remove();Loader.hide();MC.enable();
+        buildSavePanel();
+        setTimeout(()=>{URL.revokeObjectURL(du);URL.revokeObjectURL(wu);},8000);
+      })
+      .catch(e=>{
+        if(tries++<1&&fwBlobUrl){Loader.status('Retrying engine start');go(fwBlobUrl);}   /* engine file failed to load: use the copy we already hold */
+        else{try{sessionStorage.removeItem('hk_eng');}catch(x){}Loader.error(String(e&&e.message||e));}
+      });
+    go("Build/hktruffled.framework.js");
+  }catch(e){Loader.error(String(e&&e.message||e));}
+})();
+
+// -------- EXPORT SAVE (slot-based) --------
+
+function buildSavePanel() {
+  const panel = document.createElement("div");
+  panel.id = "save-panel";
+
+  const dlBtn = document.createElement("button");
+  dlBtn.className = "save-panel-btn";
+  dlBtn.id = "btn-download";
+  dlBtn.innerHTML = `<span class="btn-icon">⬇</span> Export Save`;
+  dlBtn.onclick = savedownload;
+
+  const impBtn = document.createElement("button");
+  impBtn.className = "save-panel-btn";
+  impBtn.id = "btn-import";
+  impBtn.innerHTML = `<span class="btn-icon">⬆</span> Import Save`;
+  impBtn.onclick = () => input.click();
+
+  panel.appendChild(dlBtn);
+  panel.appendChild(impBtn);
+  document.body.appendChild(panel);
+}
+
+function savedownload() {
+  const slot = prompt("Which slot do you want to export? (1–4)");
+  if (!slot || slot < 1 || slot > 4) return;
+
+  const openReq = indexedDB.open("/idbfs");
+
+  openReq.onsuccess = e => {
+    const db = e.target.result;
+    const tx = db.transaction("FILE_DATA", "readonly");
+    const store = tx.objectStore("FILE_DATA");
+
+    store.getAllKeys().onsuccess = ev => {
+      const keys = ev.target.result;
+      if (!keys.length) {
+        alert("No save data found.");
+        return;
+      }
+
+      const firstKey = keys[0];
+      const currentHash = firstKey.split("/")[2];
+      const key = `/idbfs/${currentHash}/user${slot}.dat`;
+
+      store.get(key).onsuccess = ev2 => {
+        const entry = ev2.target.result;
+        if (!entry) {
+          alert(`Slot ${slot} is empty.`);
+          return;
+        }
+
+        const blob = new Blob([entry.contents], { type: "application/octet-stream" });
+        const url = URL.createObjectURL(blob);
+
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `user${slot}.dat`;
+        a.click();
+
+        URL.revokeObjectURL(url);
+      };
+    };
+  };
+}
+
+// -------- IMPORT SAVE (slot-based) --------
+
+const input = document.createElement("input");
+input.type = "file";
+input.accept = ".dat";
+input.style.display = "none";
+document.body.appendChild(input);
+
+input.onchange = () => {
+  const file = input.files[0];
+  if (!file) return;
+
+  const slot = prompt("Import into which slot? (1–4)");
+  if (!slot || slot < 1 || slot > 4) return;
+
+  const reader = new FileReader();
+  reader.onload = () => {
+    const buffer = reader.result;
+    const bytes = new Uint8Array(buffer);
+
+    const req = indexedDB.open("/idbfs");
+    req.onsuccess = e => {
+      const db = e.target.result;
+      const tx = db.transaction("FILE_DATA", "readwrite");
+      const store = tx.objectStore("FILE_DATA");
+
+      store.getAllKeys().onsuccess = ev => {
+        const keys = ev.target.result;
+        if (!keys.length) {
+          console.error("No keys found in FILE_DATA");
+          return;
+        }
+
+        const firstKey = keys[0];
+        const currentHash = firstKey.split("/")[2];
+        const key = `/idbfs/${currentHash}/user${slot}.dat`;
+
+        store.put(
+          {
+            timestamp: new Date().toISOString(),
+            mode: 33206,
+            contents: bytes
+          },
+          key
+        ).onsuccess = () => {
+          console.log(`Imported into slot ${slot}:`, key);
+          alert(`Save imported into Slot ${slot}. Refresh the page.`);
+        };
+      };
+    };
+  };
+
+  reader.readAsArrayBuffer(file);
+};
+</script>
+
+<!-- ══════════════════ LiveSplit-style Timer ══════════════════ -->
+<div id="ls-show-tab" title="Show timer (H)">Timer</div>
+<div id="ls-timer">
+  <div id="ls-title-bar">
+    <span id="ls-game-name">Hollow Knight</span>
+    <div id="ls-controls">
+      <button class="ls-ctrl-btn" id="ls-btn-start"  title="Start / Pause (1)">Start</button>
+      <button class="ls-ctrl-btn" id="ls-btn-split"  title="Split (2)">Split</button>
+      <button class="ls-ctrl-btn" id="ls-btn-reset"  title="Reset (3)">Reset</button>
+      <button class="ls-ctrl-btn" id="ls-btn-hide"   title="Hide timer (H)">Hide</button>
+    </div>
+  </div>
+
+  <ul id="ls-splits-list"></ul>
+
+  <div id="ls-edit-bar">
+    <button id="ls-btn-add" title="Add a new split">+ Add Split</button>
+    <button id="ls-btn-remove" title="Remove last split">− Remove</button>
+  </div>
+
+  <div id="ls-divider"></div>
+
+  <div id="ls-main-time-wrap">
+    <span id="ls-main-time" class="ls-time-stopped">0:00.00</span>
+  </div>
+
+  <div id="ls-footer">
+    <span id="ls-sum-label">Sum of Best</span>
+    <span id="ls-sum-time">—</span>
+    <span id="ls-kb-hint">1 · 2 · 3</span>
+  </div>
+</div>
+
+<script>
+(function() {
+  // ── Default splits (common HK any% checkpoints) ──
+  const DEFAULT_SPLITS = [
+    { name: "Gruz Mother",      pb: null, gold: null },
+    { name: "False Knight",     pb: null, gold: null },
+    { name: "Hornet 1",         pb: null, gold: null },
+    { name: "Greenpath Boss",   pb: null, gold: null },
+    { name: "Mantis Lords",     pb: null, gold: null },
+    { name: "Soul Master",      pb: null, gold: null },
+    { name: "Watcher Knights",  pb: null, gold: null },
+    { name: "Radiance",         pb: null, gold: null },
+  ];
+
+  const LS_KEY = "ls_hk_splits_v2";
+
+  // ── State ──
+  let splits    = loadSplits();
+  let running   = false;
+  let startTime = 0;      // performance.now() snapshot
+  let elapsed   = 0;      // ms accumulated before current run segment
+  let currentSplit = 0;
+  let splitTimes   = [];  // ms at each split this run
+  let rafId        = null;
+  let collapsed    = false;
+
+  // ── DOM refs ──
+  const timerEl   = document.getElementById("ls-timer");
+  const mainTime  = document.getElementById("ls-main-time");
+  const splitsList = document.getElementById("ls-splits-list");
+  const sumTime   = document.getElementById("ls-sum-time");
+  const btnStart  = document.getElementById("ls-btn-start");
+  const btnSplit  = document.getElementById("ls-btn-split");
+  const btnReset  = document.getElementById("ls-btn-reset");
+  const titleBar  = document.getElementById("ls-title-bar");
+
+  // ── Helpers ──
+  function fmtMs(ms, decimals = 2) {
+    if (ms == null) return "—";
+    const s   = Math.floor(ms / 1000);
+    const m   = Math.floor(s / 60);
+    const h   = Math.floor(m / 60);
+    const ss  = s % 60;
+    const mm  = m % 60;
+    const frac = Math.floor((ms % 1000) / (decimals === 2 ? 10 : 1));
+    const fracStr = decimals === 2
+      ? String(frac).padStart(2, "0")
+      : String(frac).padStart(3, "0");
+
+    if (h > 0) return `${h}:${String(mm).padStart(2,"0")}:${String(ss).padStart(2,"0")}.${fracStr}`;
+    return `${mm > 0 ? mm + ":" : ""}${mm > 0 ? String(ss).padStart(2,"0") : ss}.${fracStr}`;
+  }
+
+  function fmtDelta(ms) {
+    if (ms == null) return "";
+    const sign = ms >= 0 ? "+" : "-";
+    return sign + fmtMs(Math.abs(ms));
+  }
+
+  function loadSplits() {
+    try {
+      const stored = JSON.parse(localStorage.getItem(LS_KEY));
+      if (stored && Array.isArray(stored)) return stored;
+    } catch(e) {}
+    return DEFAULT_SPLITS.map(s => ({ ...s }));
+  }
+
+  function saveSplits() {
+    try { localStorage.setItem(LS_KEY, JSON.stringify(splits)); } catch(e) {}
+  }
+
+  function getNow() { return elapsed + (running ? performance.now() - startTime : 0); }
+
+  // ── Render splits list ──
+  function renderSplits() {
+    splitsList.innerHTML = "";
+    splits.forEach((sp, i) => {
+      const li = document.createElement("li");
+      li.className = "ls-split-row";
+
+      const isDone = i < splitTimes.length;
+      const isCurrent = i === currentSplit && !isDone;
+
+      if (isCurrent) li.classList.add("ls-current");
+
+      let deltaClass = "";
+      let deltaStr   = "";
+
+      if (isDone) {
+        const splitMs = splitTimes[i];
+        const prevMs  = i === 0 ? 0 : splitTimes[i - 1];
+        const segMs   = splitMs - prevMs;
+
+        const pbSeg   = sp.pb != null
+          ? (i === 0 ? sp.pb : sp.pb - (splits[i-1].pb ?? 0))
+          : null;
+
+        if (pbSeg != null) {
+          const delta = segMs - pbSeg;
+          deltaStr  = fmtDelta(delta);
+          if (segMs < (sp.gold ?? Infinity)) {
+            deltaClass = "ls-done-gold";
+          } else {
+            deltaClass = delta <= 0 ? "ls-done-good" : "ls-done-bad";
+          }
+        } else {
+          deltaStr = fmtMs(segMs);
+          deltaClass = "ls-done-good";
+        }
+        li.classList.add(deltaClass);
+      }
+
+      li.innerHTML = `
+        <span class="ls-split-name">${sp.name}</span>
+        <span class="ls-split-pb">${sp.pb != null ? fmtMs(sp.pb) : ""}</span>
+        <span class="ls-split-delta">${deltaStr}</span>
+      `;
+      splitsList.appendChild(li);
+    });
+
+    // Scroll current split into view
+    const rows = splitsList.querySelectorAll(".ls-split-row");
+    if (rows[currentSplit]) rows[currentSplit].scrollIntoView({ block: "nearest" });
+  }
+
+  // ── Render sum of best ──
+  function renderSumOfBest() {
+    const total = splits.reduce((acc, sp, i) => {
+      const seg = i === 0 ? sp.gold : (sp.gold != null && splits[i-1].gold != null ? sp.gold - splits[i-1].gold : null);
+      // fallback: use per-split gold stored separately
+      return acc + (sp.gold ?? 0);
+    }, 0);
+    sumTime.textContent = splits.some(s => s.gold != null) ? fmtMs(total) : "—";
+  }
+
+  // ── RAF loop ──
+  let lastPaint = 0;
+  function tick(ts) {
+    if (!ts || ts - lastPaint >= 90) {
+      lastPaint = ts || 0;
+      mainTime.textContent = fmtMs(getNow());
+    }
+    rafId = requestAnimationFrame(tick);
+  }
+
+  // ── Controls ──
+  function startPause() {
+    if (!running) {
+      // Start or resume
+      startTime = performance.now();
+      running   = true;
+      mainTime.className = "ls-time-running";
+      rafId = requestAnimationFrame(tick);
+    } else {
+      // Pause
+      elapsed += performance.now() - startTime;
+      running  = false;
+      cancelAnimationFrame(rafId);
+      mainTime.className = "ls-time-paused";
+      mainTime.textContent = fmtMs(elapsed);
+    }
+  }
+
+  function doSplit() {
+    if (!running) return;
+    if (currentSplit >= splits.length) return;
+
+    const now = getNow();
+    splitTimes.push(now);
+
+    const sp = splits[currentSplit];
+    const segStart = currentSplit === 0 ? 0 : splitTimes[currentSplit - 1];
+    const segMs    = now - segStart;
+
+    // Update gold (best segment ever)
+    if (sp.gold == null || segMs < sp.gold) sp.gold = segMs;
+    // Update PB (cumulative)
+    if (sp.pb == null || now < sp.pb) sp.pb = now;
+
+    currentSplit++;
+    saveSplits();
+    renderSplits();
+    renderSumOfBest();
+
+    if (currentSplit >= splits.length) {
+      // Run complete
+      running = false;
+      cancelAnimationFrame(rafId);
+      mainTime.className = "ls-time-stopped";
+      elapsed = now;
+    }
+  }
+
+  function doReset() {
+    running      = false;
+    elapsed      = 0;
+    currentSplit = 0;
+    splitTimes   = [];
+    cancelAnimationFrame(rafId);
+    mainTime.className   = "ls-time-stopped";
+    mainTime.textContent = "0:00.00";
+    renderSplits();
+  }
+
+  // ── Drag to reposition ──
+  let dragging = false, dx = 0, dy = 0;
+  titleBar.addEventListener("mousedown", e => {
+    if (e.target.classList.contains("ls-ctrl-btn")) return;
+    dragging = true;
+    const rect = timerEl.getBoundingClientRect();
+    dx = e.clientX - rect.left;
+    dy = e.clientY - rect.top;
+    timerEl.style.transition = "none";
+  });
+  document.addEventListener("mousemove", e => {
+    if (!dragging) return;
+    timerEl.style.right  = "auto";
+    timerEl.style.left   = (e.clientX - dx) + "px";
+    timerEl.style.top    = (e.clientY - dy) + "px";
+  });
+  document.addEventListener("mouseup", () => { dragging = false; });
+
+  const btnAdd    = document.getElementById("ls-btn-add");
+  const btnRemove = document.getElementById("ls-btn-remove");
+  const btnHide   = document.getElementById("ls-btn-hide");
+  const showTab   = document.getElementById("ls-show-tab");
+
+  function hideTimer() {
+    timerEl.style.display = "none";
+    showTab.style.display = "block";
+  }
+  function showTimer() {
+    timerEl.style.display = "";
+    showTab.style.display = "none";
+  }
+
+  btnHide.addEventListener("click", hideTimer);
+  showTab.addEventListener("click", showTimer);
+
+  btnAdd.addEventListener("click", () => {
+    const name = prompt("New split name:");
+    if (name && name.trim()) {
+      splits.push({ name: name.trim(), pb: null, gold: null });
+      saveSplits();
+      renderSplits();
+    }
+  });
+
+  btnRemove.addEventListener("click", () => {
+    if (!splits.length) return;
+    const last = splits[splits.length - 1];
+    if (confirm(`Remove "${last.name}"?`)) {
+      splits.pop();
+      if (currentSplit >= splits.length) currentSplit = Math.max(0, splits.length - 1);
+      saveSplits();
+      renderSplits();
+    }
+  });
+
+  // ── Double-click title to collapse ──
+  titleBar.addEventListener("dblclick", e => {
+    if (e.target.classList.contains("ls-ctrl-btn")) return;
+    collapsed = !collapsed;
+    timerEl.classList.toggle("ls-collapsed", collapsed);
+  });
+
+  // ── Button events ──
+  btnStart.addEventListener("click", startPause);
+  btnSplit.addEventListener("click", doSplit);
+  btnReset.addEventListener("click", doReset);
+
+  // ── Keyboard shortcuts (number keys 1/2/3) ──
+  document.addEventListener("keydown", e => {
+    const k = e.code;
+    if (k === "Digit1") { e.preventDefault(); startPause(); }
+    if (k === "Digit2") { e.preventDefault(); doSplit();    }
+    if (k === "Digit3") { e.preventDefault(); doReset();    }
+    if (k === "KeyH")   { e.preventDefault(); timerEl.style.display === "none" ? showTimer() : hideTimer(); }
+  });
+
+  // ── Edit split names by clicking ──
+  splitsList.addEventListener("dblclick", e => {
+    const row = e.target.closest(".ls-split-row");
+    if (!row) return;
+    const idx  = Array.from(splitsList.children).indexOf(row);
+    const name = prompt("Split name:", splits[idx].name);
+    if (name !== null && name.trim()) {
+      splits[idx].name = name.trim();
+      saveSplits();
+      renderSplits();
+    }
+  });
+
+  // ── Right-click to add/remove splits ──
+  splitsList.addEventListener("contextmenu", e => {
+    e.preventDefault();
+    const row = e.target.closest(".ls-split-row");
+    if (!row) {
+      const name = prompt("Add split name:");
+      if (name && name.trim()) {
+        splits.push({ name: name.trim(), pb: null, gold: null });
+        saveSplits();
+        renderSplits();
+      }
+      return;
+    }
+    const idx = Array.from(splitsList.children).indexOf(row);
+    if (confirm(`Remove split "${splits[idx].name}"?`)) {
+      splits.splice(idx, 1);
+      saveSplits();
+      renderSplits();
+    }
+  });
+
+  // ── Init ──
+  renderSplits();
+  renderSumOfBest();
+})();
+</script>
+</body>
+</html>
