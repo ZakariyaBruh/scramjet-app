@@ -458,7 +458,7 @@ var Net=(function(){
   'use strict';
   var T=window.__GL_TEST||{};
   var nativeFetch=window.fetch.bind(window);
-  var STALL=T.stall||15000,ROUNDS=T.rounds||3,TARGET=T.streams||8;
+  var STALL=T.stall||15000,ROUNDS=T.rounds||3,TARGET=T.streams||(navigator.maxTouchPoints>1?8:12);
   var MIRRORS=T.mirrors||['cdn.jsdelivr.net','fastly.jsdelivr.net','gcore.jsdelivr.net','testingcf.jsdelivr.net'];
   var JSD=/^https:\/\/[a-z]*\.?jsdelivr\.net\/gh\/([^\/]+)\/([^@\/]+)(?:@([^\/]+))?\/(.*)$/;
   var STAT={},ORIGIN_BASE=document.baseURI;
@@ -1040,6 +1040,9 @@ function gp(f,s,e){
 const HK_PARTS=gp("Build/hktruffled.wasm",1,2).concat(gp("Build/hktruffled.data",1,45));
 
 // -------- Unity bootstrapping --------
+/* fetch the engine's script files while the game data is still downloading, not after */
+const hkLoader=Net.script("Build/hktruffled.loader.js");hkLoader.catch(()=>{});
+const hkFramework=Net.getBlob(Net.abs("Build/hktruffled.framework.js")).catch(()=>null);
 (async()=>{
   try{
     Net.hardenFetch();
@@ -1059,11 +1062,11 @@ const HK_PARTS=gp("Build/hktruffled.wasm",1,2).concat(gp("Build/hktruffled.data"
     document.getElementById('gl-loader').classList.add('gl-lite');
     let crashed=false;try{crashed=sessionStorage.getItem('hk_eng')==='1';sessionStorage.setItem('hk_eng','1');}catch(e){}
     if(crashed)Loader.note('The last start ran out of memory. Close other apps and tabs for a better chance.');
-    await Net.script("Build/hktruffled.loader.js");
+    await hkLoader;
     let fwBlobUrl=null;
     try{
-      const fw=await Net.getBlob(Net.abs("Build/hktruffled.framework.js"));Net.maybeSwitch();
-      fwBlobUrl=URL.createObjectURL(new Blob([fw.blob],{type:"text/javascript"}));
+      const fw=await hkFramework;
+      if(fw){Net.maybeSwitch();fwBlobUrl=URL.createObjectURL(new Blob([fw.blob],{type:"text/javascript"}));}
     }catch(e){}
     const start=(fwUrl)=>createUnityInstance(cv,{
       dataUrl:du,
