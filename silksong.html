@@ -4,6 +4,8 @@
     <base href="https://cdn.jsdelivr.net/gh/web-ports/hollow-knight-silksong@master/">
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black">
+<style id="gl-touch">html,body{overscroll-behavior:none;touch-action:pan-x pan-y;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}#unity-canvas{touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;outline:none}</style>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
     <title>Unity Web Player | Hollow Knight SilkSong</title>
     <link rel="shortcut icon" href="TemplateData/favicon.ico">
@@ -15,7 +17,7 @@
 #gl-loader.gl-isstuck:not(.gl-failed) .gl-stuck{display:block}
 #gl-loader.gl-failed .gl-err{display:block}
 #gl-loader.gl-failed .gl-stuck{display:none}
-.gl-stuck{margin-top:14px;font-size:14px;opacity:.8}.gl-stuck span{display:block;margin-bottom:6px}
+.gl-stuck{margin-top:14px;font-size:14px;opacity:.8}.gl-stuck span{display:block;margin-bottom:6px}.gl-diag{display:block;margin:0 0 8px;font:11px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;opacity:.75;word-break:break-word;max-width:min(92vw,64ch)}.gl-diag:empty{display:none}
 .gl-stuck button,.gl-err button{margin-right:18px;text-decoration:underline;text-underline-offset:4px}
 .gl-err p{margin:14px 0 6px;color:#ff8d8d}.gl-err small{display:block;opacity:.7;margin-bottom:10px;max-height:34vh;overflow:auto;-webkit-overflow-scrolling:touch;word-break:break-all;white-space:pre-wrap;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace}
 body.gl-active .loading{visibility:hidden}
@@ -42,7 +44,7 @@ body.gl-active .loading{visibility:hidden}
 .hk-rule .gl-fill{height:100%;width:0;background:linear-gradient(90deg,rgba(143,180,217,.15),#dfe9f6);transition:width .3s ease-out}
 .sk-hk.gl-ind .hk-rule .gl-fill{width:18%!important;animation:hk-run 2.4s cubic-bezier(.5,0,.5,1) infinite}
 @keyframes hk-run{from{transform:translateX(-100%)}to{transform:translateX(560%)}}
-.sk-hk .gl-stuck,.sk-hk .gl-err{grid-row:3;margin-top:8px}
+.sk-hk .gl-stuck,.sk-hk .gl-err{grid-row:3;margin-top:26px}
 
 /* ═════ Silksong — a thread being pulled through the dark ═════ */
 #gl-loader.sk-silk{background:linear-gradient(180deg,#09040a 0%,#0e0509 55%,#2a0712 100%);color:#efe3d6;font-family:"IM Fell English","Palatino Linotype",Georgia,serif}
@@ -608,7 +610,7 @@ function createLoader(cfg){
   var skin=cfg.skin;cfg.parts=cfg.parts||[];
   var root=document.createElement('div');root.id='gl-loader';root.className='sk-'+skin;
   var steps='<div class="gl-steps">'+cfg.steps.map(function(s){return '<span class="gl-step">'+s+'</span>';}).join('')+'</div>';
-  var tail='<div class="gl-stuck"><span>Still loading. Slow connections take a while.</span><button type="button" data-a="retry">Retry</button><button type="button" data-a="hide">Hide this screen</button></div>'
+  var tail='<div class="gl-stuck"><span>Still loading. Slow connections take a while.</span><small class="gl-diag"></small><button type="button" data-a="retry">Retry</button><button type="button" data-a="hide">Hide this screen</button></div>'
     +'<div class="gl-err"><p></p><small></small><button type="button" data-a="retry">Try again</button><button type="button" data-a="clear">Clear saved files and retry</button></div>';
   var ctl='<button type="button" class="gl-ctl-btn"></button>';
   var T={
@@ -841,7 +843,7 @@ function createMobileControls(cfg){
 var Engine=(function(){
   var FS_WAIT=25000,FS_WAIT_HUNG=12000,OOM=/out of memory|cannot enlarge memory|array buffer allocation failed|invalid (?:typed array|array buffer) length|could not allocate memory|\bOOM\b/i;
   var OOM_TEXT='The browser ran out of memory while starting the game. Close other tabs and apps, then try again.';
-  var t0=0,timer=0,over=false,deps=0,seenZero=false,fsPending=false,fsTimer=0,fsSince=0,hooked=false,shown='',more='',errs=[],freed=false,ce=null,wrapped=false,idb='pending';
+  var t0=0,timer=0,over=false,deps=0,seenZero=false,fsPending=false,fsTimer=0,fsSince=0,hooked=false,shown='',more='',errs=[],freed=false,ce=null,wrapped=false,idb='pending',pend={},awakeOn=false;
   /* Wake the browser's storage up now, while the page is still loading: on some iPads the first IndexedDB request hangs, and the engine would be that first request. */
   try{var wr=indexedDB.open('gl-warm');wr.onsuccess=function(){idb='ok';try{wr.result.close();}catch(e){}};wr.onerror=function(){idb='error';};}catch(e){idb='error';}
   function box(){return document.getElementById('gl-loader');}
@@ -858,6 +860,37 @@ var Engine=(function(){
     var t=step()+' · '+elapsed()+' s';
     if(fsPending&&Date.now()-fsSince>6000)t+=' · the browser is slow to answer';
     say(t+(more?' · '+more:''));
+    diag();
+  }
+  /* what the engine is doing right now, shown inside the "still loading" box so a stall can be described exactly */
+  function report(){
+    var p=[step()+' '+elapsed()+' s'],w=Object.keys(pend);
+    p.push(deps?('waiting on '+deps+' item'+(deps===1?'':'s')+(w.length?' ('+w.slice(0,3).join(', ')+')':'')):'nothing pending');
+    p.push('storage '+(fsPending?'not answering':idb));
+    var v=/Version\/([\d.]+)/.exec(navigator.userAgent||'');
+    p.push((navigator.maxTouchPoints>1?'touch':'no touch')+(v?', Safari '+v[1]:''));
+    if(errs.length)p.push('last message: '+errs[errs.length-1].slice(0,100));
+    return p.join(' · ');
+  }
+  function diag(){
+    var b=box();if(!b||!b.classList.contains('gl-isstuck'))return;
+    var g=el('.gl-diag');if(g)g.textContent=report();
+  }
+  /* keep the screen on while the page is open: a long download or a long look at the map would otherwise let the iPad lock and pause everything */
+  function keepAwake(){
+    if(awakeOn)return;awakeOn=true;
+    try{
+      if(!navigator.wakeLock||typeof navigator.wakeLock.request!=='function')return;
+      var lock=null,busy=false;
+      var get=function(){
+        if(lock||busy||document.visibilityState!=='visible')return;
+        busy=true;
+        try{navigator.wakeLock.request('screen').then(function(l){busy=false;lock=l;l.addEventListener('release',function(){lock=null;});},function(){busy=false;});}catch(e){busy=false;}
+      };
+      document.addEventListener('visibilitychange',get);
+      document.addEventListener('pointerdown',get,{capture:true,passive:true});   /* some browsers only allow the request after a touch */
+      get();
+    }catch(e){}
   }
   function keep(m){m=String(m||'').replace(/\s+/g,' ').trim().slice(0,240);if(m){errs.push(m);if(errs.length>4)errs.shift();}}
   function plain(h){return String(h||'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();}
@@ -888,6 +921,7 @@ var Engine=(function(){
     hooked=true;
     var add=M.addRunDependency,rem=M.removeRunDependency;
     M.addRunDependency=function(id){
+      pend[id]=1;
       if(id==='JS_FileSystem_Mount'){
         fsPending=true;fsSince=Date.now();clearTimeout(fsTimer);
         fsTimer=setTimeout(function(){
@@ -900,6 +934,7 @@ var Engine=(function(){
       return add.apply(this,arguments);
     };
     M.removeRunDependency=function(id){
+      delete pend[id];
       if(id==='JS_FileSystem_Mount'){if(!fsPending)return;fsPending=false;clearTimeout(fsTimer);}   /* a late answer after the wait ran out is ignored */
       return rem.apply(this,arguments);
     };
@@ -969,6 +1004,7 @@ var Engine=(function(){
       d.onclick=function(){d.remove();};document.body.appendChild(d);setTimeout(function(){d.remove();},20000);
     }catch(e){}
   }
+  keepAwake();
   return {begin:begin,config:config,progress:progress,done:function(){over=true;stop();warn();},fail:fail,stop:stop,errors:function(){return errs.slice();},step:step};
 })();
 var Loader=createLoader({"skin": "silk", "parts": ["Hollow Knight", "Silksong"], "steps": ["Download", "Prepare", "Launch"], "size": "1.94 GB, saved after the first run"});
@@ -1138,6 +1174,13 @@ async function startUnity() {
         return legacy.match(new Request(new URL(name, startBase))).catch(() => null);
       };
     } else {
+      /* a touch device that cannot unzip natively would have to unpack 2 GB in memory: say so now, not after the download */
+      let canUnzip = true;
+      try { new DecompressionStream("deflate-raw"); } catch (e) { canUnzip = false; }
+      if (!canUnzip && (navigator.maxTouchPoints || 0) > 1) {
+        Loader.error("This browser cannot unpack the game files. Update it (Safari 16.4 or newer on an iPad, or a current Chrome) and open this page again.");
+        return;
+      }
       Loader.stage(0, "Downloading game data");
       const parts = await Net.fetchAll(getParts("StreamingAssets/aa/WebGL.zip", 1, 100).map(Net.abs), {
         name: "silk", total: TOTAL_BYTES,
