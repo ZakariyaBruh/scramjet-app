@@ -341,7 +341,9 @@ var Net=(function(){
       }
       function summary(t){
         var lines=['Download failed: '+rel(t.abs)+' ('+doneN+' of '+n+' parts done)'];
-        Object.keys(STAT).forEach(function(k){var s=STAT[k];if(s.ok||s.fail)lines.push(label(k)+': '+s.ok+' ok'+(s.fail?', '+s.fail+' failed, last: '+s.last:''));});
+        var tried=0,gone=0;
+        Object.keys(STAT).forEach(function(k){var s=STAT[k];if(s.ok||s.fail){tried++;if(!s.ok&&/^HTTP (?:403|404|410)$/.test(s.last))gone++;lines.push(label(k)+': '+s.ok+' ok'+(s.fail?', '+s.fail+' failed, last: '+s.last:''));}});
+        if(tried&&gone===tried&&!doneN)lines.unshift('Every server says these files are gone, so they were most likely taken down from the place this page loads them from. Trying again won’t help.');
         lines.push('URL: '+t.opts[0].url);lines.push(where());
         var e=new Error(lines.join('\n'));e.shown=true;return e;
       }
@@ -364,7 +366,19 @@ var Net=(function(){
         h.ok++;h.streak=0;var st=stat(h.key);st.ok++;st.bytes+=blob.size;st.ms+=ms;durs.push(ms);
         if(store&&store.ok){persistQ.push(t);if(!persisting)drain();}
         doneN++;progress(true);
-        if(doneN===n){finished=true;resolve(tasks.map(function(x){return x.blob;}));}
+        if(doneN===n){finished=true;flush().then(function(){resolve(tasks.map(function(x){return x.blob;}));});}
+      }
+      /* let the copies being saved finish before the page carries on: saving while the game starts costs memory at the worst moment */
+      function flush(){
+        return new Promise(function(res){
+          var t0=Date.now(),said=false;
+          (function chk(){
+            var busy=persisting||persistQ.length>0;
+            if(!busy||Date.now()-t0>20000)return res();
+            if(!said&&o.onStatus){said=true;o.onStatus('Saving a copy for next time');}
+            setTimeout(chk,60);
+          })();
+        });
       }
       async function drain(){
         persisting=true;
@@ -497,6 +511,7 @@ var Net=(function(){
     return 'Page: '+location.protocol+'//'+(location.host||'(local file)')+(window.top!==window.self?' (inside a frame or preview)':'')
       +'\nOnline: '+(navigator.onLine===false?'no':'yes')+', secure context: '+(window.isSecureContext?'yes':'no')+', saved files: '+(savedKind!=='none'?savedKind:(window.caches||window.indexedDB?'not used yet':'unavailable'));
   }
+  /* Saved files that cannot be read, or that do not fit: clear them once and start the download again, without saving. */
   function heal(e){
     try{
       var m=String(e&&(e.name+' '+e.message)||e);
@@ -819,6 +834,143 @@ function createMobileControls(cfg){
   };
 }
 
+/* Engine start guard (shared by the Unity games).
+   Before it runs, a Unity engine waits for a few browser services (the camera list, saved-game storage). If one of them never
+   answers, the page sits at 90% for ever. This makes sure they always answer, shows what the engine is working on, and turns
+   silent failures into a message that says what happened. */
+var Engine=(function(){
+  var FS_WAIT=25000,FS_WAIT_HUNG=12000,OOM=/out of memory|cannot enlarge memory|array buffer allocation failed|invalid (?:typed array|array buffer) length|could not allocate memory|\bOOM\b/i;
+  var OOM_TEXT='The browser ran out of memory while starting the game. Close other tabs and apps, then try again.';
+  var t0=0,timer=0,over=false,deps=0,seenZero=false,fsPending=false,fsTimer=0,fsSince=0,hooked=false,shown='',more='',errs=[],freed=false,ce=null,wrapped=false,idb='pending';
+  /* Wake the browser's storage up now, while the page is still loading: on some iPads the first IndexedDB request hangs, and the engine would be that first request. */
+  try{var wr=indexedDB.open('gl-warm');wr.onsuccess=function(){idb='ok';try{wr.result.close();}catch(e){}};wr.onerror=function(){idb='error';};}catch(e){idb='error';}
+  function box(){return document.getElementById('gl-loader');}
+  function el(s){var b=box();return b&&b.querySelector(s);}
+  function say(t){var d=el('.gl-detail');if(d&&shown!==t){shown=t;d.textContent=t;}}
+  function elapsed(){return Math.round((Date.now()-t0)/1000);}
+  function step(){
+    if(fsPending)return 'Opening saved-game storage';
+    if(!seenZero)return deps?'Compiling the game code':'Starting the engine';
+    return deps?'Preparing game files':'Starting the game';
+  }
+  function beat(){
+    if(over)return;
+    var t=step()+' · '+elapsed()+' s';
+    if(fsPending&&Date.now()-fsSince>6000)t+=' · the browser is slow to answer';
+    say(t+(more?' · '+more:''));
+  }
+  function keep(m){m=String(m||'').replace(/\s+/g,' ').trim().slice(0,240);if(m){errs.push(m);if(errs.length>4)errs.shift();}}
+  function plain(h){return String(h||'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();}
+
+  /* the camera list: some browsers refuse or never answer, and the engine waits for it */
+  function shield(){
+    try{
+      var md=navigator.mediaDevices;
+      if(!md||typeof md.enumerateDevices!=='function'||md.__glShield)return;
+      var real=md.enumerateDevices;
+      var safe=function(){
+        var self=this,args=arguments;
+        return new Promise(function(ok){
+          var done=false,t=setTimeout(function(){fin([]);},1500);
+          function fin(v){if(done)return;done=true;clearTimeout(t);ok(v);}
+          try{real.apply(self,args).then(fin,function(){fin([]);});}catch(e){fin([]);}
+        });
+      };
+      md.__glShield=1;
+      try{md.enumerateDevices=safe;}catch(e){}
+      if(md.enumerateDevices!==safe){try{Object.defineProperty(md,'enumerateDevices',{value:safe,configurable:true,writable:true});}catch(e){}}
+    }catch(e){}
+  }
+
+  /* saved-game storage (IndexedDB): the engine waits for it to open, and some browsers leave it hanging */
+  function hook(M){
+    if(hooked||!M||typeof M.addRunDependency!=='function'||typeof M.removeRunDependency!=='function')return;
+    hooked=true;
+    var add=M.addRunDependency,rem=M.removeRunDependency;
+    M.addRunDependency=function(id){
+      if(id==='JS_FileSystem_Mount'){
+        fsPending=true;fsSince=Date.now();clearTimeout(fsTimer);
+        fsTimer=setTimeout(function(){
+          if(!fsPending)return;fsPending=false;
+          more='saved games unavailable this time';
+          console.warn('The saved-game storage did not answer; starting without it.');
+          try{rem.call(M,id);}catch(e){}
+        },idb==='pending'?FS_WAIT_HUNG:FS_WAIT);   /* the early storage request never answered either: do not wait as long */
+      }
+      return add.apply(this,arguments);
+    };
+    M.removeRunDependency=function(id){
+      if(id==='JS_FileSystem_Mount'){if(!fsPending)return;fsPending=false;clearTimeout(fsTimer);}   /* a late answer after the wait ran out is ignored */
+      return rem.apply(this,arguments);
+    };
+  }
+  function monitor(n){          /* called by the engine as a method of its Module, with the number of things it still waits for */
+    try{hook(this);}catch(e){}
+    deps=n;if(!n&&!seenZero)seenZero=true;
+    beat();
+  }
+  function fail(msg){
+    if(over)return;
+    over=true;stop();
+    var rest=errs.filter(function(x){return String(msg).indexOf(x)<0;});
+    Loader.error(String(msg)+(rest.length?'\n'+rest.join('\n'):''));
+  }
+  function seen(m){
+    m=String(m&&m.message||m||'');
+    if(OOM.test(m)){fail(OOM_TEXT);return;}
+    keep(m);
+  }
+  function onWin(e){seen(e&&(e.message||(e.reason&&(e.reason.message||e.reason))));}
+  function banner(msg,type){
+    var t=plain(msg);
+    if(type==='error'){if(OOM.test(t))fail(OOM_TEXT);else fail(t||'The engine reported an error.');}
+    else if(type==='warning')console.warn(t);
+  }
+  function config(extra){
+    return {
+      monitorRunDependencies:monitor,
+      print:function(m){console.log(m);},
+      printErr:function(m){console.error(m);seen(m);},
+      showBanner:function(m,t){banner(m,t);if(extra&&extra.banner){try{extra.banner(m,t);}catch(e){}}}
+    };
+  }
+  function begin(){
+    if(t0)return;
+    t0=Date.now();over=false;
+    shield();
+    var s=el('.gl-stuck span');if(s)s.textContent='The engine is still starting. On an iPad this can take a minute or two.';
+    var le=Loader.error,lh=Loader.hide;
+    Loader.error=function(){stop();return le.apply(this,arguments);};
+    Loader.hide=function(){stop();return lh.apply(this,arguments);};
+    ce=console.error;wrapped=true;
+    console.error=function(){
+      try{var m=String(arguments[0]);if(/^Failed to download file/.test(m))fail('The game files could not be read ('+m.replace(/^Failed to download file\s*/,'').slice(0,90)+'). The device most likely ran out of memory: close other tabs and apps, then try again.');}catch(e){}
+      return ce.apply(console,arguments);
+    };
+    window.addEventListener('error',onWin);window.addEventListener('unhandledrejection',onWin);
+    timer=setInterval(beat,1000);beat();
+  }
+  function stop(){
+    clearInterval(timer);clearTimeout(fsTimer);timer=0;
+    if(wrapped){wrapped=false;try{console.error=ce;}catch(e){}}
+    window.removeEventListener('error',onWin);window.removeEventListener('unhandledrejection',onWin);
+  }
+  /* the engine reports 90% once it has read all the game data: from then on the copy kept for it can go */
+  function progress(p,release){
+    if(p>=0.9&&!freed&&release){freed=true;setTimeout(function(){try{release();}catch(e){}},1500);}
+  }
+  /* the game started, but without its saved-game storage: say so, because progress would be lost when the page closes */
+  function warn(){
+    if(!/saved games unavailable/.test(more))return;
+    try{
+      var d=document.createElement('div');
+      d.textContent="Heads up: this browser did not open its saved-game storage, so progress in this session may be lost when you close the page. Tap to dismiss.";
+      d.style.cssText='position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:2147483000;background:rgba(0,0,0,.85);color:#fff;font:14px/1.4 system-ui,-apple-system,sans-serif;padding:10px 14px;border-radius:10px;max-width:90vw;text-align:center';
+      d.onclick=function(){d.remove();};document.body.appendChild(d);setTimeout(function(){d.remove();},20000);
+    }catch(e){}
+  }
+  return {begin:begin,config:config,progress:progress,done:function(){over=true;stop();warn();},fail:fail,stop:stop,errors:function(){return errs.slice();},step:step};
+})();
 var Loader=createLoader({"skin": "silk", "parts": ["Hollow Knight", "Silksong"], "steps": ["Download", "Prepare", "Launch"], "size": "1.94 GB, saved after the first run"});
 var MC=createMobileControls({"canvasId": "unity-canvas", "accent": "#ff5470", "buttons": [{"label": "Attack", "sub": "X", "key": "x", "x": 34, "y": 78, "s": 30}, {"label": "Jump", "sub": "Z", "key": "z", "x": 73, "y": 62, "s": 30}, {"label": "Dash", "sub": "C", "key": "c", "x": 22, "y": 44, "s": 24}, {"label": "Bind", "sub": "A", "key": "a", "x": 52, "y": 38, "s": 24}, {"label": "Tool", "sub": "S", "key": "s", "x": 82, "y": 30, "s": 22}, {"label": "Tool", "sub": "D", "key": "d", "x": 60, "y": 12, "s": 22}, {"label": "Tool", "sub": "F", "key": "f", "x": 30, "y": 14, "s": 22}], "pills": [{"label": "Pause", "key": "Escape"}, {"label": "Inv", "key": "Tab"}], "extra": [{"label": "Z", "sub": "Jump / OK", "key": "z"}, {"label": "X", "sub": "Attack / Back", "key": "x"}, {"label": "C", "sub": "Dash", "key": "c"}, {"label": "A", "sub": "Bind", "key": "a"}, {"label": "S", "sub": "Tool", "key": "s"}, {"label": "D", "sub": "Tool", "key": "d"}, {"label": "F", "sub": "Tool", "key": "f"}, {"label": "Tab", "sub": "Inventory", "key": "Tab"}, {"label": "Esc", "sub": "Pause", "key": "Escape"}, {"label": "Enter", "sub": "Confirm", "key": "Enter"}, {"label": "\u25b2", "sub": "Up", "key": "ArrowUp"}, {"label": "\u25bc", "sub": "Down", "key": "ArrowDown"}, {"label": "\u25c0", "sub": "Left", "key": "ArrowLeft"}, {"label": "\u25b6", "sub": "Right", "key": "ArrowRight"}]});
 MC.mount(Loader.toggleButton);
@@ -894,16 +1046,26 @@ async function unpackWithJSZip(zipBlob) {
 }
 
 async function prepareZip(zipBlob) {
-  let z = null;
-  try {
-    z = await Zip.open(zipBlob);
-    const packed = z.entries.filter(e => e.method === 8 && !e.enc && e.usize > 0).sort((a, b) => a.usize - b.usize)[0];
-    if (packed) {
-      new DecompressionStream("deflate-raw");               /* throws when unsupported */
-      await Zip.data(z, packed);                             /* self-test on the smallest packed file */
+  let z = null, why = null;
+  for (let attempt = 0; attempt < 3 && !z; attempt++) {
+    try {
+      const zz = await Zip.open(zipBlob);
+      const packed = zz.entries.filter(e => e.method === 8 && !e.enc && e.usize > 0).sort((a, b) => a.usize - b.usize)[0];
+      if (packed) {
+        new DecompressionStream("deflate-raw");               /* throws when unsupported */
+        await Zip.data(zz, packed);                            /* self-test on the smallest packed file */
+      }
+      if (zz.entries.some(e => e.enc || (e.method !== 0 && e.method !== 8))) { const x = new Error("This ZIP layout cannot be read directly"); x.nodec = true; throw x; }
+      z = zz;
+    } catch (e) {
+      why = e;
+      console.warn("Direct ZIP read not possible:", e);
+      if (e && (e.nodec || e.name === "ReferenceError" || /not supported|unsupported|deflate-raw/i.test(String(e.message)))) break;   /* this browser cannot unzip directly: trying again will not help */
+      await Net.sleep(800);                                    /* a read right after the download can fail for a moment */
     }
-    if (z.entries.some(e => e.enc || (e.method !== 0 && e.method !== 8))) z = null;
-  } catch (e) { console.warn("Direct ZIP read not possible:", e); z = null; }
+  }
+  /* The saved files are damaged: clear them and download again. Unpacking 2 GB in memory instead would run the device out of memory. */
+  if (!z && why && /NotReadable|could not be read/i.test(String(why.name) + " " + String(why.message))) throw why;
   if (z) {
     serve = u => { const e = Zip.find(z, u); return e ? Zip.data(z, e).then(b => new Response(b)) : null; };
   } else {
@@ -931,7 +1093,7 @@ async function startUnity() {
   const loadingBar = document.querySelector("#unity-loading-bar");
   const progressBarFull = document.querySelector("#unity-progress-bar-full");
   const buildUrl = "Build";
-  const config = {
+  const config = Object.assign({
     dataUrl: buildUrl + "/w-pt.data.unityweb",
     frameworkUrl: buildUrl + "/w-pt.framework.js.unityweb",
     codeUrl: buildUrl + "/w-pt.wasm.unityweb",
@@ -942,18 +1104,20 @@ async function startUnity() {
     showBanner: unityShowBanner,
     devicePixelRatio: 1,
     cacheControl: function () { return "no-store"; },
-  };
+  }, Engine.config({ banner: unityShowBanner }));
   Loader.stage(2, "Launching game");
   document.getElementById("gl-loader").classList.add("gl-lite");
   let crashed = false;
   try { crashed = sessionStorage.getItem("silk_eng") === "1"; sessionStorage.setItem("silk_eng", "1"); } catch (e) {}
   if (crashed) Loader.note("The last start ran out of memory. Close other apps and tabs for a better chance.");
   await loaderScript;
+  Engine.begin();
   createUnityInstance(canvas, config, (progress) => {
     progressBarFull.style.width = (progress * 100) + "%";
-    Loader.progress(progress, "Starting engine");
+    Loader.progress(progress);
   })
   .then(() => {
+    Engine.done();
     try { sessionStorage.removeItem("silk_eng"); } catch (e) {}
     loadingBar.remove();
     loadingText.remove();
