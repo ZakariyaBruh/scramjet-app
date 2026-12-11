@@ -1,0 +1,2100 @@
+<!doctype html>
+<html lang="en-us">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black">
+<style id="gl-touch">html,body{overscroll-behavior:none;touch-action:pan-x pan-y;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}#unityContainer,#unityContainer canvas{touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;outline:none}</style>
+<base href="https://cdn.jsdelivr.net/gh/web-ports/jsab@main/">
+<title>Just Shapes &amp; Beats</title>
+<link rel="shortcut icon" href="TemplateData/favicon.ico">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="dns-prefetch" href="https://fastly.jsdelivr.net"><link rel="dns-prefetch" href="https://gcore.jsdelivr.net"><link rel="dns-prefetch" href="https://testingcf.jsdelivr.net"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<style>#gl-loader{position:fixed;inset:0;z-index:2147483000;overflow:hidden;transition:opacity .8s ease,visibility .8s;-webkit-user-select:none;user-select:none}
+#gl-loader.gl-done{opacity:0;visibility:hidden;pointer-events:none}
+#gl-loader button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+.gl-stuck,.gl-err{display:none}
+#gl-loader.gl-isstuck:not(.gl-failed) .gl-stuck{display:block}
+#gl-loader.gl-failed .gl-err{display:block}
+#gl-loader.gl-failed .gl-stuck{display:none}
+.gl-stuck{margin-top:14px;font-size:14px;opacity:.8}.gl-stuck span{display:block;margin-bottom:6px}.gl-diag{display:block;margin:0 0 8px;font:11px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;opacity:.75;word-break:break-word;max-width:min(92vw,64ch)}.gl-diag:empty{display:none}
+.gl-stuck button,.gl-err button{margin-right:18px;text-decoration:underline;text-underline-offset:4px}
+.gl-err p{margin:14px 0 6px;color:#ff8d8d}.gl-err small{display:block;opacity:.7;margin-bottom:10px;max-height:34vh;overflow:auto;-webkit-overflow-scrolling:touch;word-break:break-all;white-space:pre-wrap;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace}
+body.gl-active .loading{visibility:hidden}
+.gl-ctl-btn:empty{display:none}
+.gl-lm-btn[disabled]{opacity:.6;cursor:default}
+/* ---- Just Shapes & Beats ---- */
+#gl-loader.sk-js{--mc-accent:#33e0ff;background:#07070d;color:#f2f4ff;font-family:"Outfit","Avenir Next","Segoe UI",system-ui,sans-serif}
+.js-bg{position:absolute;inset:0;background:radial-gradient(60% 75% at 76% 42%,#1a1638 0%,#0a0912 55%,#07070d 100%)}
+.js-grid{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px);background-size:44px 44px;-webkit-mask-image:radial-gradient(65% 80% at 74% 42%,#000 10%,transparent 78%);mask-image:radial-gradient(65% 80% at 74% 42%,#000 10%,transparent 78%)}
+.js-stage{position:absolute;right:max(5vw,24px);top:44%;width:min(36vw,54vh);aspect-ratio:1;transform:translateY(-50%)}
+.js-stage i{position:absolute;display:block}
+.js-ring{inset:0;border:3px solid #33e0ff;border-radius:50%;opacity:0;animation:js-ring 3s ease-out infinite}
+.js-ring.r2{border-color:#ff4d8d;animation-delay:1.5s}
+@keyframes js-ring{0%{transform:scale(.25);opacity:.9}100%{transform:scale(1);opacity:0}}
+.js-sq{left:50%;top:50%;width:17%;aspect-ratio:1;margin:-8.5% 0 0 -8.5%;background:#33e0ff;animation:js-spin 6s linear infinite,js-beat 1s ease-in-out infinite;box-shadow:0 0 30px rgba(51,224,255,.55)}
+.js-tr{left:8%;top:14%;width:15%;aspect-ratio:1;background:#ff4d8d;clip-path:polygon(50% 0,100% 100%,0 100%);animation:js-float 5s ease-in-out infinite alternate}
+.js-ci{right:10%;bottom:12%;width:12%;aspect-ratio:1;border-radius:50%;background:#ffe14d;animation:js-float 4s ease-in-out infinite alternate-reverse}
+@keyframes js-spin{to{rotate:360deg}}
+@keyframes js-beat{50%{scale:1.14}}
+@keyframes js-float{to{transform:translate(0,-9%)}}
+.js-copy{position:absolute;left:max(26px,6vw);top:max(22px,env(safe-area-inset-top));bottom:calc(max(18px,env(safe-area-inset-bottom)) + min(10vh,44px) + 14px);display:flex;flex-direction:column;max-width:min(560px,60vw)}
+.sk-js .gl-steps{display:flex;gap:18px;flex-wrap:wrap;font-size:15px;font-weight:500;color:#6f6e8c;margin-bottom:auto}
+.sk-js .gl-step.on{color:#33e0ff;border-bottom:2px solid #33e0ff;padding-bottom:2px}
+.sk-js .gl-step.done{color:#a9a8c4}.sk-js .gl-step.done::before{content:"\2713\00a0"}
+.sk-js .gl-title{margin:0;font-weight:800;font-size:min(7.4vw,12.5vh,64px);line-height:1;letter-spacing:-.01em;color:#fff}
+.sk-js .gl-title span{display:block}.sk-js .gl-title span:last-child{color:#ff4d8d}
+.js-num{display:flex;align-items:baseline;margin-top:2vh;color:#ffe14d;line-height:.85;font-variant-numeric:tabular-nums}
+.js-num b{font-weight:800;font-size:min(20vw,30vh,170px)}.js-num i{font-style:normal;font-weight:600;font-size:min(6vw,9vh,44px);margin-left:6px;opacity:.8}
+.sk-js .gl-status{margin:2vh 0 0;font-size:min(4.6vw,3.4vh + 8px,22px);font-weight:600}
+.sk-js .gl-detail{margin:3px 0 0;font-size:min(4vw,16px);color:#b3b2cc;font-variant-numeric:tabular-nums}
+.js-sub{margin:2px 0 0;display:flex;gap:16px;font-size:min(4vw,15px);color:#7f7e9c;min-height:20px;font-variant-numeric:tabular-nums}
+.sk-js .gl-ctl-btn{display:block;margin-top:10px;align-self:flex-start;color:#b3b2cc;text-decoration:underline;text-underline-offset:4px;font-size:15px}
+.js-track{position:absolute;left:max(26px,6vw);right:max(26px,6vw);bottom:max(18px,env(safe-area-inset-bottom));display:flex;gap:min(1.2vw,10px)}
+.js-track span{flex:1 1 0;aspect-ratio:1;max-width:44px;max-height:min(10vh,44px);background:#1d1c2c;transition:background .2s}
+.js-track span:nth-child(3n+2){border-radius:50%}
+.js-track span:nth-child(3n){clip-path:polygon(50% 4%,100% 96%,0 96%)}
+.js-track span.on:nth-child(3n+1){background:#33e0ff}.js-track span.on:nth-child(3n+2){background:#ff4d8d}.js-track span.on:nth-child(3n){background:#ffe14d}
+.sk-js.gl-ind .js-track span{animation:js-chase 1.5s ease-in-out infinite}
+@keyframes js-chase{0%,100%{background:#1d1c2c}30%{background:#4b4a6e}}
+.sk-js .gl-stuck,.sk-js .gl-err{position:relative;z-index:2}
+.sk-js .gl-err small{background:rgba(0,0,0,.55);padding:6px 8px}
+@media (max-width:560px) and (orientation:portrait){.js-stage{top:20%;width:60vw;right:-6vw}.js-copy{max-width:none;right:26px;top:auto}.sk-js .gl-steps{margin-bottom:40px}}
+@media (max-height:460px){.js-copy{top:12px}.sk-js .gl-steps{font-size:13px}.js-num{margin-top:1vh}.sk-js .gl-status{margin-top:1vh}.sk-js .gl-ctl-btn{margin-top:4px;font-size:13px}}
+/* a lighter screen while the game starts: nothing animates and no big layers are kept, so the game gets the memory and the processor */
+#gl-loader.gl-lite .js-grid,#gl-loader.gl-lite .js-ring{display:none}
+#gl-loader.gl-lite .js-stage i{animation:none;box-shadow:none}
+#gl-loader.gl-lite .js-bg{background:#0a0912}
+#gl-loader.gl-lite .js-track span,#gl-loader.gl-lite.gl-ind .js-track span{animation:none;transition:none}
+#gl-loader.gl-lite.gl-done{transition-duration:.25s}
+@media (prefers-reduced-motion:reduce){.js-stage i,.sk-js.gl-ind .js-track span{animation:none}}
+/* while the game opens there is no percentage to show */
+#gl-loader.gl-open .js-num{visibility:hidden}
+#mc-root{position:fixed;inset:0;z-index:2147482000;pointer-events:none;display:none;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:none}
+#mc-root.mc-on{display:block}
+#mc-root:not(.mc-ready){display:none}
+#mc-root *{touch-action:none;-webkit-user-select:none;user-select:none}
+html.mc-touch,html.mc-touch body{overscroll-behavior:none}
+.mc-layer{transition:opacity .2s}
+#mc-root.mc-off .mc-layer,#mc-root.mc-off .mc-sheet{opacity:0;visibility:hidden;pointer-events:none}
+.mc-pad{position:absolute;left:calc(max(14px,env(safe-area-inset-left)) + 10px);bottom:calc(max(14px,env(safe-area-inset-bottom)) + 10px);width:clamp(130px,34vmin,200px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.07),rgba(255,255,255,.14));border:2px solid rgba(255,255,255,.28);pointer-events:auto;}
+.mc-pad::before,.mc-pad::after{content:"";position:absolute;background:rgba(255,255,255,.14);border-radius:3px}
+.mc-pad::before{left:50%;top:14%;bottom:14%;width:2px;margin-left:-1px}
+.mc-pad::after{top:50%;left:14%;right:14%;height:2px;margin-top:-1px}
+.mc-arrow{position:absolute;font-size:calc(var(--mc-s,34px)*.5);line-height:1;color:rgba(255,255,255,.55);transition:color .08s}
+.mc-arrow.on{color:#fff;text-shadow:0 0 8px #fff}
+.mc-a-u{left:50%;top:6%;transform:translateX(-50%)}.mc-a-d{left:50%;bottom:6%;transform:translateX(-50%)}
+.mc-a-l{top:50%;left:7%;transform:translateY(-50%)}.mc-a-r{top:50%;right:7%;transform:translateY(-50%)}
+.mc-knob{position:absolute;left:50%;top:50%;width:38%;aspect-ratio:1;margin:-19% 0 0 -19%;border-radius:50%;background:rgba(255,255,255,.3);border:2px solid rgba(255,255,255,.55);box-shadow:0 2px 10px rgba(0,0,0,.4);will-change:transform}
+.mc-actions{position:absolute;right:calc(max(14px,env(safe-area-inset-right)) + 6px);bottom:calc(max(14px,env(safe-area-inset-bottom)) + 6px);width:clamp(190px,var(--mc-cluster,56vmin),310px);aspect-ratio:1;pointer-events:none}
+.mc-btn{position:absolute;transform:translate(-50%,-50%);aspect-ratio:1;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.4);color:#fff;font-weight:700;pointer-events:auto;transition:background .06s,transform .06s;text-shadow:0 1px 3px rgba(0,0,0,.7)}
+.mc-btn.on{background:var(--mc-accent,#6cf);border-color:#fff;transform:translate(-50%,-50%) scale(.92);color:#000;text-shadow:none}
+.mc-btn b{font-size:clamp(11px,3.2vmin,17px);line-height:1}
+.mc-btn small{font-size:clamp(8px,2.2vmin,11px);opacity:.75;font-weight:600;line-height:1;text-transform:uppercase;letter-spacing:.04em}
+.mc-top{position:absolute;top:calc(max(8px,env(safe-area-inset-top)) + 40px);left:50%;transform:translateX(-50%);display:flex;gap:8px;pointer-events:none}
+#mc-toggle{position:absolute;top:calc(max(8px,env(safe-area-inset-top)) + 2px);left:50%;transform:translateX(-50%);pointer-events:auto}
+#mc-root.mc-off #mc-toggle{opacity:.75}
+.mc-pill{pointer-events:auto;min-width:44px;height:34px;padding:0 14px;border-radius:99px;background:rgba(0,0,0,.45);border:1.5px solid rgba(255,255,255,.35);color:#fff;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;display:flex;align-items:center;justify-content:center;}
+.mc-pill.on{background:var(--mc-accent,#6cf);color:#000;border-color:#fff}
+html:not(.mc-touch) #mc-root{display:none!important}
+.mc-sheet{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.6);pointer-events:auto}
+.mc-sheet.open{display:flex}
+.mc-sheet-box{width:min(420px,92vw);max-height:90vh;overflow:auto;background:rgba(18,18,24,.96);border:1px solid rgba(255,255,255,.2);border-radius:14px;padding:16px;color:#fff}
+.mc-sheet-h{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;margin-bottom:12px}
+.mc-x{padding:6px 10px;font-size:16px;cursor:pointer}
+.mc-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.mc-key{height:52px;border-radius:10px;border:1.5px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.mc-key b{font-size:14px}.mc-key small{font-size:9px;opacity:.7;text-transform:uppercase;letter-spacing:.05em}
+.mc-key.on{background:var(--mc-accent,#6cf);color:#000;border-color:#fff}
+.mc-sw-row{display:flex;justify-content:space-between;align-items:center;margin-top:16px;padding-top:14px;border-top:1px solid rgba(255,255,255,.12);font-size:14px}
+.mc-switch{width:50px;height:28px;border-radius:99px;background:rgba(255,255,255,.2);position:relative;flex:none;cursor:pointer;transition:background .2s;touch-action:none}
+.mc-switch i{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s}
+.mc-switch.on{background:var(--mc-accent,#6cf)}.mc-switch.on i{transform:translateX(22px)}
+
+html,body{margin:0;width:100%;height:100%;background:#000;overflow:hidden}
+#unityContainer{position:fixed;inset:0;width:100%;height:100%;background:#000;cursor:url("Cursor.png"),auto}
+#unityContainer canvas{display:block;width:100%;height:100%;outline:none}
+</style>
+</head>
+<body>
+<div id="unityContainer"></div>
+<script>
+/* LowMem: on a low-memory device the browser closes a page that holds too much. gl-lowmem
+   Two settings: maximum small mode and normal. The switch on the loading screen picks one and keeps it
+   for this game. The address can pick one for a visit: ?lowmem=1 is maximum small mode, ?lowmem=0 is
+   normal. Otherwise low-memory devices (Apple mobile devices, or 4 GB of memory or less) get maximum small mode.
+   Maximum small mode:
+   - Pictures: these games ship textures as DXT, which many devices cannot read, so the engine would
+     unpack each one to 4 times its size. Where the device reads ASTC, DXT is converted to ASTC as it
+     loads and stays compressed. Textures from 1024 px up are also made smaller (half size, or less for
+     the largest), so none is bigger than 1024 px.
+   - Screen: the game draws at 75% of the page's size and the browser scales it up, so each frame is
+     less work and the full-screen buffers are smaller.
+   - Sound: every clip is unpacked to raw samples; here at 24 kHz and in mono. */
+var LowMem=(function(){
+  'use strict';
+  var q=location.search,ua=navigator.userAgent;
+  try{localStorage.removeItem('gl-lowmem:'+location.pathname);localStorage.removeItem('gl-lowmem:'+location.pathname+':open');}catch(e){}
+  var ios=/iP(hone|ad|od)/.test(ua)||(/Macintosh/.test(ua)&&(navigator.maxTouchPoints||0)>1);
+  /* screens of the models with 2 to 3 GB: 768x1024 (mini 4 and 5, Air 2, 5th and 6th generation), 810x1080 (7th to 9th), 834x1112 (Air 3) */
+  var sw=Math.min(screen.width,screen.height),sl=Math.max(screen.width,screen.height);
+  var tight=ios&&((sw===768&&sl===1024)||(sw===810&&sl===1080)||(sw===834&&sl===1112));
+  var small=ios||!!(navigator.deviceMemory&&navigator.deviceMemory<=4);
+  var KEY='gl-lowmem-mode:'+location.pathname,saved=null;
+  try{saved=localStorage.getItem(KEY);}catch(e){}
+  var m=/[?&]lowmem(?:=([01]))?(?:&|$)/.exec(q);
+  var on=m?m[1]!=='0':saved==='1'?true:saved==='0'?false:small;
+  var source=m?'address':(saved==='1'||saved==='0')?'saved':'device';
+  /* the switch on the loading screen: keep the choice for this game and start again (saved parts of the download are kept) */
+  function set(v){
+    try{localStorage.setItem(KEY,v?'1':'0');}catch(e){}
+    try{['pl_eng','hk_eng','silk_eng','jsab_eng'].forEach(function(k){sessionStorage.removeItem(k);});}catch(e){}
+    var u=location.href;try{var x=new URL(u);x.searchParams.delete('lowmem');u=x.href;}catch(e){}
+    if(u===location.href)location.reload();else location.replace(u);
+  }
+  if(!on)return {on:false,tight:tight,auto:small,source:source,set:set,scale:1};
+  var RATE=24000,MIN=1024,SCALE=0.75;
+  var state={on:true,tight:tight,auto:small,source:source,set:set,rate:RATE,maxTexture:MIN,scale:SCALE,astc:false,converted:0,ms:0};
+
+  try{
+    var AC=window.AudioContext||window.webkitAudioContext;
+    if(AC&&!AC.__gl){
+      var W=function(o){
+        var opt={},k;if(o&&typeof o==='object')for(k in o)opt[k]=o[k];
+        if(!opt.sampleRate)opt.sampleRate=RATE;
+        try{return new AC(opt);}catch(e){return o?new AC(o):new AC();}
+      };
+      W.prototype=AC.prototype;W.__gl=1;
+      window.AudioContext=W;if(window.webkitAudioContext)window.webkitAudioContext=W;
+    }
+    var AP=(window.BaseAudioContext||AC||{}).prototype,od=AP&&AP.decodeAudioData;
+    if(od&&!od.__gl){
+      AP.decodeAudioData=function(buf,ok,bad){
+        var ctx=this,out=null;
+        function mono(b){
+          if(out)return out;
+          if(!b||b.numberOfChannels!==2)return out=b;
+          try{
+            var n=b.length,mb=ctx.createBuffer(1,n,b.sampleRate),o=mb.getChannelData(0),l=b.getChannelData(0),r=b.getChannelData(1);
+            for(var i=0;i<n;i++)o[i]=(l[i]+r[i])*0.5;
+            return out=mb;
+          }catch(e){return out=b;}
+        }
+        var res=od.call(this,buf,typeof ok==='function'?function(b){return ok.call(this,mono(b));}:undefined,bad);
+        return res&&typeof res.then==='function'?res.then(mono):res;
+      };
+      AP.decodeAudioData.__gl=1;
+    }
+  }catch(e){}
+
+  /* DXT (BC1/BC2/BC3) -> ASTC 4x4 converter, and a small RGBA -> ASTC 4x4 encoder. gl-astc
+     ASTC 4x4 blocks line up one to one with DXT blocks, so most blocks are repacked directly:
+     - colour only (DXT1, or DXT3/5 with even alpha): RGB or RGBA endpoints at 8 bits, 2-bit weights (exact)
+     - one colour with changing alpha: RGBA endpoints, 3-bit weights (exact up to endpoint rounding)
+     - colour and alpha both changing: two weight planes (alpha kept at 4 levels per block)
+     Other blocks (DXT1 with a see-through texel, DXT5 alpha with explicit 0/255) and scaled-down
+     pictures go through the encoder. Only single-partition LDR modes are used. */
+  var ASTC=(function(){
+    'use strict';
+    /* ---- integer sequence encoding (trits) ---- */
+    function tritDec(T){
+      var C,t0,t1,t2,t3,t4;
+      if(((T>>2)&7)===7){C=(((T>>5)&7)<<2)|(T&3);t4=2;t3=2;}
+      else{C=T&31;if(((T>>5)&3)===3){t4=2;t3=(T>>7)&1;}else{t4=(T>>7)&1;t3=(T>>5)&3;}}
+      if((C&3)===3){t2=2;t1=(C>>4)&1;t0=(((C>>3)&1)<<1)|(((C>>2)&1)&(((C>>3)&1)^1));}
+      else if(((C>>2)&3)===3){t2=2;t1=2;t0=C&3;}
+      else{t2=(C>>4)&1;t1=(C>>2)&3;t0=(((C>>1)&1)<<1)|((C&1)&(((C>>1)&1)^1));}
+      return t0+3*t1+9*t2+27*t3+81*t4;
+    }
+    var TENC=new Uint8Array(243),tseen=new Uint8Array(243),T,k;
+    for(T=0;T<256;T++){k=tritDec(T);if(!tseen[k]){tseen[k]=1;TENC[k]=T;}}
+    var TCH=[2,2,1,2,1];                       /* T bits that follow each of the 5 values */
+
+    /* ---- endpoint unquantisation (trit ranges) and nearest-code tables ---- */
+    function unqTrit(n,Cm,Bf){
+      var out=new Uint8Array(3<<n),t,m,A,B,v;
+      for(t=0;t<3;t++)for(m=0;m<(1<<n);m++){A=(m&1)?0x1FF:0;B=Bf(m);v=(t*Cm+B)^A;out[(t<<n)|m]=(A&0x80)|(v>>2);}
+      return out;
+    }
+    function nearest(U){
+      var N=new Uint8Array(256),v,q,b,d;
+      for(v=0;v<256;v++){b=0;d=999;for(q=0;q<U.length;q++){var e=Math.abs(U[q]-v);if(e<d){d=e;b=q;}}N[v]=b;}
+      return N;
+    }
+    var U48=unqTrit(4,22,function(m){var x=(m>>1)&7;return (x<<6)|x;});
+    var U192=unqTrit(6,5,function(m){var x=(m>>1)&31;return (x<<4)|(x>>4);});
+    var N48=nearest(U48),N192=nearest(U192);
+    var U256=new Uint8Array(256),N256=new Uint8Array(256);for(k=0;k<256;k++){U256[k]=k;N256[k]=k;}
+    var W4=[0,21,43,64],W8=[0,9,18,27,37,46,55,64];
+
+    /* ---- block writer ---- */
+    var B=new Uint8Array(16),REV8=new Uint8Array(256);
+    for(k=0;k<256;k++){var r=0;for(T=0;T<8;T++)if(k&(1<<T))r|=128>>T;REV8[k]=r;}
+    function bits(pos,n,v){
+      while(n>0){var sh=pos&7,take=8-sh;if(take>n)take=n;B[pos>>3]|=(v&((1<<take)-1))<<sh;v>>>=take;pos+=take;n-=take;}
+    }
+    /* mode: block mode bits; cem; ev: endpoint codes (count ne); tn: low bits per code (0 = plain 8-bit);
+       w: weights (count nw, wb bits each, already interleaved for two planes); ccs: -1 or channel */
+    var EV=new Int32Array(8),WT=new Int32Array(32);
+    function emit(out,o,mode,cem,ne,tn,nw,wb,ccs){
+      B.fill(0);
+      bits(0,11,mode);bits(13,4,cem);
+      var p=17,i,j,c;
+      if(!tn){for(i=0;i<ne;i++){bits(p,8,EV[i]);p+=8;}}
+      else{
+        for(i=0;i<ne;i+=5){
+          c=Math.min(5,ne-i);var tt=0,mul=1;
+          for(j=0;j<5;j++){if(j<c)tt+=(EV[i+j]>>tn)*mul;mul*=3;}
+          var Tv=TENC[tt],tp=0;
+          for(j=0;j<c;j++){bits(p,tn,EV[i+j]&((1<<tn)-1));p+=tn;bits(p,TCH[j],(Tv>>tp)&((1<<TCH[j])-1));p+=TCH[j];tp+=TCH[j];}
+        }
+      }
+      var wtot=nw*wb;
+      if(ccs>=0)bits(128-wtot-2,2,ccs);
+      /* weights: a forward bit stream (at most 64 bits) written bit-reversed from the top of the block */
+      var lo=0,hi=0,wp=0;
+      for(i=0;i<nw;i++){var v=WT[i];if(wp<32){lo|=v<<wp;if(wp+wb>32)hi|=v>>>(32-wp);}else hi|=v<<(wp-32);wp+=wb;}
+      B[15]|=REV8[lo&255];B[14]|=REV8[(lo>>>8)&255];B[13]|=REV8[(lo>>>16)&255];B[12]|=REV8[lo>>>24];
+      B[11]|=REV8[hi&255];B[10]|=REV8[(hi>>>8)&255];B[9]|=REV8[(hi>>>16)&255];B[8]|=REV8[hi>>>24];
+      for(i=0;i<16;i++)out[o+i]=B[i];
+    }
+    var M2=0x042,M3=0x053,DUAL=0x400;           /* 4x4 weights: 2-bit, 3-bit; dual plane flag */
+
+    /* endpoints e0/e1 as 8-bit [r,g,b,a]; quantise with table N/U, avoid blue contraction by swapping */
+    var Q0=new Int32Array(4),Q1=new Int32Array(4);
+    function quant(e0,e1,N,U,na){
+      var i,s0=0,s1=0;
+      for(i=0;i<na;i++){Q0[i]=N[e0[i]];Q1[i]=N[e1[i]];}
+      for(i=0;i<3;i++){s0+=U[Q0[i]];s1+=U[Q1[i]];}
+      return s1>=s0;                              /* false: caller swaps ends and flips weights */
+    }
+    function putEnds(na,swap){
+      for(var i=0;i<na;i++){EV[2*i]=swap?Q1[i]:Q0[i];EV[2*i+1]=swap?Q0[i]:Q1[i];}
+    }
+
+    /* ---- DXT block decode into px (16 x RGBA) ---- */
+    var px=new Int32Array(64),pal=new Int32Array(16),apal=new Int32Array(8);
+    var CI=new Int32Array(16),AI=new Int32Array(16);
+    function col565(c,o){pal[o]=((c>>11)&31)*527+23>>6;pal[o+1]=((c>>5)&63)*259+33>>6;pal[o+2]=(c&31)*527+23>>6;pal[o+3]=255;}
+    /* returns 4 = four-colour block, 3 = three-colour block; fills CI with colour indices */
+    function decColor(s,o,force4,rgbOnly,fill){
+      var c0=s[o]|(s[o+1]<<8),c1=s[o+2]|(s[o+3]<<8),i,four=force4||c0>c1;
+      col565(c0,0);col565(c1,4);
+      if(four){for(i=0;i<3;i++){pal[8+i]=(2*pal[i]+pal[4+i]+1)/3|0;pal[12+i]=(pal[i]+2*pal[4+i]+1)/3|0;}pal[11]=pal[15]=255;}
+      else{for(i=0;i<3;i++){pal[8+i]=(pal[i]+pal[4+i]+1)>>1;pal[12+i]=0;}pal[11]=255;pal[15]=rgbOnly?255:0;}
+      for(i=0;i<16;i++)CI[i]=(s[o+4+(i>>2)]>>((i&3)*2))&3;
+      if(fill)fillC(true);
+      return four?4:3;
+    }
+    /* colours (and DXT1 alpha) of the 16 texels from CI */
+    function fillC(al){for(var i=0;i<16;i++){var x=4*CI[i];px[4*i]=pal[x];px[4*i+1]=pal[x+1];px[4*i+2]=pal[x+2];if(al)px[4*i+3]=pal[x+3];}}
+    /* only the middle 2x2 texels (5, 6, 9, 10), for scaling down by 4 or more */
+    function decMid(fmt,s,o){
+      var co=fmt===1||fmt===2?o:o+8,c0=s[co]|(s[co+1]<<8),c1=s[co+2]|(s[co+3]<<8),four=fmt>=3||c0>c1,i,k,t,x;
+      col565(c0,0);col565(c1,4);
+      if(four){for(i=0;i<3;i++){pal[8+i]=(2*pal[i]+pal[4+i]+1)/3|0;pal[12+i]=(pal[i]+2*pal[4+i]+1)/3|0;}pal[11]=pal[15]=255;}
+      else{for(i=0;i<3;i++){pal[8+i]=(pal[i]+pal[4+i]+1)>>1;pal[12+i]=0;}pal[11]=255;pal[15]=fmt===1?255:0;}
+      for(k=0;k<4;k++){t=MID[k];x=4*((s[co+4+(t>>2)]>>((t&3)*2))&3);px[4*t]=pal[x];px[4*t+1]=pal[x+1];px[4*t+2]=pal[x+2];px[4*t+3]=pal[x+3];}
+      if(fmt===3){for(k=0;k<4;k++){t=MID[k];px[4*t+3]=((s[o+(t>>1)]>>((t&1)*4))&15)*17;}}
+      else if(fmt===5){
+        var a0=s[o],a1=s[o+1];apal[0]=a0;apal[1]=a1;
+        if(a0>a1){for(i=1;i<7;i++)apal[i+1]=((7-i)*a0+i*a1+3)/7|0;}
+        else{for(i=1;i<5;i++)apal[i+1]=((5-i)*a0+i*a1+2)/5|0;apal[6]=0;apal[7]=255;}
+        var lo=s[o+2]|(s[o+3]<<8)|(s[o+4]<<16),hi=s[o+5]|(s[o+6]<<8)|(s[o+7]<<16);
+        px[23]=apal[(lo>>15)&7];px[27]=apal[(lo>>18)&7];px[39]=apal[(hi>>3)&7];px[43]=apal[(hi>>6)&7];
+      }
+    }
+    var MID=[5,6,9,10];
+    /* DXT5 alpha: returns 8 or 6 (levels mode); fills AI and px alpha */
+    function decAlpha5(s,o){
+      var a0=s[o],a1=s[o+1],i,eight=a0>a1;
+      apal[0]=a0;apal[1]=a1;
+      if(eight){for(i=1;i<7;i++)apal[i+1]=((7-i)*a0+i*a1+3)/7|0;}
+      else{for(i=1;i<5;i++)apal[i+1]=((5-i)*a0+i*a1+2)/5|0;apal[6]=0;apal[7]=255;}
+      var lo=s[o+2]|(s[o+3]<<8)|(s[o+4]<<16),hi=s[o+5]|(s[o+6]<<8)|(s[o+7]<<16);
+      for(i=0;i<16;i++){var x=i<8?(lo>>(3*i))&7:(hi>>(3*(i-8)))&7;AI[i]=x;px[4*i+3]=apal[x];}
+      return eight?8:6;
+    }
+    function decAlpha3(s,o){for(var i=0;i<16;i++){var v=(s[o+(i>>1)]>>((i&1)*4))&15;px[4*i+3]=v*17;}}
+
+    /* ---- generic encoder for the 16 texels in px ---- */
+    var E0=new Int32Array(4),E1=new Int32Array(4),AX=new Float64Array(4),MN=new Float64Array(4);
+    /* principal axis of the texels (first nc channels) by a few power iterations; mean in MN */
+    function axis(nc){
+      var i,m0=0,m1=0,m2=0,m3=0;
+      for(i=0;i<64;i+=4){m0+=px[i];m1+=px[i+1];m2+=px[i+2];m3+=px[i+3];}
+      m0/=16;m1/=16;m2/=16;m3=nc>3?m3/16:0;MN[0]=m0;MN[1]=m1;MN[2]=m2;MN[3]=m3;
+      var c00=0,c01=0,c02=0,c03=0,c11=0,c12=0,c13=0,c22=0,c23=0,c33=0;
+      for(i=0;i<64;i+=4){var d0=px[i]-m0,d1=px[i+1]-m1,d2=px[i+2]-m2,d3=nc>3?px[i+3]-m3:0;
+        c00+=d0*d0;c01+=d0*d1;c02+=d0*d2;c03+=d0*d3;c11+=d1*d1;c12+=d1*d2;c13+=d1*d3;c22+=d2*d2;c23+=d2*d3;c33+=d3*d3;}
+      var v0=1,v1=1,v2=1,v3=nc>3?1:0;
+      for(var it=0;it<4;it++){
+        var n0=c00*v0+c01*v1+c02*v2+c03*v3,n1=c01*v0+c11*v1+c12*v2+c13*v3,n2=c02*v0+c12*v1+c22*v2+c23*v3,n3=c03*v0+c13*v1+c23*v2+c33*v3;
+        var l=n0*n0+n1*n1+n2*n2+n3*n3;if(l<1e-9)break;l=1/Math.sqrt(l);v0=n0*l;v1=n1*l;v2=n2*l;v3=n3*l;
+      }
+      AX[0]=v0;AX[1]=v1;AX[2]=v2;AX[3]=v3;
+    }
+    /* endpoints along the axis through the mean, from the extreme projections */
+    function ends(nc){
+      var i,c,lo=1e9,hi=-1e9;
+      for(i=0;i<16;i++){var t=0;for(c=0;c<nc;c++)t+=(px[4*i+c]-MN[c])*AX[c];if(t<lo)lo=t;if(t>hi)hi=t;}
+      for(c=0;c<nc;c++){var a=MN[c]+AX[c]*lo,b=MN[c]+AX[c]*hi;E0[c]=a<0?0:a>255?255:Math.round(a);E1[c]=b<0?0:b>255?255:Math.round(b);}
+    }
+    var UE0=new Int32Array(4),UE1=new Int32Array(4);
+    /* weights for channels [c0,c1) against unquantised ends; returns squared error */
+    function fitW(U,swap,c0,c1,levels,Wv,plane,planes){
+      var i,c,err=0,dd=0,n=levels-1;
+      for(c=c0;c<c1;c++){UE0[c]=U[swap?Q1[c]:Q0[c]];UE1[c]=U[swap?Q0[c]:Q1[c]];var df=UE1[c]-UE0[c];dd+=df*df;}
+      for(i=0;i<16;i++){
+        var t=0;if(dd>0){for(c=c0;c<c1;c++)t+=(px[4*i+c]-UE0[c])*(UE1[c]-UE0[c]);t=t/dd;}
+        var w=Math.round(t*n);if(w<0)w=0;else if(w>n)w=n;
+        WT[i*planes+plane]=w;var wv=Wv[w];
+        for(c=c0;c<c1;c++){var r=(UE0[c]*(64-wv)+UE1[c]*wv+32)>>6,e=r-px[4*i+c];err+=e*e;}
+      }
+      return err;
+    }
+    var EVD=new Int32Array(8),WD=new Int32Array(16);
+    function encPx(out,o){
+      var i,amin=255,amax=0;
+      for(i=0;i<16;i++){var a=px[4*i+3];if(a<amin)amin=a;if(a>amax)amax=a;}
+      if(amin===0&&amax>0){                       /* colour of invisible texels is free: use the mean of the visible ones */
+        var sr=0,sg=0,sb=0,nv=0;
+        for(i=0;i<16;i++)if(px[4*i+3]){sr+=px[4*i];sg+=px[4*i+1];sb+=px[4*i+2];nv++;}
+        sr=Math.round(sr/nv);sg=Math.round(sg/nv);sb=Math.round(sb/nv);
+        for(i=0;i<16;i++)if(!px[4*i+3]){px[4*i]=sr;px[4*i+1]=sg;px[4*i+2]=sb;}
+      }
+      if(amin===255){
+        axis(3);ends(3);var ok=quant(E0,E1,N256,U256,3);
+        fitW(U256,!ok,0,3,8,W8,0,1);putEnds(3,!ok);emit(out,o,M3,8,6,0,16,3,-1);return;
+      }
+      /* one plane RGBA, 3-bit weights */
+      axis(4);ends(4);var ok1=quant(E0,E1,N192,U192,4);
+      var e1=fitW(U192,!ok1,0,4,8,W8,0,1);putEnds(4,!ok1);
+      if(amax===amin||e1<=576){emit(out,o,M3,12,8,6,16,3,-1);return;}
+      for(i=0;i<8;i++)EVD[i]=EV[i];for(i=0;i<16;i++)WD[i]=WT[i];
+      /* two planes: colour, alpha */
+      axis(3);ends(3);alphaFit();var ok2=quant(E0,E1,N48,U48,4);
+      var e2=fitW(U48,!ok2,0,3,4,W4,0,2)+fitW(U48,!ok2,3,4,4,W4,1,2);
+      if(e2<e1){putEnds(4,!ok2);emit(out,o,M2|DUAL,12,8,4,32,2,3);return;}
+      for(i=0;i<8;i++)EV[i]=EVD[i];for(i=0;i<16;i++)WT[i]=WD[i];
+      emit(out,o,M3,12,8,6,16,3,-1);
+    }
+
+    /* alpha ends for a 4-level plane: start from min/max, then one least-squares pass on the chosen levels */
+    function alphaFit(){
+      var i,lo=255,hi=0;for(i=0;i<16;i++){var a=px[4*i+3];if(a<lo)lo=a;if(a>hi)hi=a;}
+      E0[3]=lo;E1[3]=hi;if(hi-lo<6)return;
+      var s00=0,s01=0,s11=0,b0=0,b1=0,r=hi-lo;
+      for(i=0;i<16;i++){var a2=px[4*i+3],w=Math.round((a2-lo)*3/r)/3,u=1-w;s00+=u*u;s01+=u*w;s11+=w*w;b0+=u*a2;b1+=w*a2;}
+      var det=s00*s11-s01*s01;if(Math.abs(det)<1e-6)return;
+      var e0=(b0*s11-b1*s01)/det,e1=(b1*s00-b0*s01)/det;
+      E0[3]=e0<0?0:e0>255?255:Math.round(e0);E1[3]=e1<0?0:e1>255?255:Math.round(e1);
+    }
+    /* ---- direct repacks ---- */
+    var CMAP=[0,3,1,2];                         /* DXT colour index -> 2-bit weight */
+    var AMAP=[0,7,1,2,3,4,5,6];                 /* DXT5 8-level alpha index -> 3-bit weight */
+    var A4=[0,3,0,1,1,2,2,3];                   /* same, rounded to 4 levels: k/7 -> round(3k/7) */
+    function ends565(){E0[0]=pal[0];E0[1]=pal[1];E0[2]=pal[2];E1[0]=pal[4];E1[1]=pal[5];E1[2]=pal[6];}
+    function blockDXT(fmt,s,o,out,oo){
+      var i,ok,co=fmt===1||fmt===2?o:o+8;
+      var kind=decColor(s,co,fmt>=3,fmt===1,false);
+      if(fmt===1||fmt===2){
+        if(kind===4){ends565();ok=quant(E0,E1,N256,U256,3);for(i=0;i<16;i++){var w=CMAP[CI[i]];WT[i]=ok?w:3-w;}putEnds(3,!ok);emit(out,oo,M2,8,6,0,16,2,-1);return;}
+        fillC(true);encPx(out,oo);return;
+      }
+      var amode=8,cst=true,ust=true;
+      if(fmt===3)decAlpha3(s,o);else amode=decAlpha5(s,o);
+      var a0=px[3];for(i=1;i<16;i++)if(px[4*i+3]!==a0){cst=false;break;}
+      var c0i=CI[0];for(i=1;i<16;i++)if(CI[i]!==c0i){ust=false;break;}
+      if(cst){                                   /* alpha even: colour repack, alpha as constant ends */
+        ends565();
+        if(a0===255){ok=quant(E0,E1,N256,U256,3);for(i=0;i<16;i++){var w1=CMAP[CI[i]];WT[i]=ok?w1:3-w1;}putEnds(3,!ok);emit(out,oo,M2,8,6,0,16,2,-1);return;}
+        E0[3]=E1[3]=a0;ok=quant(E0,E1,N256,U256,4);for(i=0;i<16;i++){var w2=CMAP[CI[i]];WT[i]=ok?w2:3-w2;}putEnds(4,!ok);emit(out,oo,M2,12,8,0,16,2,-1);return;
+      }
+      if(fmt!==5||amode!==8){fillC(false);encPx(out,oo);return;}
+      var a0v=s[o],a1v=s[o+1];
+      if(ust){                                   /* one colour: alpha carries the weights */
+        var x0=4*c0i;E0[0]=E1[0]=pal[x0];E0[1]=E1[1]=pal[x0+1];E0[2]=E1[2]=pal[x0+2];E0[3]=a0v;E1[3]=a1v;
+        quant(E0,E1,N192,U192,4);for(i=0;i<16;i++)WT[i]=AMAP[AI[i]];putEnds(4,false);emit(out,oo,M3,12,8,6,16,3,-1);return;
+      }
+      /* colour plane: the DXT colour line as is; alpha plane: refit to the alpha values actually used */
+      ends565();alphaFit();ok=quant(E0,E1,N48,U48,4);
+      for(i=0;i<16;i++){var wc=CMAP[CI[i]];WT[2*i]=ok?wc:3-wc;}
+      fitW(U48,!ok,3,4,4,W4,1,2);
+      putEnds(4,!ok);emit(out,oo,M2|DUAL,12,8,4,32,2,3);
+    }
+
+    /* fmt: 1 DXT1 RGB, 2 DXT1 RGBA, 3 DXT3, 5 DXT5. src from byte offset so. Returns bytes written. */
+    function fromDXT(fmt,src,so,w,h,out,oo){
+      var bw=(w+3)>>2,bh=(h+3)>>2,n=bw*bh,bs=fmt<=2?8:16,i;oo=oo||0;
+      for(i=0;i<n;i++)blockDXT(fmt,src,so+i*bs,out,oo+i*16);
+      return n*16;
+    }
+    function decodeBlock(fmt,s,o){
+      var co=fmt===1||fmt===2?o:o+8;decColor(s,co,fmt>=3,fmt===1,true);
+      if(fmt===3)decAlpha3(s,o);else if(fmt===5)decAlpha5(s,o);
+    }
+    /* decode DXT and scale down by 2^sh into RGBA: 2x -> each block gives its four 2x2 quads;
+       more -> the block at the middle of each cell gives its middle 2x2. Colour weighted by alpha. */
+    function avg4(rgba,p,t0,t1,t2,t3){
+      var a0=px[t0+3],a1=px[t1+3],a2=px[t2+3],a3=px[t3+3],ta=a0+a1+a2+a3,c;
+      if(ta===0||ta===1020){for(c=0;c<3;c++)rgba[p+c]=(px[t0+c]+px[t1+c]+px[t2+c]+px[t3+c]+2)>>2;}
+      else{for(c=0;c<3;c++)rgba[p+c]=(px[t0+c]*a0+px[t1+c]*a1+px[t2+c]*a2+px[t3+c]*a3+(ta>>1))/ta|0;}
+      rgba[p+3]=(ta+2)>>2;
+    }
+    function downDXT(fmt,src,so,w,h,sh,rgba){
+      var ow=Math.max(1,w>>sh),oh=Math.max(1,h>>sh),bw=(w+3)>>2,bh=(h+3)>>2,bs=fmt<=2?8:16,bx,by,X,Y,qx,qy;
+      if(sh===1){
+        for(by=0;by<bh;by++)for(bx=0;bx<bw;bx++){
+          decodeBlock(fmt,src,so+(by*bw+bx)*bs);
+          for(qy=0;qy<2;qy++){Y=by*2+qy;if(Y>=oh)break;
+            for(qx=0;qx<2;qx++){X=bx*2+qx;if(X>=ow)break;var t=(qy*8+qx*2)*4;avg4(rgba,(Y*ow+X)*4,t,t+4,t+16,t+20);}}
+        }
+        return;
+      }
+      var fb=1<<(sh-2),last=-1;
+      for(Y=0;Y<oh;Y++){by=Math.min(Y*fb+(fb>>1),bh-1);
+        for(X=0;X<ow;X++){bx=Math.min(X*fb+(fb>>1),bw-1);var bi=by*bw+bx;if(bi!==last){decMid(fmt,src,so+bi*bs);last=bi;}
+          avg4(rgba,(Y*ow+X)*4,20,24,36,40);}}
+    }
+    /* RGBA (w x h, tightly packed) -> ASTC 4x4 */
+    function fromRGBA(rgba,w,h,out){
+      var bw=(w+3)>>2,bh=(h+3)>>2,bx,by,i;
+      for(by=0;by<bh;by++)for(bx=0;bx<bw;bx++){
+        for(i=0;i<16;i++){var x=Math.min(bx*4+(i&3),w-1),y=Math.min(by*4+(i>>2),h-1),p=(y*w+x)*4;px[4*i]=rgba[p];px[4*i+1]=rgba[p+1];px[4*i+2]=rgba[p+2];px[4*i+3]=rgba[p+3];}
+        encPx(out,(by*bw+bx)*16);
+      }
+      return bw*bh*16;
+    }
+    return {fromDXT:fromDXT,downDXT:downDXT,fromRGBA:fromRGBA,decodeBlock:decodeBlock,px:px};
+  })();
+
+  /* Textures (WebGL2).
+     DXT: where the device has no DXT but has ASTC, the page says DXT is there, so the engine hands over
+     its DXT data unchanged, and converts each upload to ASTC. Big DXT textures are made smaller: with
+     mip levels the top levels are simply left out; with one level it is scaled down and encoded here.
+     Colour textures from memory: storage is held back until the first upload; picture data -> scaled
+     down here; anything else (render targets, copies, video) -> full size, exactly as asked. */
+  try{
+    var G=window.WebGL2RenderingContext,P=G&&G.prototype;
+    if(P&&P.texStorage2D&&!P.__glTex){
+      P.__glTex=1;
+      var T2=0x0DE1,RGBA=0x1908,RGB=0x1907,UB=0x1401,PUB=0x88EC,AL=0x0CF5,RL=0x0CF2,SR=0x0CF3,SP=0x0CF4,CTF=0x86A3;
+      var FMT={0x8058:1,0x8051:1,0x8C43:1};       /* RGBA8, RGB8, SRGB8_ALPHA8 */
+      var DXT={0x83F0:1,0x83F1:2,0x83F2:3,0x83F3:5,0x8C4C:1,0x8C4D:2,0x8C4E:3,0x8C4F:5},SRGB={0x8C4C:1,0x8C4D:1,0x8C4E:1,0x8C4F:1};
+      var A44=0x93B0,A44S=0x93D0;                 /* ASTC 4x4, linear and sRGB */
+      var FAKE1={COMPRESSED_RGB_S3TC_DXT1_EXT:0x83F0,COMPRESSED_RGBA_S3TC_DXT1_EXT:0x83F1,COMPRESSED_RGBA_S3TC_DXT3_EXT:0x83F2,COMPRESSED_RGBA_S3TC_DXT5_EXT:0x83F3};
+      var FAKE2={COMPRESSED_SRGB_S3TC_DXT1_EXT:0x8C4C,COMPRESSED_SRGB_ALPHA_S3TC_DXT1_EXT:0x8C4D,COMPRESSED_SRGB_ALPHA_S3TC_DXT3_EXT:0x8C4E,COMPRESSED_SRGB_ALPHA_S3TC_DXT5_EXT:0x8C4F};
+      var o={};
+      ['texStorage2D','texStorage3D','texSubImage2D','bindTexture','activeTexture','pixelStorei','bindBuffer','framebufferTexture2D','copyTexSubImage2D','generateMipmap','deleteTexture',
+       'compressedTexImage2D','compressedTexSubImage2D','compressedTexImage3D','compressedTexSubImage3D','getExtension','getSupportedExtensions','getParameter',
+       'drawArrays','drawElements','drawArraysInstanced','drawElementsInstanced','drawRangeElements','readPixels'].forEach(function(k){o[k]=P[k];});
+      var bufs={};
+      var buf=function(k,n){var b=bufs[k];if(!b||b.length<n)b=bufs[k]=new Uint8Array(Math.ceil(n*1.25));return b;};
+      var S=function(gl){
+        if(gl.__gls)return gl.__gls;
+        var s=gl.__gls={unit:0,bound:[],pend:[],align:4,rl:0,sr:0,sp:0,pub:false,fake:false,dxt:false};
+        try{
+          var ex=o.getSupportedExtensions.call(gl)||[];
+          s.dxt=ex.indexOf('WEBGL_compressed_texture_s3tc')>=0;
+          if(!s.dxt&&ex.indexOf('WEBGL_compressed_texture_astc')>=0&&o.getExtension.call(gl,'WEBGL_compressed_texture_astc'))s.fake=state.astc=true;
+        }catch(e){}
+        return s;
+      };
+      var cur=function(gl){var s=S(gl);return s.bound[s.unit]||null;};
+      /* how many halvings: at least one, then until it fits the limit (keeping the short side at 2 px or more for colour textures) */
+      var shift=function(w,h,mn){var mx=Math.max(w,h),sh=1;while((mx>>sh)>MIN&&(Math.min(w,h)>>(sh+1))>=mn)sh++;return sh;};
+      var S3TC=/^(?:WEBKIT_|MOZ_)?WEBGL_compressed_texture_s3tc(_srgb)?$/;
+      P.getExtension=function(n){
+        var s=S(this);
+        var m=s.fake&&S3TC.exec(n);if(m)return m[1]?FAKE2:FAKE1;
+        return o.getExtension.apply(this,arguments);
+      };
+      P.getSupportedExtensions=function(){
+        var a=o.getSupportedExtensions.apply(this,arguments);
+        if(a&&S(this).fake)a=a.concat(['WEBGL_compressed_texture_s3tc','WEBGL_compressed_texture_s3tc_srgb']);
+        return a;
+      };
+      P.getParameter=function(p){
+        var r=o.getParameter.apply(this,arguments);
+        if(p===CTF&&S(this).fake){var a=Array.prototype.slice.call(r||[]),k;for(k in DXT)a.push(+k);return new Uint32Array(a);}
+        return r;
+      };
+
+      /* ---- uncompressed colour textures ---- */
+      var make=function(gl,x,small){
+        var i=x&&x.__glt;if(!i||i.st!=='p')return;
+        var s=S(gl),k=s.pend.indexOf(x);if(k>=0)s.pend.splice(k,1);
+        var c=cur(gl),re=c!==x;if(re)o.bindTexture.call(gl,T2,x);
+        if(small){i.st='h';o.texStorage2D.call(gl,T2,Math.max(1,i.lv-i.s),i.f,Math.max(1,i.w>>i.s),Math.max(1,i.h>>i.s));}
+        else{i.st='f';o.texStorage2D.call(gl,T2,i.lv,i.f,i.w,i.h);}
+        if(re)o.bindTexture.call(gl,T2,c);
+      };
+      var flush=function(gl){var s=gl.__gls;if(s&&s.pend.length){var a=s.pend.slice();for(var j=0;j<a.length;j++)make(gl,a[j],false);}};
+      /* Scale down by 2^sh: average of the 2x2 pixels at the centre of each block, colour weighted by
+         alpha so see-through pixels do not darken edges. Work grows with the output, not the input. */
+      var down=function(u8,w,h,bpp,stride,sh){
+        var f=1<<sh,ow=Math.max(1,w>>sh),oh=Math.max(1,h>>sh),n=ow*oh*bpp,c0=(f>>1)-1,out=buf('down',n),p=0,y,x,r0,r1,x0,x1,a,b,c,d,t;
+        for(y=0;y<oh;y++){
+          r0=Math.min(y*f+c0,h-1)*stride;r1=Math.min(y*f+c0+1,h-1)*stride;
+          for(x=0;x<ow;x++){
+            x0=Math.min(x*f+c0,w-1)*bpp;x1=Math.min(x*f+c0+1,w-1)*bpp;
+            if(bpp===4){
+              a=u8[r0+x0+3];b=u8[r0+x1+3];c=u8[r1+x0+3];d=u8[r1+x1+3];t=a+b+c+d;
+              if(t===0||t===1020){
+                out[p]=(u8[r0+x0]+u8[r0+x1]+u8[r1+x0]+u8[r1+x1]+2)>>2;
+                out[p+1]=(u8[r0+x0+1]+u8[r0+x1+1]+u8[r1+x0+1]+u8[r1+x1+1]+2)>>2;
+                out[p+2]=(u8[r0+x0+2]+u8[r0+x1+2]+u8[r1+x0+2]+u8[r1+x1+2]+2)>>2;
+              }else{
+                out[p]=(u8[r0+x0]*a+u8[r0+x1]*b+u8[r1+x0]*c+u8[r1+x1]*d+(t>>1))/t|0;
+                out[p+1]=(u8[r0+x0+1]*a+u8[r0+x1+1]*b+u8[r1+x0+1]*c+u8[r1+x1+1]*d+(t>>1))/t|0;
+                out[p+2]=(u8[r0+x0+2]*a+u8[r0+x1+2]*b+u8[r1+x0+2]*c+u8[r1+x1+2]*d+(t>>1))/t|0;
+              }
+              out[p+3]=(t+2)>>2;p+=4;
+            }else{
+              out[p]=(u8[r0+x0]+u8[r0+x1]+u8[r1+x0]+u8[r1+x1]+2)>>2;
+              out[p+1]=(u8[r0+x0+1]+u8[r0+x1+1]+u8[r1+x0+1]+u8[r1+x1+1]+2)>>2;
+              out[p+2]=(u8[r0+x0+2]+u8[r0+x1+2]+u8[r1+x0+2]+u8[r1+x1+2]+2)>>2;p+=3;
+            }
+          }
+        }
+        return out.subarray(0,n);
+      };
+      P.activeTexture=function(u){S(this).unit=u-0x84C0;return o.activeTexture.apply(this,arguments);};
+      P.bindTexture=function(t,x){if(t===T2)S(this).bound[S(this).unit]=x||null;return o.bindTexture.apply(this,arguments);};
+      P.pixelStorei=function(k,v){var s=S(this);if(k===AL)s.align=v;else if(k===RL)s.rl=v;else if(k===SR)s.sr=v;else if(k===SP)s.sp=v;return o.pixelStorei.apply(this,arguments);};
+      P.bindBuffer=function(t,b){if(t===PUB)S(this).pub=!!b;return o.bindBuffer.apply(this,arguments);};
+      P.texStorage2D=function(t,lv,f,w,h){
+        var s=S(this),k=DXT[f],x=t===T2?cur(this):null,mx=Math.max(w,h),sh;
+        if(k&&(s.fake||s.dxt)){
+          sh=x&&mx>=MIN&&w>=4&&h>=4?shift(w,h,1):0;
+          /* real DXT: only whole mip levels can be left out, and the new top must stay a multiple of 4 */
+          if(!s.fake&&sh&&(lv<=sh||((w>>sh)&3)||((h>>sh)&3)))sh=0;
+          if(x)x.__glc={k:k,s:sh,lv:lv,w:w,h:h};
+          return o.texStorage2D.call(this,t,Math.max(1,lv-sh),s.fake?(SRGB[f]?A44S:A44):f,Math.max(1,w>>sh),Math.max(1,h>>sh));
+        }
+        if(x&&FMT[f]&&!x.__glt&&mx>=MIN&&w>=2&&h>=2){x.__glt={lv:lv,f:f,w:w,h:h,s:shift(w,h,2),st:'p'};s.pend.push(x);return;}
+        return o.texStorage2D.apply(this,arguments);
+      };
+      P.texSubImage2D=function(t,lv,x0,y0,w,h,fmt,ty,src,soff){
+        var x=t===T2?cur(this):null,i=x&&x.__glt;
+        if(!i)return o.texSubImage2D.apply(this,arguments);
+        var s=S(this),view=arguments.length>=9&&src&&ArrayBuffer.isView(src)&&!s.pub,fit=view&&ty===UB&&(fmt===RGBA||fmt===RGB)&&!s.rl&&!s.sr&&!s.sp;
+        if(i.st==='p')make(this,x,fit&&x0===0&&y0===0&&w===Math.max(1,i.w>>lv)&&h===Math.max(1,i.h>>lv));
+        if(i.st!=='h')return o.texSubImage2D.apply(this,arguments);
+        var sh=i.s;
+        if(lv>=sh){var a=Array.prototype.slice.call(arguments);a[1]=lv-sh;return o.texSubImage2D.apply(this,a);}
+        if(lv>0||!fit)return;                    /* levels that were dropped, or data that cannot be scaled here */
+        var bpp=fmt===RGBA?4:3,al=s.align||4,stride=Math.ceil(w*bpp/al)*al;
+        var u8=new Uint8Array(src.buffer,src.byteOffset+(soff||0)*(src.BYTES_PER_ELEMENT||1));
+        var px=down(u8,w,h,bpp,stride,sh);
+        o.pixelStorei.call(this,AL,1);
+        o.texSubImage2D.call(this,T2,0,x0>>sh,y0>>sh,Math.max(1,w>>sh),Math.max(1,h>>sh),fmt,ty,px);
+        o.pixelStorei.call(this,AL,al);
+      };
+
+      /* ---- DXT uploads ---- */
+      var need=function(gl,x){if(x&&x.__glt&&x.__glt.st==='p')make(gl,x,false);};
+      var bytesOf=function(src,so){return {u8:new Uint8Array(src.buffer),off:src.byteOffset+(so||0)*(src.BYTES_PER_ELEMENT||1)};};
+      var conv=function(k,src,so,w,h,layers){
+        var t0=performance.now(),b=bytesOf(src,so),nb=((w+3)>>2)*((h+3)>>2),bs=k<=2?8:16,out=buf('astc',nb*16*layers);
+        for(var z=0;z<layers;z++)ASTC.fromDXT(k,b.u8,b.off+z*nb*bs,w,h,out,z*nb*16);
+        state.converted+=nb*layers;state.ms+=performance.now()-t0;
+        return out.subarray(0,nb*16*layers);
+      };
+      P.compressedTexSubImage2D=function(t,lv,x0,y0,w,h,f,src,so,sl){
+        var s=S(this),k=DXT[f],x=t===T2?cur(this):null;
+        need(this,x);
+        if(!k||!(s.fake||s.dxt)||!src||!ArrayBuffer.isView(src)||s.pub)return o.compressedTexSubImage2D.apply(this,arguments);
+        var i=x&&x.__glc,sh=i?i.s:0,lv2=lv,af=SRGB[f]?A44S:A44;
+        if(sh){
+          if(lv>=sh)lv2=lv-sh;
+          else if(lv===0&&i.lv<=sh&&s.fake&&!x0&&!y0&&w===i.w&&h===i.h){
+            var t0=performance.now(),b=bytesOf(src,so),ow=Math.max(1,w>>sh),oh=Math.max(1,h>>sh),rg=buf('rgba',ow*oh*4);
+            ASTC.downDXT(k,b.u8,b.off,w,h,sh,rg);
+            var n=ASTC.fromRGBA(rg,ow,oh,buf('astc',((ow+3)>>2)*((oh+3)>>2)*16));
+            state.converted+=n>>4;state.ms+=performance.now()-t0;
+            return o.compressedTexSubImage2D.call(this,t,0,0,0,ow,oh,af,bufs.astc.subarray(0,n));
+          }
+          else return;                           /* a level that was left out */
+        }
+        if(!s.fake)return lv2===lv?o.compressedTexSubImage2D.apply(this,arguments):o.compressedTexSubImage2D.call(this,t,lv2,x0,y0,w,h,f,src,so||0,sl||0);
+        return o.compressedTexSubImage2D.call(this,t,lv2,x0,y0,w,h,af,conv(k,src,so,w,h,1));
+      };
+      P.compressedTexImage2D=function(t,lv,f,w,h,bd,src,so,sl){
+        var s=S(this),k=DXT[f];
+        if(!k||!s.fake||!src||!ArrayBuffer.isView(src)||s.pub)return o.compressedTexImage2D.apply(this,arguments);
+        return o.compressedTexImage2D.call(this,t,lv,SRGB[f]?A44S:A44,w,h,0,conv(k,src,so,w,h,1));
+      };
+      P.texStorage3D=function(t,lv,f,w,h,d){
+        var s=S(this);
+        if(DXT[f]&&s.fake)return o.texStorage3D.call(this,t,lv,SRGB[f]?A44S:A44,w,h,d);
+        return o.texStorage3D.apply(this,arguments);
+      };
+      P.compressedTexSubImage3D=function(t,lv,x0,y0,z0,w,h,d,f,src,so,sl){
+        var s=S(this),k=DXT[f];
+        if(!k||!s.fake||!src||!ArrayBuffer.isView(src)||s.pub)return o.compressedTexSubImage3D.apply(this,arguments);
+        return o.compressedTexSubImage3D.call(this,t,lv,x0,y0,z0,w,h,d,SRGB[f]?A44S:A44,conv(k,src,so,w,h,d));
+      };
+      P.compressedTexImage3D=function(t,lv,f,w,h,d,bd,src,so,sl){
+        var s=S(this),k=DXT[f];
+        if(!k||!s.fake||!src||!ArrayBuffer.isView(src)||s.pub)return o.compressedTexImage3D.apply(this,arguments);
+        return o.compressedTexImage3D.call(this,t,lv,SRGB[f]?A44S:A44,w,h,d,0,conv(k,src,so,w,h,d));
+      };
+
+      P.framebufferTexture2D=function(t,att,tt,x){need(this,x);return o.framebufferTexture2D.apply(this,arguments);};
+      P.copyTexSubImage2D=function(t){if(t===T2)need(this,cur(this));return o.copyTexSubImage2D.apply(this,arguments);};
+      P.generateMipmap=function(t){if(t===T2)need(this,cur(this));return o.generateMipmap.apply(this,arguments);};
+      P.deleteTexture=function(x){var s=this.__gls;if(s&&x){var k=s.pend.indexOf(x);if(k>=0)s.pend.splice(k,1);}return o.deleteTexture.apply(this,arguments);};
+      ['drawArrays','drawElements','drawArraysInstanced','drawElementsInstanced','drawRangeElements','readPixels'].forEach(function(k){
+        if(o[k])P[k]=function(){var s=this.__gls;if(s&&s.pend.length)flush(this);return o[k].apply(this,arguments);};
+      });
+    }
+  }catch(e){}
+  return state;
+})();
+
+/* Engine frames. gl-frames
+   Unity runs its game loop on timers when a game sets a frame rate (these do). On a slow device the timers
+   keep the page busy, and the browser seldom gets to show a frame: the game keeps running, but the picture
+   and the on-screen controls update only now and then (measured: 10 game frames a second, 0.7 shown).
+   The loop is moved onto the browser's display frames, so every game frame is shown and none is drawn for
+   nothing. A frame-rate cap the game asks for is still kept. */
+(function(){
+  'use strict';
+  if(window.__glFrames)return;
+  var st=window.setTimeout,raf=window.requestAnimationFrame,F=window.__glFrames={engine:0};
+  if(!st||!raf)return;
+  window.setTimeout=function(fn,ms){
+    if(typeof fn==='function'&&fn.name==='Browser_mainLoop_runner'){
+      var due=performance.now()+(+ms||0)-3;
+      var step=function(now){if(now<due){raf.call(window,step);return;}F.engine++;fn();};
+      raf.call(window,step);
+      return 0;
+    }
+    return st.apply(window,arguments);
+  };
+})();
+
+/* ?fps on the address: a small frame-rate readout in the top corner, to see how well a game runs here. */
+(function(){
+  if(!/[?&]fps(?:=1)?(?:&|$)/.test(location.search))return;
+  var d=null,n=0,t=performance.now(),e0=0;
+  function tick(now){
+    n++;
+    if(now-t>=1000){
+      if(!d&&document.body){d=document.createElement('div');d.id='gl-fps';d.style.cssText='position:fixed;left:6px;top:6px;z-index:2147483646;background:rgba(0,0,0,.65);color:#7f7;font:12px/1.4 ui-monospace,Menlo,monospace;padding:2px 7px;border-radius:4px;pointer-events:none';document.body.appendChild(d);}
+      var e=window.__glFrames?__glFrames.engine:0;
+      if(d)d.textContent=Math.round(n*1000/(now-t))+' fps'+(e?' · game '+Math.round((e-e0)*1000/(now-t)):'')+(window.LowMem&&LowMem.on?' · low-memory mode':'');e0=e;
+      n=0;t=now;
+    }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+})();
+/* Net: fast, fault-tolerant downloader shared by every game page.
+   Parallel parts across several mirrors, retry + failover, stall detection, tail hedging,
+   progress saved to Cache Storage so a reload resumes instead of starting over. gl-lean */
+var Net=(function(){
+  'use strict';
+  var T=window.__GL_TEST||{};
+  var nativeFetch=window.fetch.bind(window);
+  var STALL=T.stall||15000,ROUNDS=T.rounds||3,TARGET=T.streams||(navigator.maxTouchPoints>1?8:12);
+  var MIRRORS=T.mirrors||['cdn.jsdelivr.net','fastly.jsdelivr.net','gcore.jsdelivr.net','testingcf.jsdelivr.net'];
+  var JSD=/^https:\/\/[a-z]*\.?jsdelivr\.net\/gh\/([^\/]+)\/([^@\/]+)(?:@([^\/]+))?\/(.*)$/;
+  var STAT={},ORIGIN_BASE=document.baseURI;
+
+  function sleep(ms){return new Promise(function(r){setTimeout(r,ms);});}
+  function abs(rel){return new URL(rel,document.baseURI).href;}
+  function stat(k){return STAT[k]||(STAT[k]={ok:0,fail:0,bytes:0,ms:0,last:''});}
+  function label(k){return k.indexOf('raw:')===0?'raw.githubusercontent.com ('+k.slice(4)+')':k;}
+  function rel(u){try{var x=new URL(u),b=new URL(ORIGIN_BASE);return x.pathname.indexOf(b.pathname)===0?x.pathname.slice(b.pathname.length):x.pathname.split('/').slice(-2).join('/');}catch(e){return u;}}
+  function desc(e){if(!e)return 'Unknown error';if(e.http)return 'HTTP '+e.http;if(e.name==='TypeError')return 'Network error (blocked, offline or refused)';return e.message||String(e);}
+  function median(a){var s=a.slice().sort(function(x,y){return x-y;});return s[Math.floor(s.length/2)];}
+
+  /* One resource -> every place it can be fetched from, best known first. */
+  function mk(a){
+    var m=JSD.exec(a);
+    if(!m){var h;try{h=new URL(a).host;}catch(e){h=a;}return [{key:h,tier:0,url:a}];}
+    var u=m[1],r=m[2],v=m[3]||'',p=m[4];
+    var out=MIRRORS.map(function(h){return {key:h,tier:0,url:'https://'+h+'/gh/'+u+'/'+r+(v?'@'+v:'')+'/'+p};});
+    (!v||v==='latest'?['main','master']:[v]).forEach(function(ref){
+      out.push({key:'raw:'+ref,tier:1,url:'https://raw.githubusercontent.com/'+u+'/'+r+'/'+ref+'/'+p});});
+    var bh=''; try{bh=new URL(document.baseURI).host;}catch(e){}
+    out.sort(function(x,y){
+      if(x.tier!==y.tier)return x.tier-y.tier;
+      var sx=stat(x.key),sy=stat(y.key),ax=(sx.ok?1:0)-(sx.fail&&!sx.ok?1:0)+(x.key===bh?.5:0),ay=(sy.ok?1:0)-(sy.fail&&!sy.ok?1:0)+(y.key===bh?.5:0);
+      return ay-ax;});
+    return out;
+  }
+
+  /* Download one URL into a Blob. Throws on HTTP errors, HTML pages, short reads and stalls. */
+  function download(url,o){
+    var ctl=o.ctl||new AbortController(),stalled=false,tm=null,got=0;
+    function arm(){clearTimeout(tm);tm=setTimeout(function(){stalled=true;ctl.abort();},o.stall||STALL);}
+    /* hand the body to o.sink as it arrives (nothing is kept here); a cut connection fails the sink too, so no half file is saved */
+    async function sinkTo(r,len,enc,jsd){
+      var netErr=null,body;
+      if(r.body&&r.body.getReader){
+        var rd=r.body.getReader();
+        body=new ReadableStream({
+          pull:function(ctrl){
+            return rd.read().then(function(s){
+              if(s.done){
+                if(len&&!enc&&got<len&&jsd){netErr=new Error('Connection dropped ('+got+' of '+len+' bytes)');ctrl.error(netErr);}
+                else if(o.minBytes&&got<o.minBytes){netErr=new Error('File is only '+got+' bytes, not real game data');ctrl.error(netErr);}
+                else ctrl.close();
+                return;
+              }
+              arm();got+=s.value.length;if(o.onChunk)o.onChunk(got);ctrl.enqueue(s.value);
+            },function(e){netErr=e||new Error('Read failed');ctrl.error(netErr);});
+          },
+          cancel:function(){try{rd.cancel();}catch(e){}}
+        });
+      }else{body=await r.blob();got=body.size;if(o.onChunk)o.onChunk(got);}
+      try{await o.sink(body);}
+      catch(e){
+        if(netErr)throw netErr;
+        if(ctl.signal.aborted)throw e;
+        try{ctl.abort();}catch(x){}
+        var x=new Error('Could not save the file ('+desc(e)+')');x.store=true;x.cause=e;throw x;
+      }
+      if(netErr)throw netErr;
+      return {size:got};
+    }
+    arm();
+    return (async function(){
+      try{
+        var r=await nativeFetch(url,{signal:ctl.signal,mode:'cors',credentials:'omit'});
+        if(!r.ok){var e=new Error('HTTP '+r.status);e.http=r.status;throw e;}
+        var ct=r.headers.get('content-type')||'';
+        if(/text\/html/i.test(ct)&&!o.allowHtml)throw new Error('Got a web page instead of game data (blocked network or captive portal?)');
+        var len=+r.headers.get('content-length')||0,enc=r.headers.get('content-encoding');
+        if(len&&o.onLen)o.onLen(len);
+        if(o.minBytes&&len&&len<o.minBytes)throw new Error('File is only '+len+' bytes, not real game data');
+        if(o.sink)return await sinkTo(r,len,enc,/(^|\.)jsdelivr\.net$/.test(new URL(url).hostname));
+        var blob;
+        if(r.body&&r.body.getReader){
+          var rd=r.body.getReader(),ch=[];
+          for(;;){var s=await rd.read();if(s.done)break;arm();got+=s.value.length;ch.push(s.value);if(o.onChunk)o.onChunk(got);}
+          blob=new Blob(ch);
+        }else{blob=await r.blob();got=blob.size;if(o.onChunk)o.onChunk(got);}
+        /* Only jsDelivr is known to expose content-encoding, so only there is a short body proof of a cut connection. */
+        if(len&&!enc&&blob.size<len&&/(^|\.)jsdelivr\.net$/.test(new URL(url).hostname))throw new Error('Connection dropped ('+blob.size+' of '+len+' bytes)');
+        return blob;
+      }catch(e){
+        if(stalled){var s2=new Error('No data for '+Math.round((o.stall||STALL)/1000)+' s (stalled)');s2.stalled=true;throw s2;}
+        throw e;
+      }finally{clearTimeout(tm);}
+    })();
+  }
+
+  /* Saved-files store. Never throws; if nothing can be saved the download simply runs without resume.
+     Uses Cache Storage where the page allows it, otherwise browser storage (IndexedDB), which also works on plain http. */
+  var savedKind='none';
+  function within(p,ms){return new Promise(function(res,rej){var d=setTimeout(function(){rej(new Error('timeout'));},ms);p.then(function(v){clearTimeout(d);res(v);},function(e){clearTimeout(d);rej(e);});});}
+  function idbOpen(){
+    return new Promise(function(res,rej){
+      var r;try{r=indexedDB.open('gl-saved',1);}catch(e){return rej(e);}
+      r.onupgradeneeded=function(){try{r.result.createObjectStore('p');}catch(e){}};
+      r.onsuccess=function(){res(r.result);};
+      r.onerror=function(){rej(r.error||new Error('idb'));};
+      r.onblocked=function(){rej(new Error('blocked'));};
+    });
+  }
+  function idbDo(db,mode,fn){
+    return new Promise(function(res,rej){
+      var tx=db.transaction('p',mode),out;
+      var rq=fn(tx.objectStore('p'));
+      if(rq)rq.onsuccess=function(){out=rq.result;};
+      tx.oncomplete=function(){res(out);};
+      tx.onerror=tx.onabort=function(){rej(tx.error||new Error('idb'));};
+    });
+  }
+  async function openStore(name,n,total){
+    var s={ok:false,ro:false,get:async function(){return null;},put:async function(){}};
+    if(!name)return s;
+    try{if(sessionStorage.getItem('gl_nosave')==='1')s.ro=true;}catch(e){}
+    try{if(total&&navigator.storage&&navigator.storage.estimate){var es=await within(navigator.storage.estimate(),3000);if(es&&es.quota&&es.quota-(es.usage||0)<total*1.1)s.ro=true;}}catch(e){}
+    if(window.caches&&/^https?:$/.test(location.protocol)){
+      try{
+        var had=true;try{had=await within(caches.has('gl-'+name+'-'+n),4000);}catch(e){}
+        var c=await within(caches.open('gl-'+name+'-'+n),4000),key=function(i){return location.origin+'/__gl/'+name+'/'+i;};
+        s.ok=true;savedKind='cache';s.kind='cache';s.fresh=!had;
+        s.get=async function(i){try{var r=await c.match(key(i));return r?await r.blob():null;}catch(e){return null;}};
+        s.keys=async function(){try{var ks=await within(c.keys(),8000),out={};ks.forEach(function(q){var m=/\/__gl\/[^\/]+\/(\d+)$/.exec(q.url||'');if(m)out[+m[1]]=1;});return out;}catch(e){return null;}};
+        s.open=function(i){return c.match(key(i));};
+        s.sink=function(i){return function(body){return c.put(key(i),new Response(body,{headers:{'Content-Type':'application/octet-stream'}}));};};
+        s.drop=function(i){return c.delete(key(i)).catch(function(){});};
+        s.put=async function(i,b){if(s.ro)return;await c.put(key(i),new Response(new Blob([await b.arrayBuffer()])));};
+        try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}
+        return s;
+      }catch(e){s.ok=false;}
+    }
+    if(window.indexedDB&&/^https?:$/.test(location.protocol)){
+      try{
+        var db=await within(idbOpen(),4000),k=function(i){return 'gl-'+name+'-'+n+':'+i;};
+        s.ok=true;savedKind='browser storage';
+        s.get=async function(i){try{var v=await idbDo(db,'readonly',function(st){return st.get(k(i));});return (typeof Blob!=='undefined'&&v instanceof Blob)?v:null;}catch(e){return null;}};
+        s.put=async function(i,b){if(s.ro)return;var cp=new Blob([await b.arrayBuffer()]);await idbDo(db,'readwrite',function(st){return st.put(cp,k(i));});};
+        try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}
+        return s;
+      }catch(e){s.ok=false;}
+    }
+    return s;
+  }
+  function clear(){
+    var jobs=[];
+    try{for(var i=localStorage.length-1;i>=0;i--){var lk=localStorage.key(i);if(lk&&lk.indexOf('gl-sz-')===0)localStorage.removeItem(lk);}}catch(e){}
+    if(window.caches)jobs.push(caches.keys().then(function(ks){return Promise.all(ks.filter(function(k){return k.indexOf('gl-')===0;}).map(function(k){return caches.delete(k);}));}).catch(function(){}));
+    if(window.indexedDB)jobs.push(new Promise(function(res){try{var r=indexedDB.deleteDatabase('gl-saved');r.onsuccess=r.onerror=r.onblocked=function(){res();};setTimeout(res,3000);}catch(e){res();}}));
+    return Promise.all(jobs);
+  }
+  function waitOnline(){
+    return new Promise(function(res){
+      function ok(){window.removeEventListener('online',ok);res();}
+      window.addEventListener('online',ok);
+      setTimeout(function(){if(navigator.onLine!==false){window.removeEventListener('online',ok);res();}},1500);
+    });
+  }
+
+  /* Download many parts (ordered) with several workers per mirror. Resolves to Blob[] in order.
+     With o.lean each part is streamed straight into Cache Storage instead of being kept in memory,
+     and the result is a part set (see makeSet) the engine reads through serve()/source(). */
+  function fetchAll(urls,o){
+    o=o||{};
+    var n=urls.length;
+    var tasks=urls.map(function(u,i){
+      var map={},opts=mk(u);opts.forEach(function(x){map[x.key]=x.url;});
+      return {i:i,abs:u,map:map,opts:opts,done:false,blob:null,cached:false,size:0,expect:0,bytes:0,live:{},ctl:{},skip:{},rounds:0,wait:0,started:0,running:0,err:null};
+    });
+    var hosts=tasks[0].opts.map(function(x){return {key:x.key,tier:x.tier,dead:false,streak:0,ok:0,workers:0};});
+    var finished=false,doneN=0,persistQ=[],persisting=false,store=null,retries=0,durs=[],lastTick=0;
+    var lean=false,SZK='gl-sz-'+o.name+'-'+n,sizes={};
+    try{sizes=JSON.parse(localStorage.getItem(SZK)||'{}')||{};}catch(e){sizes={};}
+    function saveSizes(){try{localStorage.setItem(SZK,JSON.stringify(sizes));}catch(e){}}
+    return new Promise(function(resolve,reject){
+      function fail(e){if(finished)return;finished=true;tasks.forEach(function(t){Object.keys(t.ctl).forEach(function(k){t.ctl[k].__cancel=1;t.ctl[k].abort();});});reject(e);}
+      function progress(force){
+        var now=performance.now();if(!force&&now-lastTick<90)return;lastTick=now;
+        if(!o.onProgress)return;
+        var loaded=0,known=0,kn=0;
+        tasks.forEach(function(t){loaded+=t.done?t.size:t.bytes;var e=t.done?t.size:t.expect;if(e){known+=e;kn++;}});
+        var total=o.total||(kn?known+(n-kn)*(known/kn):0);
+        if(total<loaded)total=loaded;
+        o.onProgress(loaded,total);
+      }
+      function alive0(){return hosts.filter(function(x){return x.tier===0&&!x.dead;});}
+      function cap(h){return h.tier===1?1:Math.max(1,Math.ceil(TARGET/(alive0().length||1)));}
+      function spawn(h){while(!finished&&!h.dead&&h.workers<cap(h)){h.workers++;worker(h).then(function(){h.workers--;});}}
+      function rebalance(){hosts.forEach(spawn);}
+      function eligible(t,h){
+        if(t.done||t.running||t.wait>Date.now()||t.skip[h.key])return false;
+        if(h.tier===1&&alive0().length&&t.rounds<1)return false;   /* raw GitHub is the last resort */
+        return true;
+      }
+      function pick(h){
+        var i,t;
+        for(i=0;i<n;i++){t=tasks[i];if(eligible(t,h))return t;}
+        if(h.tier===0){                                             /* endgame: race a slow part on this idle mirror */
+          var lim=durs.length>=3?Math.max(4000,2.5*median(durs)):15000,now=Date.now();
+          for(i=0;i<n;i++){t=tasks[i];
+            if(!t.done&&t.running===1&&!t.ctl[h.key]&&!t.skip[h.key]&&now-t.started>lim)return t;}
+        }
+        return null;
+      }
+      function summary(t){
+        var lines=['Download failed: '+rel(t.abs)+' ('+doneN+' of '+n+' parts done)'];
+        var tried=0,gone=0;
+        Object.keys(STAT).forEach(function(k){var s=STAT[k];if(s.ok||s.fail){tried++;if(!s.ok&&/^HTTP (?:403|404|410)$/.test(s.last))gone++;lines.push(label(k)+': '+s.ok+' ok'+(s.fail?', '+s.fail+' failed, last: '+s.last:''));}});
+        if(tried&&gone===tried&&!doneN)lines.unshift('Every server says these files are gone, so they were most likely taken down from the place this page loads them from. Trying again won’t help.');
+        lines.push('URL: '+t.opts[0].url);lines.push(where());
+        var e=new Error(lines.join('\n'));e.shown=true;return e;
+      }
+      function failure(t,h,e){
+        var st=stat(h.key);st.fail++;st.last=desc(e);
+        h.streak++;t.skip[h.key]=1;t.err=e;retries++;if(o.onRetry)o.onRetry(retries,h.key,desc(e));
+        if(!h.ok&&h.streak>=4){h.dead=true;rebalance();}
+        var pool=alive0();if(!pool.length)pool=hosts.filter(function(x){return x.tier===1&&!x.dead;});
+        if(!pool.length){return fail(summary(t));}
+        if(pool.every(function(x){return t.skip[x.key];})){
+          t.rounds++;t.skip={};
+          if(t.rounds>=ROUNDS)return fail(summary(t));
+          t.wait=Date.now()+Math.min(6000,T.backoff||800*Math.pow(2,t.rounds-1));
+        }
+      }
+      /* blob: the part held in memory; or null when it went straight into saved files (size given) */
+      function complete(t,h,blob,ms,size){
+        if(t.done)return;
+        t.done=true;
+        if(blob){t.blob=blob;size=blob.size;}else{t.cached=true;sizes[t.i]=size;saveSizes();}
+        t.size=size;t.bytes=size;
+        Object.keys(t.ctl).forEach(function(k){if(k!==h.key){t.ctl[k].__cancel=1;t.ctl[k].abort();}});
+        h.ok++;h.streak=0;var st=stat(h.key);st.ok++;st.bytes+=size;st.ms+=ms;durs.push(ms);
+        if(blob&&store&&store.ok){persistQ.push(t);if(!persisting)drain();}
+        doneN++;progress(true);
+        if(doneN===n){finished=true;flush().then(function(){resolve(result());});}
+      }
+      /* let the copies being saved finish before the page carries on: saving while the game starts costs memory at the worst moment */
+      function flush(){
+        return new Promise(function(res){
+          var t0=Date.now(),said=false;
+          (function chk(){
+            var busy=persisting||persistQ.length>0;
+            if(!busy||Date.now()-t0>20000)return res();
+            if(!said&&o.onStatus){said=true;o.onStatus('Saving a copy for next time');}
+            setTimeout(chk,60);
+          })();
+        });
+      }
+      async function drain(){
+        persisting=true;
+        while(persistQ.length){var t=persistQ.shift();try{await store.put(t.i,t.blob);}catch(e){store.ok=false;persistQ.length=0;}}
+        persisting=false;
+      }
+      function result(){
+        if(!o.lean)return tasks.map(function(x){return x.blob;});
+        return makeSet();
+      }
+      /* The parts, wherever each one lives: in memory (blob) or in saved files (read back in pieces when the engine asks). */
+      function makeSet(){
+        var bl=tasks.map(function(t){return t.blob;}),sz=tasks.map(function(t){return t.size;});
+        var set={n:n,sizes:sz,blobs:bl,lean:tasks.some(function(t){return t.cached;})};
+        function gone(i){
+          var e=new Error('Part '+(i+1)+' of the saved game files is missing or damaged. It will be downloaded again.');e.shown=true;
+          set.bad(i);return e;
+        }
+        set.open=async function(i){
+          if(bl[i])return bl[i].stream?bl[i].stream():new Response(bl[i]).body;
+          var r=null;try{r=await store.open(i);}catch(e){}
+          if(!r||!r.body)throw gone(i);
+          return r.body;
+        };
+        set.buf=async function(i){
+          if(bl[i])return await bl[i].arrayBuffer();
+          var r=null;try{r=await store.open(i);}catch(e){}
+          if(!r)throw gone(i);
+          return await r.arrayBuffer();
+        };
+        set.blob=async function(i){
+          if(bl[i])return bl[i];
+          var r=null;try{r=await store.open(i);}catch(e){}
+          if(!r)throw gone(i);
+          return await r.blob();
+        };
+        /* a saved part is not what was recorded: forget it so it is downloaded again, and reload once to do that now */
+        set.bad=function(i){
+          delete sizes[i];saveSizes();
+          var go=function(){try{if(sessionStorage.getItem('gl_fix')!=='1'){sessionStorage.setItem('gl_fix','1');location.reload();}}catch(e){}};
+          Promise.resolve(store&&store.drop?store.drop(i):null).then(go,go);
+        };
+        /* drop the in-memory parts in [a,b) once the engine has read them */
+        set.release=function(a,b){
+          a=a||0;b=b==null?n:b;
+          for(var i=a;i<b;i++){bl[i]=null;tasks[i].blob=null;}
+          try{sessionStorage.removeItem('gl_fix');}catch(e){}
+        };
+        return set;
+      }
+      async function worker(h){
+        while(!finished&&!h.dead){
+          if(navigator.onLine===false){if(o.onStatus)o.onStatus('Waiting for connection');await waitOnline();if(o.onStatus)o.onStatus('');continue;}
+          var t=pick(h);
+          if(!t){await sleep(120);continue;}
+          if(!t.running)t.started=Date.now();
+          t.running++;
+          var ctl=new AbortController();t.ctl[h.key]=ctl;t.live[h.key]=0;
+          var t0=performance.now(),direct=lean;
+          try{
+            var got=await download(t.map[h.key],{ctl:ctl,minBytes:o.minBytes,sink:direct?store.sink(t.i):null,
+              onLen:function(l){t.expect=l;},
+              onChunk:function(g){t.live[h.key]=g;var m=0;for(var k in t.live)if(t.live[k]>m)m=t.live[k];t.bytes=m;progress();}});
+            if(direct)complete(t,h,null,performance.now()-t0,got.size);
+            else complete(t,h,got,performance.now()-t0);
+          }catch(e){
+            if(t.done||finished||ctl.__cancel){}
+            else if(e&&e.store){lean=false;}        /* saved files are full or refused: keep the remaining parts in memory instead */
+            else if(navigator.onLine===false){}
+            else failure(t,h,e);
+          }finally{
+            t.running--;delete t.ctl[h.key];delete t.live[h.key];
+            if(!t.done){var m2=0;for(var k2 in t.live)if(t.live[k2]>m2)m2=t.live[k2];t.bytes=m2;}
+          }
+          if(!finished&&h.streak)await sleep(Math.min(3000,300*h.streak));
+        }
+      }
+      (async function(){
+        store=await openStore(o.name,n,o.total);
+        lean=!!(o.lean&&store.ok&&store.kind==='cache'&&!store.ro);
+        /* the size list says which parts are saved; the cache index is only read when there is no list yet
+           (asking for it makes some browsers read every saved file) */
+        if(store.fresh){sizes={};saveSizes();}       /* the saved files are gone (cleared by the browser): so is the list */
+        var have=null,listed=Object.keys(sizes).length>0;
+        if(lean){if(listed){have={};for(var q in sizes)have[q]=1;}else have=await store.keys();}
+        if(lean&&!have)lean=false;
+        if(lean){
+          /* parts already saved: only their names and sizes are needed now, the data stays on disk */
+          var legacy=0;
+          for(var j=0;j<n;j++){
+            var t=tasks[j];if(!have[t.i])continue;
+            var sz=+sizes[t.i]||0;
+            if(!sz){                                   /* saved by an older version of this page: measure it once */
+              if(!legacy++&&o.onStatus)o.onStatus('Checking saved files');
+              try{var r=await store.open(t.i),b=r&&await r.blob();sz=b?b.size:0;b=null;r=null;}catch(e){sz=0;}
+              if(sz)sizes[t.i]=sz;
+            }
+            if(sz>0){t.done=true;t.cached=true;t.size=sz;doneN++;}
+          }
+          if(!listed){for(var k in sizes)if(!have[k])delete sizes[k];saveSizes();}
+          if(doneN&&o.onResume)o.onResume(doneN,n);
+          progress(true);
+        }else if(store.ok){
+          await Promise.all(tasks.map(async function(t){var b=await store.get(t.i);if(b&&b.size){t.done=true;t.blob=b;t.size=b.size;doneN++;}}));
+          if(doneN&&o.onResume)o.onResume(doneN,n);
+          progress(true);
+        }
+        if(doneN===n){finished=true;return resolve(result());}
+        rebalance();
+      })().catch(fail);
+    });
+  }
+
+  /* The engine asks for its files by URL. A part set that lives in saved files is handed over through a
+     made-up address answered here, read back piece by piece, so the game data is held in memory once (by the engine). */
+  var LEAN={},leanN=0,leanHooked=false;
+  function leanResponse(e){
+    var set=e.set,i=e.from,total=0,k,prev=null,wasm=e.type==='application/wasm';
+    for(k=e.from;k<e.to;k++)total+=set.sizes[k];
+    /* One whole part per step. The engine copies each one into its own buffer before asking for the next,
+       so the previous part is let go right away (transfer(0) frees it now instead of at the next garbage collection). */
+    function drop(){if(prev&&!wasm&&prev.transfer){try{prev.transfer(0);}catch(x){}}prev=null;}
+    var rs=new ReadableStream({
+      pull:async function(ctrl){
+        drop();
+        if(i>=e.to){ctrl.close();return;}
+        var ab=await set.buf(i);
+        if(ab.byteLength!==set.sizes[i]){var bad=i;set.bad(bad);throw new Error('Part '+(bad+1)+' of the saved game files has the wrong size ('+ab.byteLength+' of '+set.sizes[bad]+' bytes)');}
+        i++;prev=ab;ctrl.enqueue(new Uint8Array(ab));
+      },
+      cancel:function(){prev=null;}
+    },{highWaterMark:0});
+    return new Response(rs,{status:200,headers:{'Content-Type':e.type,'Content-Length':String(total)}});
+  }
+  function serve(set,from,to,type){
+    if(Array.isArray(set))set={blobs:set,lean:false};
+    if(!set.lean)return URL.createObjectURL(new Blob(set.blobs.slice(from,to),type?{type:type}:{}));
+    var u=location.origin+'/__gl_lean/'+(++leanN)+(type==='application/wasm'?'/code.wasm':'/data.bin');
+    LEAN[u]={set:set,from:from,to:to,type:type||'application/octet-stream'};
+    if(!leanHooked){
+      leanHooked=true;
+      var prev=window.fetch;
+      window.fetch=function(resource,options){
+        var k='';
+        try{k=typeof resource==='string'?resource:(resource&&resource.url)||String(resource);}catch(x){}
+        var e=LEAN[k];
+        if(!e&&k&&k.indexOf('__gl_lean/')>=0){try{e=LEAN[new URL(k,document.baseURI).href];}catch(x){}}
+        if(e)return Promise.resolve(leanResponse(e));
+        return prev.apply(this,arguments);
+      };
+    }
+    return u;
+  }
+  function unserve(u){
+    if(!u)return;
+    if(LEAN[u]){delete LEAN[u];return;}
+    try{URL.revokeObjectURL(u);}catch(e){}
+  }
+  /* Random access over a part set without joining it in memory: {size, range(a,b) -> Promise<Blob>}.
+     A set held in memory becomes one plain Blob instead. */
+  function source(set){
+    if(Array.isArray(set))set={blobs:set,lean:false};
+    if(!set.lean){var whole=new Blob(set.blobs);if(set.release)set.release();return whole;}
+    var n=set.n,offs=[0],k,lru=[];
+    for(k=0;k<n;k++)offs.push(offs[k]+set.sizes[k]);
+    async function part(i){
+      for(var j=0;j<lru.length;j++)if(lru[j].i===i)return lru[j].b;
+      var b=await set.blob(i);
+      if(b.size!==set.sizes[i]){set.bad(i);throw new Error('Part '+(i+1)+' of the saved game files has the wrong size ('+b.size+' of '+set.sizes[i]+' bytes)');}
+      lru.unshift({i:i,b:b});if(lru.length>3)lru.pop();
+      return b;
+    }
+    function find(p){var lo=0,hi=n-1;while(lo<hi){var mid=(lo+hi+1)>>1;if(offs[mid]<=p)lo=mid;else hi=mid-1;}return lo;}
+    return {size:offs[n],lean:true,range:async function(a,b){
+      if(b>offs[n])b=offs[n];if(a<0)a=0;
+      if(a>=b)return new Blob([]);
+      var out=[],i=find(a);
+      while(a<b&&i<n){var pb=await part(i),s=a-offs[i],e=Math.min(b,offs[i+1])-offs[i];out.push(pb.slice(s,e));a=offs[i]+e;i++;}
+      return new Blob(out);
+    }};
+  }
+
+  /* One small resource with failover (used to warm files the engine will request itself). */
+  async function getBlob(a,o){
+    o=o||{};
+    var opts=mk(a),last=null;
+    if(o.tier1Only)opts=opts.filter(function(x){return x.tier===1;});
+    for(var round=0;round<2;round++){
+      for(var i=0;i<opts.length;i++){
+        var x=opts[i],t0=performance.now();
+        try{
+          var b=await download(x.url,{minBytes:o.minBytes,stall:o.stall||15000,allowHtml:o.allowHtml});
+          var s=stat(x.key);s.ok++;s.bytes+=b.size;s.ms+=performance.now()-t0;
+          return {blob:b,key:x.key,url:x.url};
+        }catch(e){var s2=stat(x.key);s2.fail++;s2.last=desc(e);last=e;}
+      }
+      await sleep(600);
+    }
+    var err=new Error('Could not load '+rel(a)+'\n'+explain()+'\n'+where());err.shown=true;err.cause=last;throw err;
+  }
+
+  /* Load a script, trying each jsDelivr mirror in turn. Resolves with the mirror that worked. */
+  function script(u,o){
+    o=o||{};
+    return new Promise(function(resolve,reject){
+      var opts=mk(abs(u)).filter(function(x){return x.tier===0;}),i=0;
+      (function next(){
+        if(i>=opts.length){
+          /* every jsDelivr mirror failed: fetch the text from raw GitHub and run it from a blob */
+          return getBlob(abs(u),{tier1Only:true}).then(function(g){
+            var s=document.createElement('script');
+            s.onload=function(){resolve(g.key);};
+            s.onerror=function(){var e=new Error('Could not run '+rel(abs(u)));e.shown=true;reject(e);};
+            s.src=URL.createObjectURL(new Blob([g.blob],{type:'text/javascript'}));(document.body||document.head).appendChild(s);
+          },function(err){reject(err);});
+        }
+        var x=opts[i++],s=document.createElement('script'),done=false,t0=performance.now();
+        var to=setTimeout(function(){bad('timed out');},o.timeout||15000);
+        function bad(m){if(done)return;done=true;clearTimeout(to);s.onload=s.onerror=null;if(s.parentNode)s.parentNode.removeChild(s);var st=stat(x.key);st.fail++;st.last=m;next();}
+        s.onload=function(){if(done)return;done=true;clearTimeout(to);stat(x.key).ok++;resolve(x.key);};
+        s.onerror=function(){bad('failed to load');};
+        s.src=x.url;(document.body||document.head).appendChild(s);
+      })();
+    });
+  }
+
+  /* Point <base> at another mirror when the current one is failing or clearly slower. */
+  function maybeSwitch(){
+    var b=document.querySelector('base');if(!b)return;
+    var m=JSD.exec(b.href);if(!m)return;
+    var cur=new URL(b.href).host,cs=stat(cur),best=null,bt=0;
+    MIRRORS.forEach(function(k){var s=stat(k);if(s.ok&&s.ms){var tp=s.bytes/s.ms;if(tp>bt){bt=tp;best=k;}}});
+    if(!best||best===cur)return;
+    var ctp=cs.ms?cs.bytes/cs.ms:0;
+    if((!cs.ok&&cs.fail)||(ctp&&bt>ctp*2.5&&cs.ok>=3&&stat(best).ok>=3)){
+      b.href='https://'+best+'/gh/'+m[1]+'/'+m[2]+(m[3]?'@'+m[3]:'')+'/'+m[4];
+    }
+  }
+
+  /* Requests the engine makes by itself (assets, audio...) retry on another mirror when one fails. */
+  function hardenFetch(){
+    if(window.__glHard)return;window.__glHard=1;
+    var cur=window.fetch;
+    window.fetch=function(resource,options){
+      var url=typeof resource==='string'?resource:(typeof URL!=='undefined'&&resource instanceof URL?resource.href:null);
+      var meth=((options&&options.method)||'GET').toUpperCase(),a;
+      try{a=url&&abs(url);}catch(e){a=null;}
+      if(!a||meth!=='GET'||(options&&(options.body||options.signal))||!JSD.test(a))return cur.apply(this,arguments);
+      var opts=mk(a).slice(0,6);
+      return cur.call(window,resource,options).then(function(r){return (r.status>=500||r.status===429)?alt(r):r;},function(e){return alt(null,e);});
+      function alt(orig,err){
+        var i=0;
+        function next(){
+          if(i>=opts.length)return orig?orig:Promise.reject(err);
+          var x=opts[i++];if(x.url===a)return next();
+          return nativeFetch(x.url,options).then(function(r){return r.ok?r:next();},function(){return next();});
+        }
+        return next();
+      }
+    };
+  }
+  function explain(){
+    var lines=[];
+    Object.keys(STAT).forEach(function(k){var s=STAT[k];if(s.ok||s.fail)lines.push(label(k)+': '+s.ok+' ok'+(s.fail?', '+s.fail+' failed, last: '+s.last:''));});
+    return lines.join('\n');
+  }
+  function where(){
+    return 'Page: '+location.protocol+'//'+(location.host||'(local file)')+(window.top!==window.self?' (inside a frame or preview)':'')
+      +'\nOnline: '+(navigator.onLine===false?'no':'yes')+', secure context: '+(window.isSecureContext?'yes':'no')+', saved files: '+(savedKind!=='none'?savedKind:(window.caches||window.indexedDB?'not used yet':'unavailable'));
+  }
+  /* Saved files that cannot be read, or that do not fit: clear them once and start the download again, without saving. */
+  function heal(e){
+    try{
+      var m=String(e&&(e.name+' '+e.message)||e);
+      if(/NotReadable|could not be read|QuotaExceeded|Quota/i.test(m)&&sessionStorage.getItem('gl_healed')!=='1'){
+        sessionStorage.setItem('gl_healed','1');sessionStorage.setItem('gl_nosave','1');
+        var go=function(){location.reload();};clear().then(go,go);return true;
+      }
+    }catch(x){}
+    return false;
+  }
+  return {serve:serve,unserve:unserve,source:source,heal:heal,hardenFetch:hardenFetch,fetchAll:fetchAll,getBlob:getBlob,script:script,maybeSwitch:maybeSwitch,explain:explain,where:where,clear:clear,abs:abs,sleep:sleep,nativeFetch:nativeFetch,stat:stat};
+})();
+/* Per-game loading screens. cfg: {skin:'hk'|'silk'|'ut', parts:[..], steps:[..], size:'913 MB download', tips:[..], note} */
+function createLoader(cfg){
+  var skin=cfg.skin;cfg.parts=cfg.parts||[];
+  var root=document.createElement('div');root.id='gl-loader';root.className='sk-'+skin;
+  var steps='<div class="gl-steps">'+cfg.steps.map(function(s){return '<span class="gl-step">'+s+'</span>';}).join('')+'</div>';
+  var tail='<div class="gl-stuck"><span>Still loading. Slow connections take a while.</span><small class="gl-diag"></small><button type="button" data-a="retry">Retry</button><button type="button" data-a="hide">Hide this screen</button></div>'
+    +'<div class="gl-err"><p></p><small></small><button type="button" data-a="retry">Try again</button><button type="button" data-a="clear">Clear saved files and retry</button></div>';
+  var ctl='<button type="button" class="gl-ctl-btn"></button><button type="button" class="gl-ctl-btn gl-lm-btn"></button>';
+  var T={
+   hk:'<div class="hk-ash"></div><div class="hk-wrap">'+steps
+     +'<div class="hk-main"><h1 class="gl-title">'+cfg.parts.map(function(p){return '<span>'+p+'</span>';}).join('')+'</h1><div class="hk-num"><b class="gl-pct">0</b><i>%</i></div></div>'
+     +'<div class="hk-meta"><span class="gl-status"></span><span class="gl-detail"></span></div>'
+     +'<div class="hk-foot"><span class="gl-speed"></span><span class="gl-eta"></span>'+ctl+'</div>'+tail+'</div><div class="hk-rule"><div class="gl-fill"></div></div>',
+   silk:'<div class="sk-thread"><div class="gl-fill"></div><svg class="sk-needle" viewBox="0 0 14 70" width="14" height="70"><path d="M7 14 L7 70" stroke="#efe3d6" stroke-width="1.6" fill="none"/><ellipse cx="7" cy="7" rx="2.6" ry="6" fill="none" stroke="#efe3d6" stroke-width="1.4"/></svg></div>'
+     +'<div class="sk-copy">'+steps+'<h1 class="gl-title">'+cfg.parts.map(function(p){return '<span>'+p+'</span>';}).join('')+'</h1>'
+     +'<p class="gl-status"></p><p class="gl-detail"></p><p class="sk-sub"><span class="gl-speed"></span><span class="gl-eta"></span></p>'
+     +'<div class="sk-num"><b class="gl-pct">0</b><i>%</i></div>'+ctl+tail+'</div>',
+   dawn:'<div class="dw-sky"></div><div class="dw-stars"></div><div class="dw-glow"></div><div class="dw-sun"></div><svg class="dw-trees" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"><path d=""/></svg>'
+     +'<div class="dw-copy">'+steps+'<h1 class="gl-title">'+cfg.parts.map(function(p){return '<span>'+p+'</span>';}).join('')+'</h1>'
+     +'<div class="dw-clock"><b class="gl-pct">20:00</b><i class="dw-pc"></i></div>'
+     +'<p class="gl-status"></p><p class="gl-detail"></p><p class="dw-sub"><span class="gl-speed"></span><span class="gl-eta"></span></p>'+ctl+tail+'</div>',
+   js:'<div class="js-bg"></div><div class="js-grid"></div><div class="js-stage"><i class="js-ring"></i><i class="js-ring r2"></i><i class="js-sq"></i><i class="js-tr"></i><i class="js-ci"></i></div>'
+     +'<div class="js-copy">'+steps+'<h1 class="gl-title">'+cfg.parts.map(function(p){return '<span>'+p+'</span>';}).join('')+'</h1>'
+     +'<div class="js-num"><b class="gl-pct">0</b><i>%</i></div><p class="gl-status"></p><p class="gl-detail"></p><p class="js-sub"><span class="gl-speed"></span><span class="gl-eta"></span></p>'+ctl+tail+'</div>'
+     +'<div class="js-track gl-seg">'+Array.apply(null,Array(24)).map(function(_,i){return '<span style="animation-delay:'+(i*0.06).toFixed(2)+'s"></span>';}).join('')+'</div>',
+   plague:'<canvas class="pl-net"></canvas><div class="pl-vig"></div><div class="pl-copy">'+steps
+     +'<h1 class="gl-title">'+cfg.parts.map(function(p){return '<span>'+p+'</span>';}).join('')+'</h1>'
+     +'<div class="pl-num"><b class="gl-pct">0</b><i>%</i></div><p class="gl-status"></p><p class="gl-detail"></p><p class="pl-sub"><span class="gl-speed"></span><span class="gl-eta"></span></p>'+ctl+tail+'</div>'
+     +'<div class="pl-track"><div class="gl-fill"></div></div>',
+   ut:'<div class="ut-box"><div class="gl-steps"></div><p class="gl-status"></p>'
+     +'<p class="ut-row"><span class="gl-pct"></span><span class="gl-detail"></span></p><div class="gl-seg">'+new Array(31).join('<span></span>')+'</div>'
+     +'<p class="ut-row ut-dim"><span class="gl-speed"></span><span class="gl-eta"></span></p><p class="gl-tip"></p>'+ctl+tail+'</div>'
+  }[skin];
+  root.innerHTML=T;document.body.appendChild(root);document.body.classList.add('gl-active');
+  /* Low-memory mode switch: saved for this game, the page restarts with it (finished downloads are kept). */
+  (function(b){
+    if(!b||!window.LowMem||!LowMem.set)return;
+    b.textContent='Low-memory mode: '+(LowMem.on?'on':'off');
+    b.title='Turn it '+(LowMem.on?'off':'on')+'. The page restarts; finished downloads are kept.';
+    b.setAttribute('aria-pressed',LowMem.on?'true':'false');
+    b.addEventListener('click',function(){b.disabled=true;b.textContent='Restarting…';LowMem.set(!LowMem.on);});
+  })(root.querySelector('.gl-lm-btn'));
+  var $=function(s){return root.querySelector(s);};
+  var stepEls=[].slice.call(root.querySelectorAll('.gl-step')),fill=$('.gl-fill'),pct=$('.gl-pct'),detail=$('.gl-detail'),status=$('.gl-status'),
+      speedEl=$('.gl-speed'),etaEl=$('.gl-eta'),tip=$('.gl-tip'),needle=$('.sk-needle'),segs=[].slice.call(root.querySelectorAll('.gl-seg span')),ctlBtn=$('.gl-ctl-btn');
+  var extra='',samples=[],lastUi=0,tipI=0,lastAct=Date.now(),lastErr='',typeT=null,hidden=false,ind=true;
+  window.addEventListener('error',function(e){lastErr=(e.message||'')+(e.filename?' ('+e.filename.split('/').pop()+':'+e.lineno+')':'');});
+  window.addEventListener('unhandledrejection',function(e){lastErr=String(e.reason&&e.reason.message||e.reason);});
+  function fmtB(b){return b>=1073741824?(b/1073741824).toFixed(2)+' GB':b>=10485760?Math.round(b/1048576)+' MB':b>=1048576?(b/1048576).toFixed(1)+' MB':Math.round(b/1024)+' KB';}
+  function fmtT(s){if(!isFinite(s)||s<0)return '';s=Math.round(s);if(s<60)return s+' s left';var m=Math.floor(s/60);return m<60?m+' min left':Math.floor(m/60)+' h '+(m%60)+' min left';}
+  function act(){lastAct=Date.now();root.classList.remove('gl-isstuck');}
+  function typeText(el,t){
+    if(skin!=='ut'){el.textContent=t;return;}
+    clearInterval(typeT);var i=0;el.textContent='* ';
+    typeT=setInterval(function(){i++;el.textContent='* '+t.slice(0,i);if(i>=t.length)clearInterval(typeT);},24);
+  }
+  if(skin==='hk'){var ash=$('.hk-ash');for(var k=0;k<18;k++){var s=document.createElement('i');s.style.cssText='left:'+(Math.random()*100)+'%;animation-duration:'+(14+Math.random()*18)+'s;animation-delay:-'+(Math.random()*30)+'s;opacity:'+(.15+Math.random()*.35)+';width:'+(1+Math.random()*1.6)+'px;height:'+(1+Math.random()*1.6)+'px';ash.appendChild(s);}}
+  if(skin==='ut'&&cfg.tips&&cfg.tips.length){tip.textContent='* '+cfg.tips[0];}
+  if(skin==='dawn'){
+    var st=$('.dw-stars'),ix;for(ix=0;ix<46;ix++){var q=document.createElement('i'),sz=Math.random()<.2?3:2;q.style.cssText='left:'+(Math.random()*100)+'%;top:'+(Math.random()*62)+'%;width:'+sz+'px;height:'+sz+'px;animation-delay:-'+(Math.random()*6).toFixed(2)+'s;animation-duration:'+(3+Math.random()*4).toFixed(2)+'s';st.appendChild(q);}
+    var d='M0 100 L0 70',x=0;while(x<1000){var w=18+Math.random()*34,h=26+Math.random()*44,y0=70+Math.random()*10;d+=' L'+x.toFixed(0)+' '+y0.toFixed(0)+' L'+(x+w/2).toFixed(0)+' '+(100-h).toFixed(0)+' L'+(x+w).toFixed(0)+' '+y0.toFixed(0);x+=w*.78;}
+    d+=' L1000 70 L1000 100 Z';$('.dw-trees path').setAttribute('d',d);
+  }
+  var plDraw=function(){};
+  if(skin==='plague'){
+    var cvs=$('.pl-net'),g=cvs.getContext('2d'),nodes=[],links=[],W=0,H=0,dpr=Math.min(window.devicePixelRatio||1,2),shown=0,target=0,t0=performance.now(),loopOn=true,still=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches);
+    var build=function(){
+      W=Math.max(320,innerWidth);H=Math.max(240,innerHeight);cvs.width=Math.round(W*dpr);cvs.height=Math.round(H*dpr);
+      var cnt=Math.round(Math.min(190,Math.max(80,W*H/8200))),minD=Math.sqrt(W*H/cnt)*.66,tries=0,i,j;
+      nodes=[];links=[];
+      while(nodes.length<cnt&&tries<cnt*60){tries++;var x=Math.random()*W,y=Math.random()*H,ok=true;
+        for(i=0;i<nodes.length;i++){if(Math.hypot(nodes[i].x-x,nodes[i].y-y)<minD){ok=false;break;}}
+        if(ok)nodes.push({x:x,y:y,n:[],d:-1,r:Math.random()});}
+      nodes.forEach(function(a){
+        nodes.filter(function(b){return b!==a;}).map(function(b){return [Math.hypot(a.x-b.x,a.y-b.y),b];}).sort(function(p,q){return p[0]-q[0];}).slice(0,3).forEach(function(pr){
+          if(pr[0]>minD*2.7)return;var b=pr[1];if(a.n.indexOf(b)<0){a.n.push(b);b.n.push(a);links.push([a,b]);}});});
+      var z=nodes[0],bd=1e9;nodes.forEach(function(a){var d=Math.hypot(a.x-W*.74,a.y-H*.4);if(d<bd){bd=d;z=a;}});
+      z.d=0;var q=[z],mx=0;while(q.length){var c=q.shift();c.n.forEach(function(m){if(m.d<0){m.d=c.d+1+Math.random()*.6;mx=Math.max(mx,m.d);q.push(m);}});}
+      nodes.forEach(function(a){if(a.d<0)a.d=mx*(.4+Math.random()*.6);});
+      var srt=nodes.slice().sort(function(p,q2){return p.d-q2.d;});srt.forEach(function(a,k){a.rank=(k+1)/srt.length;});
+    };
+    plDraw=function(now){
+      var f=root.classList.contains('gl-ind')?((now-t0)/7000%1)*.3:target;shown+=(f-shown)*(still?1:.07);
+      g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
+      var pulse=still?.6:.5+.5*Math.sin(now/420),p=shown,i,a,b;
+      g.lineWidth=1;
+      for(i=0;i<links.length;i++){a=links[i][0];b=links[i][1];
+        var ia=a.rank<=p,ib=b.rank<=p;
+        g.strokeStyle=ia&&ib?'rgba(229,23,63,.55)':(ia||ib)?'rgba(255,90,116,'+(.35+.4*pulse).toFixed(2)+')':'rgba(120,170,165,.11)';
+        g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.stroke();}
+      for(i=0;i<nodes.length;i++){a=nodes[i];
+        if(a.rank<=p){var edge=a.rank>p-.05,r=edge?2.6+1.6*pulse:2.4;
+          if(edge){g.fillStyle='rgba(255,59,92,.18)';g.beginPath();g.arc(a.x,a.y,9+5*pulse,0,6.283);g.fill();}
+          g.fillStyle=edge?'#ff6a82':'#e5173f';g.beginPath();g.arc(a.x,a.y,r,0,6.283);g.fill();}
+        else{g.fillStyle='rgba(140,190,184,.38)';g.beginPath();g.arc(a.x,a.y,1.7,0,6.283);g.fill();}}
+    };
+    var loop=function(now){
+      if(!document.body.contains(root))return;
+      if(root.classList.contains('gl-lite')){plDraw(now);return;}   /* the engine is starting: draw one last frame and stop */
+      plDraw(now);if(!still)setTimeout(function(){requestAnimationFrame(loop);},33);
+    };
+    build();requestAnimationFrame(loop);
+    var rz=0;window.addEventListener('resize',function(){clearTimeout(rz);rz=setTimeout(function(){build();plDraw(performance.now());},250);});
+    root.__plTarget=function(f){target=f;if(still)plDraw(performance.now());};
+  }
+  var watch=setInterval(function(){if(Date.now()-lastAct>45000&&!hidden)root.classList.add('gl-isstuck');},5000);
+  function setFill(f){
+    if(skin==='silk'){var h=f*100;fill.style.height=h+'%';needle.style.top='calc('+h+'% - 6px)';}
+    else if(fill)fill.style.width=(f*100).toFixed(2)+'%';
+    if(skin==='dawn')root.style.setProperty('--p',f.toFixed(4));
+    if(skin==='plague'&&root.__plTarget)root.__plTarget(f);
+    if(segs.length){var n=Math.round(f*segs.length);segs.forEach(function(s,i){s.classList.toggle('on',i<n);});}
+  }
+  function clock(f){var s=Math.round(1200*(1-f)),m=Math.floor(s/60),r=s%60;return (m<10?'0':'')+m+':'+(r<10?'0':'')+r;}
+  function setPct(f){
+    if(skin==='dawn'){pct.textContent=clock(f);var pc=$('.dw-pc');if(pc)pc.textContent=Math.floor(f*100)+'%';return;}
+    pct.textContent=skin==='ut'?'LOAD '+Math.floor(f*100)+'%':String(Math.floor(f*100));
+  }
+  var api={
+    slot:null,
+    stage:function(i,label){
+      act();stepEls.forEach(function(el,j){el.className='gl-step'+(j<i?' done':j===i?' on':'');});
+      if(label)typeText(status,label);
+      samples=[];extra='';speedEl.textContent='';etaEl.textContent='';detail.textContent=(i===0&&cfg.size)?cfg.size:'';
+      api.indeterminate(true);
+    },
+    status:function(t){act();if(status.dataset.t!==t){status.dataset.t=t;typeText(status,t);}},
+    detail:function(t){act();detail.textContent=t||'';},
+    indeterminate:function(on){ind=!!on;root.classList.toggle('gl-ind',ind);if(on){pct.textContent=skin==='ut'?'':skin==='dawn'?'20:00':'0';if(skin==='dawn'){var pc0=$('.dw-pc');if(pc0)pc0.textContent='';}setFill(0);}},
+    progress:function(f,text){act();f=Math.max(0,Math.min(1,f||0));ind=false;root.classList.remove('gl-ind');setFill(f);setPct(f);if(text!=null)detail.textContent=text;},
+    bytes:function(loaded,total){
+      var now=performance.now();if(now-lastUi<120)return;lastUi=now;
+      samples.push([now,loaded]);while(samples.length>2&&now-samples[0][0]>5000)samples.shift();
+      api.progress(Math.min(loaded/total,0.995),fmtB(loaded)+' of '+fmtB(total)+(extra?' · '+extra:''));
+      var a=samples[0],dt=(now-a[0])/1000;
+      if(dt>0.8){var sp=(loaded-a[1])/dt;if(sp>0){speedEl.textContent=fmtB(sp)+'/s';etaEl.textContent=fmtT((total-loaded)/sp);}}
+    },
+    note:function(t){extra=t||'';},
+    allDone:function(){stepEls.forEach(function(el){el.className='gl-step done';});},
+    error:function(msg,retry){
+      clearInterval(watch);root.classList.add('gl-failed');
+      $('.gl-err p').textContent=/^Every server says/.test(String(msg||''))?"The game files are gone.":"Couldn't load the game.";
+      $('.gl-err small').textContent=String(msg||'Unknown error')+(lastErr&&String(msg).indexOf(lastErr)<0?'\n'+lastErr:'');
+
+      root._retry=retry;typeText(status,'Loading failed');root.classList.remove('gl-ind');
+    },
+    hide:function(){
+      if(hidden)return;hidden=true;api.allDone();api.progress(1,'');typeText(status,'Ready');
+      clearInterval(watch);document.body.classList.remove('gl-active');
+      root.classList.add('gl-done');setTimeout(function(){root.remove();},900);
+    },
+    toggleButton:ctlBtn
+  };
+  root.addEventListener('click',function(e){var a=e.target.getAttribute&&e.target.getAttribute('data-a');
+    if(a==='retry')(root._retry||function(){location.reload();})();if(a==='hide')api.hide();
+    if(a==='clear'){var go=function(){location.reload();};(window.Net&&Net.clear?Net.clear():Promise.resolve()).then(go,go);}});
+  root.classList.add('gl-ind');
+  return api;
+}
+
+/* Touch controls. cfg: {canvasId, accent, cluster, buttons:[{label,sub,key,x,y,s}], pills:[{label,key}]} */
+function createMobileControls(cfg){
+  var forced=/[?&]controls\b/.test(location.search);
+  var isTouch=forced||(window.matchMedia&&matchMedia('(pointer:coarse)').matches)||('ontouchstart' in window&&navigator.maxTouchPoints>0);
+  var noop={enable:function(){},disable:function(){},mount:function(){},makeSwitch:function(){}};
+  if(!isTouch)return noop;
+  document.documentElement.classList.add('mc-touch');
+
+  var NAMED={ArrowLeft:[37,'ArrowLeft'],ArrowRight:[39,'ArrowRight'],ArrowUp:[38,'ArrowUp'],ArrowDown:[40,'ArrowDown'],
+    Escape:[27,'Escape'],Enter:[13,'Enter'],Tab:[9,'Tab'],Shift:[16,'ShiftLeft'],Control:[17,'ControlLeft'],' ':[32,'Space']};
+  function keyInfo(k){
+    if(NAMED[k])return {key:k,code:NAMED[k][1],keyCode:NAMED[k][0]};
+    var u=k.toUpperCase();return {key:k.toLowerCase(),code:'Key'+u,keyCode:u.charCodeAt(0)};
+  }
+  var down={};
+  var ready=false,off=false;
+  try{off=localStorage.getItem('mc_off')==='1';}catch(_){}
+  var switchers=[],mounts=[];
+  function fire(type,k){
+    var e=new KeyboardEvent(type,{key:k.key,code:k.code,bubbles:true,cancelable:true,composed:true,view:window});
+    try{
+      Object.defineProperty(e,'keyCode',{get:function(){return k.keyCode;}});
+      Object.defineProperty(e,'which',{get:function(){return k.keyCode;}});
+    }catch(_){}
+    (document.getElementById(cfg.canvasId)||document.body).dispatchEvent(e);
+  }
+  function press(name){var k=keyInfo(name);down[name]=(down[name]||0)+1;if(down[name]===1)fire('keydown',k);}
+  function release(name){if(!down[name])return;down[name]--;if(down[name]===0)fire('keyup',keyInfo(name));}
+  function releaseAll(){Object.keys(down).forEach(function(n){while(down[n])release(n);});}
+  function buzz(){try{navigator.vibrate&&navigator.vibrate(6);}catch(_){}}
+
+  var root=document.createElement('div');root.id='mc-root';
+  root.style.setProperty('--mc-accent',cfg.accent||'#6cf');
+  if(cfg.cluster)root.style.setProperty('--mc-cluster',cfg.cluster);
+  root.innerHTML='<div class="mc-layer mc-pad"><span class="mc-arrow mc-a-u">▲</span><span class="mc-arrow mc-a-d">▼</span><span class="mc-arrow mc-a-l">◀</span><span class="mc-arrow mc-a-r">▶</span><div class="mc-knob"></div></div>'
+    +'<div class="mc-layer mc-actions"></div><div class="mc-top"></div>';
+  document.body.appendChild(root);
+  ['contextmenu','selectstart','dragstart'].forEach(function(t){root.addEventListener(t,function(e){e.preventDefault();});});
+
+  /* Action buttons: multi-touch safe, one pointer per button */
+  function bindHold(el,name){
+    var pid=null;
+    function up(e){if(pid===null||(e&&e.pointerId!==pid))return;pid=null;el.classList.remove('on');release(name);}
+    el.addEventListener('pointerdown',function(e){
+      e.preventDefault();if(pid!==null)return;pid=e.pointerId;
+      try{el.setPointerCapture(pid);}catch(_){}
+      el.classList.add('on');press(name);buzz();
+    });
+    ['pointerup','pointercancel','lostpointercapture'].forEach(function(t){el.addEventListener(t,up);});
+  }
+  var actions=root.querySelector('.mc-actions');
+  cfg.buttons.forEach(function(b){
+    var el=document.createElement('div');el.className='mc-btn';
+    el.style.left=b.x+'%';el.style.top=b.y+'%';el.style.width=b.s+'%';
+    el.innerHTML='<b>'+b.label+'</b>'+(b.sub?'<small>'+b.sub+'</small>':'');
+    actions.appendChild(el);bindHold(el,b.key);
+  });
+
+  /* Top pills */
+  var top=root.querySelector('.mc-top');
+  cfg.pills.forEach(function(p){
+    var el=document.createElement('div');el.className='mc-pill';el.textContent=p.label;
+    top.appendChild(el);bindHold(el,p.key);
+  });
+  var keysPill=document.createElement('div');keysPill.className='mc-pill';keysPill.textContent='☰ Keys';
+  top.appendChild(keysPill);
+  if(document.fullscreenEnabled){
+    var fs=document.createElement('div');fs.className='mc-pill';fs.textContent='⛶';fs.title='Fullscreen';
+    fs.addEventListener('pointerdown',function(e){e.preventDefault();
+      if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen().catch(function(){});});
+    top.appendChild(fs);
+  }
+  top.classList.add('mc-layer');
+
+  /* Always-visible on/off button */
+  var tg=document.createElement('div');tg.id='mc-toggle';tg.className='mc-pill';
+  root.appendChild(tg);
+  tg.addEventListener('pointerdown',function(e){e.preventDefault();setOff(!off);});
+
+  /* Sheet with every key the game uses + the on/off switch */
+  var sheet=document.createElement('div');sheet.className='mc-sheet';
+  sheet.innerHTML='<div class="mc-sheet-box"><div class="mc-sheet-h">All game keys<span class="mc-x">✕</span></div><div class="mc-grid"></div>'
+    +'<div class="mc-sw-row"><span>Touch controls</span></div></div>';
+  root.appendChild(sheet);
+  var grid=sheet.querySelector('.mc-grid');
+  (cfg.extra||[]).forEach(function(x){
+    var el=document.createElement('div');el.className='mc-key';el.innerHTML='<b>'+x.label+'</b>'+(x.sub?'<small>'+x.sub+'</small>':'');
+    grid.appendChild(el);bindHold(el,x.key);
+  });
+  sheet.querySelector('.mc-sw-row').appendChild(makeSwitch());
+  keysPill.addEventListener('pointerdown',function(e){e.preventDefault();sheet.classList.add('open');});
+  sheet.addEventListener('pointerdown',function(e){if(e.target===sheet||e.target.classList.contains('mc-x')){e.preventDefault();sheet.classList.remove('open');}});
+
+  function makeSwitch(){
+    var s=document.createElement('div');s.className='mc-switch';s.innerHTML='<i></i>';
+    s.addEventListener('pointerdown',function(e){e.preventDefault();setOff(!off);});
+    s.classList.toggle('on',!off);switchers.push(s);return s;
+  }
+  function render(){
+    root.classList.toggle('mc-on',ready||true);
+    root.classList.toggle('mc-off',off);
+    root.classList.toggle('mc-ready',ready);
+    tg.textContent=off?'🎮 Controls: Off':'🎮';
+    switchers.forEach(function(s){s.classList.toggle('on',!off);});
+    mounts.forEach(function(m){m.textContent='Touch controls: '+(off?'off':'on');});
+  }
+  function setOff(v){
+    off=!!v;if(off){releaseAll();sheet.classList.remove('open');}
+    try{localStorage.setItem('mc_off',off?'1':'0');}catch(_){}
+    render();
+  }
+
+  /* Analog-style D-pad: thumb position -> arrow keys (8 directions) */
+  var pad=root.querySelector('.mc-pad'),knob=pad.querySelector('.mc-knob');
+  var arrows=[].slice.call(pad.querySelectorAll('.mc-arrow'));
+  var aMap={ArrowUp:arrows[0],ArrowDown:arrows[1],ArrowLeft:arrows[2],ArrowRight:arrows[3]};
+  var held={ArrowUp:false,ArrowDown:false,ArrowLeft:false,ArrowRight:false},padPid=null;
+  pad.style.setProperty('--mc-s',pad.offsetWidth+'px');
+  function setDir(n,on){if(held[n]===on)return;held[n]=on;aMap[n].classList.toggle('on',on);if(on){press(n);buzz();}else release(n);}
+  function padMove(e){
+    var r=pad.getBoundingClientRect(),R=r.width/2;
+    var dx=e.clientX-(r.left+R),dy=e.clientY-(r.top+R),d=Math.hypot(dx,dy)||1,lim=R*.55,c=Math.min(d,lim);
+    knob.style.transform='translate('+(dx/d*c)+'px,'+(dy/d*c)+'px)';
+    var t=R*.26;
+    setDir('ArrowLeft',dx<-t);setDir('ArrowRight',dx>t);setDir('ArrowUp',dy<-t);setDir('ArrowDown',dy>t);
+  }
+  function padEnd(e){
+    if(padPid===null||e.pointerId!==padPid)return;padPid=null;knob.style.transform='';
+    Object.keys(held).forEach(function(n){setDir(n,false);});
+  }
+  pad.addEventListener('pointerdown',function(e){e.preventDefault();if(padPid!==null)return;padPid=e.pointerId;try{pad.setPointerCapture(padPid);}catch(_){}padMove(e);});
+  pad.addEventListener('pointermove',function(e){if(e.pointerId===padPid)padMove(e);});
+  ['pointerup','pointercancel','lostpointercapture'].forEach(function(t){pad.addEventListener(t,padEnd);});
+
+  document.addEventListener('visibilitychange',function(){if(document.hidden)releaseAll();});
+  window.addEventListener('blur',releaseAll);
+
+  render();
+  return {
+    enable:function(){ready=true;render();pad.style.setProperty('--mc-s',pad.offsetWidth+'px');},
+    disable:function(){releaseAll();ready=false;render();},
+    makeSwitch:makeSwitch,
+    mount:function(el){if(!el)return;mounts.push(el);el.addEventListener('click',function(){setOff(!off);});render();}
+  };
+}
+
+/* Engine start guard (shared by the Unity games).
+   Before it runs, a Unity engine waits for a few browser services (the camera list, saved-game storage). If one of them never
+   answers, the page sits at 90% for ever. This makes sure they always answer, shows what the engine is working on, and turns
+   silent failures into a message that says what happened. */
+var Engine=(function(){
+  var FS_WAIT=25000,FS_WAIT_HUNG=12000,OOM=/out of memory|cannot enlarge memory|array buffer allocation failed|invalid (?:typed array|array buffer) length|could not allocate memory|\bOOM\b/i;
+  var OOM_TEXT='The browser ran out of memory while starting the game. Close other tabs and apps, then try again.';
+  var t0=0,timer=0,over=false,deps=0,seenZero=false,fsPending=false,fsTimer=0,fsSince=0,hooked=false,shown='',more='',errs=[],freed=false,ce=null,wrapped=false,idb='pending',pend={},awakeOn=false;
+  /* Wake the browser's storage up now, while the page is still loading: on some iPads the first IndexedDB request hangs, and the engine would be that first request. */
+  try{var wr=indexedDB.open('gl-warm');wr.onsuccess=function(){idb='ok';try{wr.result.close();}catch(e){}};wr.onerror=function(){idb='error';};}catch(e){idb='error';}
+  function box(){return document.getElementById('gl-loader');}
+  function el(s){var b=box();return b&&b.querySelector(s);}
+  function say(t){var d=el('.gl-detail');if(d&&shown!==t){shown=t;d.textContent=t;}}
+  function elapsed(){return Math.round((Date.now()-t0)/1000);}
+  function step(){
+    if(fsPending)return 'Opening saved-game storage';
+    if(!seenZero)return deps?'Compiling the game code':'Starting the engine';
+    return deps?'Preparing game files':'Starting the game';
+  }
+  function beat(){
+    if(over)return;
+    var t=step()+' · '+elapsed()+' s';
+    if(fsPending&&Date.now()-fsSince>6000)t+=' · the browser is slow to answer';
+    say(t+(more?' · '+more:''));
+    diag();
+  }
+  /* what the engine is doing right now, shown inside the "still loading" box so a stall can be described exactly */
+  function report(){
+    var p=[step()+' '+elapsed()+' s'],w=Object.keys(pend);
+    p.push(deps?('waiting on '+deps+' item'+(deps===1?'':'s')+(w.length?' ('+w.slice(0,3).join(', ')+')':'')):'nothing pending');
+    p.push('storage '+(fsPending?'not answering':idb));
+    var v=/Version\/([\d.]+)/.exec(navigator.userAgent||'');
+    p.push((navigator.maxTouchPoints>1?'touch':'no touch')+(v?', Safari '+v[1]:''));
+    if(errs.length)p.push('last message: '+errs[errs.length-1].slice(0,100));
+    return p.join(' · ');
+  }
+  function diag(){
+    var b=box();if(!b||!b.classList.contains('gl-isstuck'))return;
+    var g=el('.gl-diag');if(g)g.textContent=report();
+  }
+  /* keep the screen on while the page is open: a long download or a long look at the map would otherwise let the iPad lock and pause everything */
+  function keepAwake(){
+    if(awakeOn)return;awakeOn=true;
+    try{
+      if(!navigator.wakeLock||typeof navigator.wakeLock.request!=='function')return;
+      var lock=null,busy=false;
+      var get=function(){
+        if(lock||busy||document.visibilityState!=='visible')return;
+        busy=true;
+        try{navigator.wakeLock.request('screen').then(function(l){busy=false;lock=l;l.addEventListener('release',function(){lock=null;});},function(){busy=false;});}catch(e){busy=false;}
+      };
+      document.addEventListener('visibilitychange',get);
+      document.addEventListener('pointerdown',get,{capture:true,passive:true});   /* some browsers only allow the request after a touch */
+      get();
+    }catch(e){}
+  }
+  function keep(m){m=String(m||'').replace(/\s+/g,' ').trim().slice(0,240);if(m){errs.push(m);if(errs.length>4)errs.shift();}}
+  function plain(h){return String(h||'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();}
+
+  /* the camera list: some browsers refuse or never answer, and the engine waits for it */
+  function shield(){
+    try{
+      var md=navigator.mediaDevices;
+      if(!md||typeof md.enumerateDevices!=='function'||md.__glShield)return;
+      var real=md.enumerateDevices;
+      var safe=function(){
+        var self=this,args=arguments;
+        return new Promise(function(ok){
+          var done=false,t=setTimeout(function(){fin([]);},1500);
+          function fin(v){if(done)return;done=true;clearTimeout(t);ok(v);}
+          try{real.apply(self,args).then(fin,function(){fin([]);});}catch(e){fin([]);}
+        });
+      };
+      md.__glShield=1;
+      try{md.enumerateDevices=safe;}catch(e){}
+      if(md.enumerateDevices!==safe){try{Object.defineProperty(md,'enumerateDevices',{value:safe,configurable:true,writable:true});}catch(e){}}
+    }catch(e){}
+  }
+
+  /* saved-game storage (IndexedDB): the engine waits for it to open, and some browsers leave it hanging */
+  function hook(M){
+    if(hooked||!M||typeof M.addRunDependency!=='function'||typeof M.removeRunDependency!=='function')return;
+    hooked=true;
+    var add=M.addRunDependency,rem=M.removeRunDependency;
+    M.addRunDependency=function(id){
+      pend[id]=1;
+      if(id==='JS_FileSystem_Mount'){
+        fsPending=true;fsSince=Date.now();clearTimeout(fsTimer);
+        fsTimer=setTimeout(function(){
+          if(!fsPending)return;fsPending=false;
+          more='saved games unavailable this time';
+          console.warn('The saved-game storage did not answer; starting without it.');
+          try{rem.call(M,id);}catch(e){}
+        },idb==='pending'?FS_WAIT_HUNG:FS_WAIT);   /* the early storage request never answered either: do not wait as long */
+      }
+      return add.apply(this,arguments);
+    };
+    M.removeRunDependency=function(id){
+      delete pend[id];
+      if(id==='JS_FileSystem_Mount'){if(!fsPending)return;fsPending=false;clearTimeout(fsTimer);}   /* a late answer after the wait ran out is ignored */
+      return rem.apply(this,arguments);
+    };
+  }
+  function monitor(n){          /* called by the engine as a method of its Module, with the number of things it still waits for */
+    try{hook(this);}catch(e){}
+    deps=n;if(!n&&!seenZero)seenZero=true;
+    beat();
+  }
+  function fail(msg){
+    if(over)return;
+    over=true;stop();
+    var rest=errs.filter(function(x){return String(msg).indexOf(x)<0;});
+    Loader.error(String(msg)+(rest.length?'\n'+rest.join('\n'):''));
+  }
+  function seen(m){
+    m=String(m&&m.message||m||'');
+    if(OOM.test(m)){fail(OOM_TEXT);return;}
+    keep(m);
+  }
+  function onWin(e){seen(e&&(e.message||(e.reason&&(e.reason.message||e.reason))));}
+  function banner(msg,type){
+    var t=plain(msg);
+    if(type==='error'){if(OOM.test(t))fail(OOM_TEXT);else fail(t||'The engine reported an error.');}
+    else if(type==='warning')console.warn(t);
+  }
+  function config(extra){
+    return {
+      monitorRunDependencies:monitor,
+      print:function(m){console.log(m);},
+      printErr:function(m){console.error(m);seen(m);},
+      showBanner:function(m,t){banner(m,t);if(extra&&extra.banner){try{extra.banner(m,t);}catch(e){}}}
+    };
+  }
+  function begin(){
+    if(t0)return;
+    t0=Date.now();over=false;
+    shield();
+    var s=el('.gl-stuck span');if(s)s.textContent='The engine is still starting. On a low-memory device this can take a minute or two.';
+    var le=Loader.error,lh=Loader.hide;
+    Loader.error=function(){stop();return le.apply(this,arguments);};
+    Loader.hide=function(){stop();return lh.apply(this,arguments);};
+    ce=console.error;wrapped=true;
+    console.error=function(){
+      try{var m=String(arguments[0]);if(/^Failed to download file/.test(m))fail('The game files could not be read ('+m.replace(/^Failed to download file\s*/,'').slice(0,90)+'). The device most likely ran out of memory: close other tabs and apps, then try again.');}catch(e){}
+      return ce.apply(console,arguments);
+    };
+    window.addEventListener('error',onWin);window.addEventListener('unhandledrejection',onWin);
+    timer=setInterval(beat,1000);beat();
+  }
+  function stop(){
+    clearInterval(timer);clearTimeout(fsTimer);timer=0;
+    if(wrapped){wrapped=false;try{console.error=ce;}catch(e){}}
+    window.removeEventListener('error',onWin);window.removeEventListener('unhandledrejection',onWin);
+  }
+  /* the engine reports 90% once it has read all the game data: from then on the copy kept for it can go */
+  function progress(p,release){
+    if(p>=0.9&&!freed&&release){freed=true;setTimeout(function(){try{release();}catch(e){}},1500);}
+  }
+  /* the game started, but without its saved-game storage: say so, because progress would be lost when the page closes */
+  function warn(){
+    if(!/saved games unavailable/.test(more))return;
+    try{
+      var d=document.createElement('div');
+      d.textContent="Heads up: this browser did not open its saved-game storage, so progress in this session may be lost when you close the page. Tap to dismiss.";
+      d.style.cssText='position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:2147483000;background:rgba(0,0,0,.85);color:#fff;font:14px/1.4 system-ui,-apple-system,sans-serif;padding:10px 14px;border-radius:10px;max-width:90vw;text-align:center';
+      d.onclick=function(){d.remove();};document.body.appendChild(d);setTimeout(function(){d.remove();},20000);
+    }catch(e){}
+  }
+  keepAwake();
+  return {begin:begin,config:config,progress:progress,done:function(){over=true;stop();warn();},fail:fail,stop:stop,errors:function(){return errs.slice();},step:step};
+})();
+/* The engine loader of this game (Unity 2019) asks for its files with XMLHttpRequest. gl-xhr
+   - The big files (game code, game data, the font pack) are answered here from the parts already
+     downloaded and saved, joined into one piece only when the engine asks, so nothing is held twice.
+   - Every other request to jsDelivr (asset lists, sound and level packs) goes to whichever mirror answers,
+     instead of stopping the game on one bad answer. */
+var XR=(function(){
+  'use strict';
+  var P=XMLHttpRequest.prototype,nOpen=P.open,nSend=P.send,nAbort=P.abort,nSet=P.setRequestHeader;
+  var routes=[],hook=null,CDN=/^https:\/\/(?:[a-z]+\.)?jsdelivr\.net\/gh\/|^https:\/\/raw\.githubusercontent\.com\//;
+  var OWN=['readyState','status','statusText','response','responseText','responseURL','getResponseHeader','getAllResponseHeaders'];
+  function absOf(u){try{return new URL(String(u),document.baseURI).href;}catch(e){return null;}}
+  function match(a){
+    var p='';try{p=new URL(a).pathname;}catch(e){return null;}
+    for(var i=0;i<routes.length;i++){var t=routes[i].tail;if(p.length>=t.length&&p.slice(-t.length)===t)return routes[i];}
+    return null;
+  }
+  function put(x,k,v){try{Object.defineProperty(x,k,{configurable:true,enumerable:true,writable:true,value:v});}catch(e){}}
+  function clean(x){OWN.forEach(function(k){if(Object.prototype.hasOwnProperty.call(x,k)){try{delete x[k];}catch(e){}}});}
+  function fire(x,type,loaded,total){
+    var e;
+    if(type==='readystatechange')e=new Event(type);
+    else{
+      try{e=new ProgressEvent(type,{lengthComputable:!!total,loaded:loaded||0,total:total||0});}
+      catch(_){e=new Event(type);try{Object.defineProperty(e,'loaded',{value:loaded||0});Object.defineProperty(e,'total',{value:total||0});Object.defineProperty(e,'lengthComputable',{value:!!total});}catch(__){}}
+    }
+    x.dispatchEvent(e);
+  }
+  function step(x,n){put(x,'readyState',n);fire(x,'readystatechange');}
+  function empty(rt){return rt==='arraybuffer'?new ArrayBuffer(0):rt==='blob'?new Blob([]):rt==='json'?null:'';}
+  function json(t){try{return JSON.parse(t);}catch(e){return null;}}
+  function head(x,c,status,size,type){
+    var h={};if(type)h['content-type']=type;if(size!=null)h['content-length']=String(size);
+    put(x,'getResponseHeader',function(n){n=String(n).toLowerCase();return Object.prototype.hasOwnProperty.call(h,n)?h[n]:null;});
+    put(x,'getAllResponseHeaders',function(){return Object.keys(h).map(function(k){return k+': '+h[k]+'\r\n';}).join('');});
+    put(x,'status',status);put(x,'statusText',status===200?'OK':'');put(x,'responseURL',c.abs);
+    step(x,2);step(x,3);
+  }
+  function finish(x,c,body,size,text){
+    clearTimeout(c.tt);c.dead=true;
+    put(x,'response',body);if(text)put(x,'responseText',body);
+    fire(x,'progress',size,size);step(x,4);fire(x,'load',size,size);fire(x,'loadend',size,size);
+  }
+  function fail(x,c,e){
+    if(c.dead)return;
+    var st=(e&&(e.http||(e.cause&&e.cause.http)))||0,rt=x.responseType||'';
+    console.warn('Request failed: '+c.abs+'\n'+(e&&e.message||e));
+    if(st){head(x,c,st,0,'text/plain');finish(x,c,empty(rt),0,rt===''||rt==='text');return;}   /* the server's own answer (for example "not found"), passed on as it is */
+    clearTimeout(c.tt);c.dead=true;put(x,'status',0);step(x,4);fire(x,'error');fire(x,'loadend');
+  }
+  /* one of the big files: its parts, joined into one buffer the moment the engine asks for it */
+  async function fromRoute(x,c){
+    var r=c.route,rt=x.responseType||'',size=r.size;
+    head(x,c,200,size,r.type);
+    var u8=await r.read(function(n){if(!c.dead)fire(x,'progress',n,size);});
+    if(c.dead)return;
+    var text=rt===''||rt==='text';
+    var body=rt==='arraybuffer'?u8.buffer:rt==='blob'?new Blob([u8],{type:r.type}):rt==='json'?json(new TextDecoder().decode(u8)):text?new TextDecoder().decode(u8):u8.buffer;
+    u8=null;
+    finish(x,c,body,size,text);
+    body=null;put(x,'response',null);if(text)put(x,'responseText','');   /* the engine has taken its copy: let this one go */
+  }
+  /* anything else on jsDelivr: each mirror in turn, then raw GitHub */
+  async function fromNet(x,c){
+    var g=await Net.getBlob(c.abs,{stall:20000});
+    if(c.dead)return;
+    var b=g.blob,rt=x.responseType||'',text=rt===''||rt==='text';
+    var body=rt==='arraybuffer'?await b.arrayBuffer():rt==='blob'?b:rt==='json'?json(await b.text()):await b.text();
+    if(c.dead)return;
+    head(x,c,200,b.size,b.type||'application/octet-stream');
+    finish(x,c,body,b.size,text);
+  }
+  P.open=function(m,u,async){
+    clean(this);
+    var c=this.__gl={m:String(m||'GET').toUpperCase(),abs:absOf(u),route:null,via:false,hdr:false,sent:false,dead:false,tt:0};
+    if(c.m==='GET'&&c.abs&&async!==false){c.route=match(c.abs);c.via=!!c.route||CDN.test(c.abs);}
+    return nOpen.apply(this,arguments);
+  };
+  P.setRequestHeader=function(){var c=this.__gl;if(c&&c.via&&!c.route)c.hdr=true;return nSet.apply(this,arguments);};
+  P.send=function(){
+    var x=this,c=x.__gl;
+    if(!c||!c.via||(c.hdr&&!c.route)||c.sent)return nSend.apply(x,arguments);
+    c.sent=true;
+    if(hook){try{hook(c.abs);}catch(e){}}
+    fire(x,'loadstart',0,0);
+    var tmo=+x.timeout||0;
+    if(tmo>0)c.tt=setTimeout(function(){if(c.dead)return;c.dead=true;put(x,'status',0);step(x,4);fire(x,'timeout');fire(x,'loadend');},tmo);
+    (c.route?fromRoute(x,c):fromNet(x,c)).catch(function(e){
+      if(c.route&&c.route.onError)c.route.onError(e);
+      fail(x,c,e);
+    });
+  };
+  P.abort=function(){
+    var c=this.__gl;
+    if(c&&c.sent&&!c.dead&&c.via){c.dead=true;clearTimeout(c.tt);put(this,'status',0);step(this,4);fire(this,'abort');fire(this,'loadend');put(this,'readyState',0);return;}
+    return nAbort.apply(this,arguments);
+  };
+  /* Join parts [from,to) of a part set into one buffer. Parts held in memory are let go once copied. */
+  async function join(set,from,to,prog,r){
+    var total=0,k;for(k=from;k<to;k++)total+=set.sizes[k];
+    var out=new Uint8Array(total),off=0;
+    for(k=from;k<to;k++){
+      var inMem=!!(set.blobs&&set.blobs[k]);
+      var ab=await set.buf(k);
+      if(ab.byteLength!==set.sizes[k]){
+        set.bad(k);
+        var e=new Error('Part '+(k+1)+' of the saved game files has the wrong size ('+ab.byteLength+' of '+set.sizes[k]+' bytes). It will be downloaded again.');e.shown=true;throw e;
+      }
+      out.set(new Uint8Array(ab),off);off+=ab.byteLength;
+      if(ab.transfer){try{ab.transfer(0);}catch(x){}}
+      ab=null;
+      if(inMem){r.mem=true;set.release(k,k+1);}
+      prog(off);
+    }
+    return out;
+  }
+  return {
+    /* f(url) is told of each request answered here */
+    watch:function(f){hook=f;},
+    /* a file made of parts [from,to) of a downloaded part set */
+    parts:function(tail,set,from,to,urls,type,onError){
+      var r={tail:tail,type:type||'application/octet-stream',size:0,used:false,mem:false,onError:onError};
+      for(var k=from;k<to;k++)r.size+=set.sizes[k];
+      r.read=async function(prog){
+        if(!r.used||!r.mem){r.used=true;return join(set,from,to,prog,r);}
+        /* asked for again after its parts were let go from memory: download them again */
+        var bl=await Net.fetchAll(urls,{});
+        return join({sizes:bl.map(function(b){return b.size;}),blobs:bl,buf:function(i){return bl[i].arrayBuffer();},release:function(i){bl[i]=null;},bad:function(){}},0,bl.length,prog,{});
+      };
+      routes.push(r);
+    },
+    /* a small file already fetched whole */
+    blob:function(tail,blob,type){
+      routes.push({tail:tail,type:type||blob.type||'application/octet-stream',size:blob.size,read:async function(prog){var u=new Uint8Array(await blob.arrayBuffer());prog(u.length);return u;}});
+    }
+  };
+})();
+
+/* Copies left by the earlier version of this page: the whole game was saved twice more (once by the page, once by the
+   engine), which fills the storage the browser gives this site. Removed once. */
+function tidy(){
+  try{if(localStorage.getItem('gl-jsab-tidy')==='1')return Promise.resolve();}catch(e){}
+  var jobs=[];
+  try{if(window.caches)jobs.push(caches.delete('jsab-cache').catch(function(){}));}catch(e){}
+  jobs.push(new Promise(function(res){
+    try{
+      var rq=indexedDB.open('UnityCache');
+      rq.onupgradeneeded=function(){try{rq.transaction.abort();}catch(e){}};   /* there is none: do not make one */
+      rq.onerror=rq.onblocked=function(){res();};
+      rq.onsuccess=function(){
+        var db=rq.result;
+        try{
+          if(!db.objectStoreNames.contains('XMLHttpRequest')){db.close();return res();}
+          var tx=db.transaction(['XMLHttpRequest'],'readwrite'),st=tx.objectStore('XMLHttpRequest');
+          var cur=st.index('company').openKeyCursor(IDBKeyRange.only('Berzerk Studio'));   /* this game's files only */
+          cur.onsuccess=function(){var c=cur.result;if(c){st.delete(c.primaryKey);c.continue();}};
+          tx.oncomplete=tx.onerror=tx.onabort=function(){try{db.close();}catch(e){}res();};
+        }catch(e){try{db.close();}catch(x){}res();}
+      };
+    }catch(e){res();}
+  }));
+  return Promise.race([Promise.all(jobs).then(function(){try{localStorage.setItem('gl-jsab-tidy','1');}catch(e){}}),Net.sleep(4000)]);
+}
+
+/* Saved games. The game keeps its save in one text entry ("SaveData") of the engine's settings file. It writes its own
+   settings section in a form it cannot read back: on the next start it rejects the whole save and the player's progress is
+   lost (the original page does the same). Before the engine opens its storage, the settings section is taken out of the
+   save, so progress is kept; the game's settings return to their defaults at each start. Nothing else is changed, and a
+   save that does not look exactly as expected is left alone. */
+function fixSave(){
+  var KEY=[8,83,97,118,101,68,97,116,97];          /* length byte, then "SaveData" */
+  function find(b){
+    outer:for(var i=16;i+KEY.length<b.length;i++){for(var k=0;k<KEY.length;k++)if(b[i+k]!==KEY[k])continue outer;return i;}
+    return -1;
+  }
+  function bin(u8){var s='';for(var i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return s;}
+  function cut(t){                                  /* remove "metaOptionsSettings":{...} from the text, keeping the rest as it is */
+    var key='"metaOptionsSettings":',a=t.indexOf(key);
+    if(a<0||t.indexOf(key,a+1)>=0)return null;
+    var i=a+key.length;if(t[i]!=='{')return null;
+    var depth=0,str=false;
+    for(;i<t.length;i++){
+      var c=t[i];
+      if(str){if(c==='\\')i++;else if(c==='"')str=false;continue;}
+      if(c==='"')str=true;else if(c==='{')depth++;else if(c==='}'){if(--depth===0)break;}
+    }
+    if(i>=t.length)return null;
+    var e=i+1;
+    if(t[e]===',')e++;else if(t[a-1]===',')a--;
+    return t.slice(0,a)+t.slice(e);
+  }
+  function strip(u8){
+    var b=new Uint8Array(u8.buffer,u8.byteOffset,u8.byteLength);
+    if(bin(b.subarray(0,8))!=='UnityPrf')return null;
+    var at=find(b);if(at<0)return null;
+    var p=at+KEY.length,t=b[p],len,start;
+    if(t<0x80){len=t;start=p+1;}
+    else if(t===0x80){len=(b[p+1]|b[p+2]<<8|b[p+3]<<16|b[p+4]<<24)>>>0;start=p+5;}
+    else return null;
+    if(start+len>b.length)return null;
+    var raw;try{raw=atob(bin(b.subarray(start,start+len)));}catch(e){return null;}
+    var n=0,sh=0,q=0,c;
+    do{c=raw.charCodeAt(q++);n+=(c&0x7f)*Math.pow(2,sh);sh+=7;}while((c&0x80)&&q<5);
+    if(q+n!==raw.length)return null;
+    var bytes=new Uint8Array(n);for(var i=0;i<n;i++)bytes[i]=raw.charCodeAt(q+i);
+    var s;try{s=new TextDecoder('utf-8',{fatal:true}).decode(bytes);}catch(e){return null;}
+    var x=function(str){var o=new Uint16Array(str.length);for(var i=0;i<str.length;i++)o[i]=str.charCodeAt(i)^0x81;var r='';for(var j=0;j<o.length;j+=8192)r+=String.fromCharCode.apply(null,o.subarray(j,j+8192));return r;};
+    var json=x(s),before;
+    try{before=JSON.parse(json);}catch(e){return null;}
+    if(!before||typeof before.metaOptions!=='object'||!before.metaOptions||!('metaOptionsSettings' in before.metaOptions))return null;
+    var out=cut(json),after;
+    if(!out)return null;
+    try{after=JSON.parse(out);}catch(e){return null;}
+    if('metaOptionsSettings' in after.metaOptions||Object.keys(after).join()!==Object.keys(before).join())return null;
+    var enc=new TextEncoder().encode(x(out)),pre=[],m=enc.length;
+    while(m>=0x80){pre.push((m&0x7f)|0x80);m=Math.floor(m/128);}pre.push(m);
+    var body=new Uint8Array(pre.length+enc.length);body.set(pre,0);body.set(enc,pre.length);
+    var b64=btoa(bin(body)),L=b64.length;
+    var head=L<0x80?[L]:[0x80,L&255,(L>>>8)&255,(L>>>16)&255,(L>>>24)&255];
+    var outb=new Uint8Array(p+head.length+L+(b.length-start-len));
+    outb.set(b.subarray(0,p),0);outb.set(head,p);
+    for(var j=0;j<L;j++)outb[p+head.length+j]=b64.charCodeAt(j);
+    outb.set(b.subarray(start+len),p+head.length+L);
+    return outb;
+  }
+  return Promise.race([new Promise(function(res){
+    try{
+      var rq=indexedDB.open('/idbfs');
+      rq.onupgradeneeded=function(){try{rq.transaction.abort();}catch(e){}};   /* no saves yet: make nothing */
+      rq.onerror=rq.onblocked=function(){res();};
+      rq.onsuccess=function(){
+        var db=rq.result;
+        try{
+          if(!db.objectStoreNames.contains('FILE_DATA')){db.close();return res();}
+          var tx=db.transaction(['FILE_DATA'],'readwrite'),cur=tx.objectStore('FILE_DATA').openCursor();
+          cur.onsuccess=function(){
+            var c=cur.result;if(!c)return;
+            if(/\/PlayerPrefs$/.test(String(c.key))){
+              var v=c.value,nb=null;
+              try{if(v&&v.contents&&v.contents.byteLength)nb=strip(v.contents);}catch(e){nb=null;}
+              if(nb){c.update({timestamp:new Date(),mode:v.mode,contents:nb});console.log('Saved game: settings section set aside so the save loads.');}
+            }
+            c.continue();
+          };
+          tx.oncomplete=tx.onerror=tx.onabort=function(){try{db.close();}catch(e){}res();};
+        }catch(e){try{db.close();}catch(x){}res();}
+      };
+    }catch(e){res();}
+  }),Net.sleep(4000)]);
+}
+
+/* The game's menu has an entry that opens another website in a new tab: it does nothing here. */
+(function(){
+  var o=window.open;
+  window.open=function(u){try{if(/gn-math/i.test(String(u)))return null;}catch(e){}return o.apply(window,arguments);};
+})();
+
+var Loader=createLoader({"skin": "js", "parts": ["Just Shapes", "&amp; Beats"], "steps": ["Download", "Engine", "Play"], "size": "About 133 MB download, saved after the first run"});
+var MC=createMobileControls({"canvasId": "#canvas", "accent": "#33e0ff", "cluster": "46vmin",
+  "buttons": [{"label": "Dash", "sub": "Space", "key": " ", "x": 64, "y": 62, "s": 44}, {"label": "OK", "sub": "Enter", "key": "Enter", "x": 22, "y": 30, "s": 26}],
+  "pills": [{"label": "Back", "key": "Escape"}],
+  "extra": [{"label": "Space", "sub": "Dash", "key": " "}, {"label": "Enter", "sub": "OK", "key": "Enter"}, {"label": "Esc", "sub": "Back / pause", "key": "Escape"}, {"label": "C", "sub": "Hold to leave", "key": "c"}]});
+MC.mount(Loader.toggleButton);
+try{var _f=location.pathname;try{_f=decodeURIComponent(_f);}catch(e){}if(_f&&_f.slice(-1)!=='/'){var _s=JSON.parse(localStorage.getItem('gl_seen')||'[]');if(!_s.some(function(x){return x.f===_f;})){_s.push({f:_f,t:document.title});localStorage.setItem('gl_seen',JSON.stringify(_s));}}}catch(e){}
+
+(async()=>{
+  const shell=document.getElementById('gl-loader');
+  const OOM=/out of memory|cannot enlarge memory|array buffer allocation failed|invalid (?:typed array|array buffer) length|could not allocate memory|\bOOM\b/i;
+  const OOM_TEXT='The browser ran out of memory while starting the game. Close other tabs and apps, then try again.';
+  const B='Build/',FONTS='StreamingAssets/aa/WebGL/fonts_tmp_assets_all_c2712a523e390d12249a703a5257c93b.bundle';
+  const list=(f,n)=>Array.from({length:n},(_,i)=>f+'.part'+(i+1));
+  /* the game code, the game data and the font pack, each split into parts on the server */
+  const FILES=[{tail:'/'+B+'jsab.wasm.code.unityweb',parts:list(B+'jsab.wasm.code.unityweb',2)},
+               {tail:'/'+B+'jsab.data.unityweb',parts:list(B+'jsab.data.unityweb',4)},
+               {tail:'/'+FONTS,parts:list(FONTS,3)}];
+  const PARTS=[].concat(...FILES.map(f=>f.parts));
+  const TOTAL=139274128;
+  let phase=0,noted=false,what='',t2=0,tick=0,shown=false;
+  /* the small start files, fetched while the game data downloads */
+  const small=Promise.all([
+    Net.getBlob(Net.abs(B+'jsab.json'),{minBytes:100}),
+    Net.getBlob(Net.abs(B+'jsab.wasm.framework.unityweb'),{minBytes:100000}),
+    Net.script(B+'UnityLoader.js').then(tame)
+  ]);
+  small.catch(()=>{});
+  /* the engine loader shows every error on the page in a blocking alert box; here an error stops the start with a message
+     on the loading screen, or once the game runs, shows a note that can be closed */
+  function tame(){
+    const E=window.UnityLoader&&UnityLoader.Error;if(!E)return;
+    E.handler=function(e,M){
+      let m='';
+      try{m=M&&this.demangle?this.demangle(e,M):String(e&&e.message||e);}catch(x){m=String(e&&e.message||e);}
+      if(/UnknownError|Program terminated with exit\(0\)|ResizeObserver loop/i.test(m))return;
+      if(phase===1){if(/^Script error\.?$/i.test(m.trim()))return;Engine.fail(OOM.test(m)?OOM_TEXT:m);}
+      else if(phase>=2)note(OOM.test(m)?OOM_TEXT:m);
+    };
+  }
+  function note(m){
+    if(noted)return;noted=true;
+    const d=document.createElement('div');
+    d.style.cssText='position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:2147483000;background:rgba(0,0,0,.88);color:#fff;font:14px/1.45 system-ui,-apple-system,sans-serif;padding:10px 14px;border-radius:10px;max-width:min(92vw,640px)';
+    const t=document.createElement('div');t.textContent='The game hit an error: '+m.slice(0,240);
+    const b=document.createElement('div');b.style.cssText='margin-top:8px;display:flex;gap:18px';
+    [['Reload',()=>location.reload()],['Close',()=>d.remove()]].forEach(([l,f])=>{const k=document.createElement('button');k.type='button';k.textContent=l;k.style.cssText='font:inherit;color:#33e0ff;background:none;border:0;padding:0;text-decoration:underline;cursor:pointer';k.onclick=f;b.appendChild(k);});
+    d.appendChild(t);d.appendChild(b);document.body.appendChild(d);
+  }
+  /* the engine compiles its code straight from the downloaded copy, and that copy is let go as soon as it is compiled
+     (left to itself the loader keeps it, and copies it once more first) */
+  function wasm(info,receive){
+    const M=this;let bin=M.wasmBinary;
+    M.wasmBinary=null;try{const j=M.Jobs&&M.Jobs.downloadWasmCode;if(j&&j.result)j.result={value:null};}catch(e){}
+    if(!bin){Engine.fail('The game code is missing. Reload the page to try again.');return {};}
+    WebAssembly.instantiate(bin,info).then(o=>{bin=null;receive(o.instance,o.module);},e=>{
+      bin=null;const m=String(e&&e.message||e);
+      Engine.fail(OOM.test(m)||/memory|allocat/i.test(m)?OOM_TEXT:'The game code could not be started ('+m+').');
+    });
+    return {};
+  }
+  /* The game opens with a start-up logo (on this copy, the logo of the site it was taken from) and then a few seconds of
+     black screen while it reads its fonts and menus. The loading screen stays up through both, and goes once the game
+     reports that it has read the player's saved progress, just before its first screen. */
+  const KIND=[[/fonts_/,'fonts'],[/language_/,'text'],[/sfx-/,'sounds'],[/music/,'music'],[/shaders/,'graphics'],[/modelfla-/,'graphics'],[/scenes/,'scenes'],[/catalog\.json|settings\.json/,'the list of game files']];
+  function opening(){
+    phase=2;t2=Date.now();
+    shell.classList.add('gl-open');
+    Loader.stage(2,'Opening the game');
+    const d=shell.querySelector('.gl-detail');
+    const say=()=>{if(d)d.textContent=(what?'Loading '+what+' · ':'')+Math.round((Date.now()-t2)/1000)+' s';};
+    XR.watch(u=>{const k=KIND.find(x=>x[0].test(u));if(k&&k[1]!==what){what=k[1];Loader.detail('');say();}});
+    say();tick=setInterval(say,1000);
+    setTimeout(show,90000);   /* never kept up for ever: after this the game shows whatever it has */
+  }
+  function show(){
+    if(shown)return;shown=true;phase=3;clearInterval(tick);XR.watch(null);
+    try{delete window.dump;}catch(e){window.dump=undefined;}
+    try{sessionStorage.removeItem('jsab_eng');}catch(e){}
+    Loader.hide();MC.enable();
+  }
+  function heard(m){if(!shown&&phase===2&&/OnSaveLoadComplete/.test(String(m)))setTimeout(show,400);}
+  function lost(e){if(!Net.heal(e))Engine.fail(OOM.test(String(e&&e.message))?OOM_TEXT:String(e&&e.message||e));}
+  try{
+    await tidy();
+    const saved=fixSave();
+    Net.hardenFetch();
+    Loader.stage(0,'Downloading game data');
+    const set=await Net.fetchAll(PARTS.map(Net.abs),{
+      lean:true,name:'jsab',total:TOTAL,
+      onProgress:(l,t)=>Loader.bytes(l,t),
+      onRetry:n=>Loader.note(n+(n===1?' retry':' retries')),
+      onStatus:t=>Loader.status(t||'Downloading game data'),
+      onResume:(d,n)=>Loader.status('Resuming, '+d+' of '+n+' parts already saved')
+    });
+    Net.maybeSwitch();
+    const [cfg,fw]=await small;
+    XR.blob('/'+B+'jsab.json',cfg.blob,'application/json');
+    XR.blob('/'+B+'jsab.wasm.framework.unityweb',fw.blob,'application/javascript');
+    let k=0;
+    FILES.forEach(f=>{XR.parts(f.tail,set,k,k+f.parts.length,f.parts.map(Net.abs),'application/octet-stream',lost);k+=f.parts.length;});
+    Loader.stage(1,'Starting the engine');
+    shell.classList.add('gl-lite');
+    let crashed=false;try{crashed=sessionStorage.getItem('jsab_eng')==='1';sessionStorage.setItem('jsab_eng','1');}catch(e){}
+    if(crashed)Loader.note('The last start ran out of memory. Close other apps and tabs for a better chance'+(window.LowMem&&!LowMem.on?', or turn on low-memory mode below.':'.'));
+    const le=Loader.error;Loader.error=function(){try{sessionStorage.removeItem('jsab_eng');}catch(e){}return le.apply(this,arguments);};
+    await saved;
+    window.dump=heard;   /* the engine hands every line of its log to a page function of this name, if there is one */
+    Engine.begin();
+    phase=1;
+    UnityLoader.instantiate('unityContainer',B+'jsab.json',{
+      compatibilityCheck:function(inst,ok){
+        if(UnityLoader.SystemInfo.hasWebGL)ok();
+        else Engine.fail('This browser cannot show WebGL graphics, which the game needs. Try another browser, or turn on hardware acceleration in its settings.');
+      },
+      onProgress:function(inst,p){Loader.progress(p);},
+      onerror:function(m){
+        m=String(m||'');
+        Engine.fail(/graphics API/i.test(m)?'The game needs WebGL 2, which this browser does not offer. Update the browser, or try another one.':m);
+      },
+      onsuccess:function(M){
+        Engine.done();
+        try{sessionStorage.removeItem('gl_fix');}catch(e){}
+        opening();
+      },
+      Module:(function(c){
+        c.cacheControl=function(){return 'no-cache';};   /* no second copy in the engine's own storage: the parts are saved already */
+        c.devicePixelRatio=(window.LowMem&&LowMem.scale)||1;
+        c.instantiateWasm=wasm;
+        return c;
+      })(Engine.config())
+    });
+  }catch(e){if(Net.heal(e)){Loader.status('Saved files were damaged, downloading again');return;}Loader.error(String(e&&e.message||e));}
+})();
+</script>
+</body>
+</html>
