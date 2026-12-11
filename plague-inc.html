@@ -237,7 +237,7 @@ var LowMem=(function(){
   var KEY='gl-lowmem:'+location.pathname,extra=0,raised=false;
   try{extra=+(ls&&ls.getItem(KEY))||0;}catch(e){}
   /* the flag below is set while the page is on screen and cleared when it is left normally: still set means it was closed under us */
-  try{if(small&&ls&&ls.getItem(KEY+':open')==='1'){extra=Math.min(extra+1,2);raised=true;ls.setItem(KEY,String(extra));}}catch(e){}
+  try{if(small&&ls&&ls.getItem(KEY+':open')==='1'){ls.removeItem(KEY+':open');extra=Math.min(extra+1,2);raised=true;ls.setItem(KEY,String(extra));}}catch(e){}
   function open(v){try{if(ls){if(v)ls.setItem(KEY+':open','1');else ls.removeItem(KEY+':open');}}catch(e){}}
   if(small&&forced==null){
     open(document.visibilityState!=='hidden');
