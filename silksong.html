@@ -726,26 +726,72 @@ var LowMem=(function(){
     if(!url[k]){var b=atob(mp4?MP4:WEBM),a=new Uint8Array(b.length);for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i);url[k]=URL.createObjectURL(new Blob([a],{type:'video/'+k}));}
     return url[k];
   }
+  var SRC=Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype,'src'),MAXCOPY=64*1024*1024;
+  function cross(u){try{var x=new URL(u,document.baseURI);return /^https?:$/.test(x.protocol)&&x.origin!==location.origin;}catch(e){return false;}}
   function watch(v){
-    var swapped=false,timer=0,want=false;
+    var swapped=false,timer=0,want=false,loading=false,token=0,copy=null,orig='';
+    function real(u){SRC.set.call(v,u);}
+    function start(){if(want){try{var p=HTMLMediaElement.prototype.play.call(v);if(p&&p.catch)p.catch(function(){});}catch(e){}}}
     function swap(why){
       if(swapped)return;swapped=true;clearTimeout(timer);
-      try{console.warn('This video cannot be played here ('+why+'), so it is skipped: '+String(v.getAttribute('src')||'').slice(0,160));}catch(e){}
+      try{console.warn('This video cannot be played here ('+why+'), so it is skipped: '+String(orig||v.getAttribute('src')||'').slice(0,160));}catch(e){}
       v.muted=true;                                        /* the stand-in has no sound; muted clips may always start */
       v.src=blank(v);try{v.load();}catch(e){}
-      if(want){try{var p=v.play();if(p&&p.catch)p.catch(function(){});}catch(e){}}
+      start();
     }
-    function arm(){if(!timer&&!swapped)timer=setTimeout(function(){if(!swapped&&v.getAttribute('src')&&v.readyState<1)swap('nothing arrived in 25 s');},25000);}
+    function arm(){if(!timer&&!swapped)timer=setTimeout(function(){timer=0;if(swapped)return;if(loading){arm();return;}if(v.getAttribute('src')&&v.readyState<1)swap('nothing arrived in 25 s');},25000);}
+    /* A video from another site is fetched by the page and played from a local copy. Some browsers (Safari
+       with WebM) refuse to hand the engine frames of a video from another site even when that site allows
+       it, and the engine stops with "SecurityError: The operation is insecure". A local copy is never refused. */
+    if(SRC&&SRC.set)Object.defineProperty(v,'src',{configurable:true,enumerable:true,
+      get:function(){return SRC.get.call(v);},
+      set:function(u){
+        u=u==null?'':String(u);token++;loading=false;
+        if(copy){URL.revokeObjectURL(copy);copy=null;}
+        if(!u||!cross(u)||swapped){real(u);return;}
+        var my=token;orig=u;loading=true;
+        fetch(new URL(u,document.baseURI).href,{mode:'cors',credentials:'omit'}).then(function(r){
+          if(!r.ok)throw new Error('HTTP '+r.status);
+          var n=+r.headers.get('content-length')||0;
+          if(n>MAXCOPY)return null;                          /* too big to hold in memory: play it from the site */
+          return r.blob();
+        }).then(function(b){
+          if(my!==token)return;loading=false;
+          if(!b){real(u);start();return;}
+          copy=URL.createObjectURL(b);real(copy);start();
+        },function(e){
+          if(my!==token)return;loading=false;
+          swap('download failed: '+(e&&e.message||e));
+        });
+      }});
     /* added before the engine sets its own error handler, so this one runs first and can keep the error from it */
     v.addEventListener('error',function(e){
       if(swapped||!v.getAttribute('src'))return;           /* the engine clears src when it is done with a video */
       e.stopImmediatePropagation();swap('error '+(v.error&&v.error.code));
     });
-    v.addEventListener('loadedmetadata',function(){clearTimeout(timer);});
-    var op=v.play;
-    v.play=function(){want=true;arm();return op.apply(this,arguments);};
+    v.addEventListener('loadedmetadata',function(){if(!loading){clearTimeout(timer);timer=0;}});
+    v.play=function(){want=true;arm();return HTMLMediaElement.prototype.play.apply(this,arguments);};
+    v.pause=function(){want=false;return HTMLMediaElement.prototype.pause.apply(this,arguments);};
     setTimeout(arm,0);
   }
+  /* Last line of defence: a browser that still refuses a video frame (SecurityError) skips that frame
+     instead of stopping the game. */
+  ['WebGLRenderingContext','WebGL2RenderingContext'].forEach(function(n){
+    var P=window[n]&&window[n].prototype;if(!P)return;
+    ['texImage2D','texSubImage2D'].forEach(function(k){
+      var f=P[k];if(typeof f!=='function'||f.__glVid)return;
+      var g=function(){
+        var src=arguments[arguments.length-1];
+        if(!(src instanceof HTMLVideoElement))return f.apply(this,arguments);
+        try{return f.apply(this,arguments);}
+        catch(e){
+          if(!e||e.name!=='SecurityError')throw e;
+          if(!src.__glRefused){src.__glRefused=1;try{console.warn('The browser refused frames of this video, so it shows black: '+String(src.getAttribute('src')||'').slice(0,160));}catch(x){}}
+        }
+      };
+      g.__glVid=1;P[k]=g;
+    });
+  });
   var ce=Document.prototype.createElement;
   Document.prototype.createElement=function(tag){
     var el=ce.apply(this,arguments);
