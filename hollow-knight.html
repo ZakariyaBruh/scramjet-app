@@ -453,6 +453,167 @@ html:not(.mc-touch) #mc-root{display:none!important}
   <div id="unity-mobile-warning">Rotate to landscape for the best view</div>
   <canvas id="unity-canvas"></canvas>
 <script>
+/* LowMem: on a low-memory device the browser closes a page that holds too much. gl-lowmem
+   - Sound: every clip is unpacked to raw samples; here at 24 kHz and in mono, about a quarter of the memory.
+   - Textures: these games ship textures in a format many devices cannot use, so each one is unpacked to full size
+     (about 1 GB in Plague Inc. and Hollow Knight, 3.6 GB in Silksong). Textures from 4096 px (level 1),
+     2048 px (level 2, the default on devices with 2 to 3 GB) or 1024 px (level 3) up are kept at half size,
+     the largest ones smaller still, so none is bigger than that size.
+   If the page closes while it is on screen, the next start goes one level lighter by itself.
+   Address options: ?lowmem=0 turns all of this off, ?lowmem=1, 2 or 3 picks a level for this visit. */
+var LowMem=(function(){
+  'use strict';
+  var q=location.search,ua=navigator.userAgent,ls=null;
+  try{ls=window.localStorage;}catch(e){}
+  var ios=/iP(hone|ad|od)/.test(ua)||(/Macintosh/.test(ua)&&(navigator.maxTouchPoints||0)>1);
+  /* screens of the models with 2 to 3 GB: 768x1024 (mini 4 and 5, Air 2, 5th and 6th generation), 810x1080 (7th to 9th), 834x1112 (Air 3) */
+  var sw=Math.min(screen.width,screen.height),sl=Math.max(screen.width,screen.height);
+  var tight=ios&&((sw===768&&sl===1024)||(sw===810&&sl===1080)||(sw===834&&sl===1112));
+  var small=ios||!!(navigator.deviceMemory&&navigator.deviceMemory<=4);
+  var m=/[?&]lowmem(?:=(\d))?(?:&|$)/.exec(q),forced=m?(m[1]==null?1:+m[1]):null;
+  var KEY='gl-lowmem:'+location.pathname,extra=0,raised=false;
+  try{extra=+(ls&&ls.getItem(KEY))||0;}catch(e){}
+  /* the flag below is set while the page is on screen and cleared when it is left normally: still set means it was closed under us */
+  try{if(small&&ls&&ls.getItem(KEY+':open')==='1'){extra=Math.min(extra+1,2);raised=true;ls.setItem(KEY,String(extra));}}catch(e){}
+  function open(v){try{if(ls){if(v)ls.setItem(KEY+':open','1');else ls.removeItem(KEY+':open');}}catch(e){}}
+  if(small&&forced==null){
+    open(document.visibilityState!=='hidden');
+    document.addEventListener('visibilitychange',function(){open(document.visibilityState==='visible');});
+    window.addEventListener('pagehide',function(){open(false);});
+    window.addEventListener('pageshow',function(){open(document.visibilityState!=='hidden');});
+  }
+  var level=forced!=null?Math.min(3,forced):(small?Math.min(3,(tight?2:1)+extra):0);
+  if(!level)return {on:false,level:0,raised:false,tight:tight};
+  var RATE=24000,MIN=level>=3?1024:level===2?2048:4096;
+
+  try{
+    var AC=window.AudioContext||window.webkitAudioContext;
+    if(AC&&!AC.__gl){
+      var W=function(o){
+        var opt={},k;if(o&&typeof o==='object')for(k in o)opt[k]=o[k];
+        if(!opt.sampleRate)opt.sampleRate=RATE;
+        try{return new AC(opt);}catch(e){return o?new AC(o):new AC();}
+      };
+      W.prototype=AC.prototype;W.__gl=1;
+      window.AudioContext=W;if(window.webkitAudioContext)window.webkitAudioContext=W;
+    }
+    var AP=(window.BaseAudioContext||AC||{}).prototype,od=AP&&AP.decodeAudioData;
+    if(od&&!od.__gl){
+      AP.decodeAudioData=function(buf,ok,bad){
+        var ctx=this,out=null;
+        function mono(b){
+          if(out)return out;
+          if(!b||b.numberOfChannels!==2)return out=b;
+          try{
+            var n=b.length,mb=ctx.createBuffer(1,n,b.sampleRate),o=mb.getChannelData(0),l=b.getChannelData(0),r=b.getChannelData(1);
+            for(var i=0;i<n;i++)o[i]=(l[i]+r[i])*0.5;
+            return out=mb;
+          }catch(e){return out=b;}
+        }
+        var res=od.call(this,buf,typeof ok==='function'?function(b){return ok.call(this,mono(b));}:undefined,bad);
+        return res&&typeof res.then==='function'?res.then(mono):res;
+      };
+      AP.decodeAudioData.__gl=1;
+    }
+  }catch(e){}
+
+  /* Smaller textures (WebGL2). Storage for a big colour texture is held back until its first upload:
+     picture data from memory -> scaled down until it fits the limit (at least once: half size); the
+     mip levels move up, level 0 is filtered down here. Anything else (render targets, copies, video)
+     -> full size, exactly as asked. */
+  try{
+    var G=window.WebGL2RenderingContext,P=G&&G.prototype;
+    if(P&&P.texStorage2D&&!P.__glTex){
+      P.__glTex=1;
+      var T2=0x0DE1,RGBA=0x1908,RGB=0x1907,UB=0x1401,PUB=0x88EC,AL=0x0CF5,RL=0x0CF2,SR=0x0CF3,SP=0x0CF4;
+      var FMT={0x8058:1,0x8051:1,0x8C43:1};       /* RGBA8, RGB8, SRGB8_ALPHA8 */
+      var o={};
+      ['texStorage2D','texSubImage2D','bindTexture','activeTexture','pixelStorei','bindBuffer','framebufferTexture2D','copyTexSubImage2D','generateMipmap','deleteTexture','compressedTexSubImage2D',
+       'drawArrays','drawElements','drawArraysInstanced','drawElementsInstanced','drawRangeElements','readPixels'].forEach(function(k){o[k]=P[k];});
+      var scratch=new Uint8Array(0);
+      var S=function(gl){return gl.__gls||(gl.__gls={unit:0,bound:[],pend:[],align:4,rl:0,sr:0,sp:0,pub:false});};
+      var cur=function(gl){var s=S(gl);return s.bound[s.unit]||null;};
+      var make=function(gl,x,small){
+        var i=x&&x.__glt;if(!i||i.st!=='p')return;
+        var s=S(gl),k=s.pend.indexOf(x);if(k>=0)s.pend.splice(k,1);
+        var c=cur(gl),re=c!==x;if(re)o.bindTexture.call(gl,T2,x);
+        if(small){i.st='h';o.texStorage2D.call(gl,T2,Math.max(1,i.lv-i.s),i.f,Math.max(1,i.w>>i.s),Math.max(1,i.h>>i.s));}
+        else{i.st='f';o.texStorage2D.call(gl,T2,i.lv,i.f,i.w,i.h);}
+        if(re)o.bindTexture.call(gl,T2,c);
+      };
+      var flush=function(gl){var s=gl.__gls;if(s&&s.pend.length){var a=s.pend.slice();for(var j=0;j<a.length;j++)make(gl,a[j],false);}};
+      /* Scale down by 2^sh: average of the 2x2 pixels at the centre of each block, colour weighted by
+         alpha so see-through pixels do not darken edges. Work grows with the output, not the input. */
+      var down=function(u8,w,h,bpp,stride,sh){
+        var f=1<<sh,ow=Math.max(1,w>>sh),oh=Math.max(1,h>>sh),n=ow*oh*bpp,c0=(f>>1)-1,out,p=0,y,x,r0,r1,x0,x1,a,b,c,d,t;
+        if(scratch.length<n)scratch=new Uint8Array(n);
+        out=scratch;
+        for(y=0;y<oh;y++){
+          r0=Math.min(y*f+c0,h-1)*stride;r1=Math.min(y*f+c0+1,h-1)*stride;
+          for(x=0;x<ow;x++){
+            x0=Math.min(x*f+c0,w-1)*bpp;x1=Math.min(x*f+c0+1,w-1)*bpp;
+            if(bpp===4){
+              a=u8[r0+x0+3];b=u8[r0+x1+3];c=u8[r1+x0+3];d=u8[r1+x1+3];t=a+b+c+d;
+              if(t===0||t===1020){
+                out[p]=(u8[r0+x0]+u8[r0+x1]+u8[r1+x0]+u8[r1+x1]+2)>>2;
+                out[p+1]=(u8[r0+x0+1]+u8[r0+x1+1]+u8[r1+x0+1]+u8[r1+x1+1]+2)>>2;
+                out[p+2]=(u8[r0+x0+2]+u8[r0+x1+2]+u8[r1+x0+2]+u8[r1+x1+2]+2)>>2;
+              }else{
+                out[p]=(u8[r0+x0]*a+u8[r0+x1]*b+u8[r1+x0]*c+u8[r1+x1]*d+(t>>1))/t|0;
+                out[p+1]=(u8[r0+x0+1]*a+u8[r0+x1+1]*b+u8[r1+x0+1]*c+u8[r1+x1+1]*d+(t>>1))/t|0;
+                out[p+2]=(u8[r0+x0+2]*a+u8[r0+x1+2]*b+u8[r1+x0+2]*c+u8[r1+x1+2]*d+(t>>1))/t|0;
+              }
+              out[p+3]=(t+2)>>2;p+=4;
+            }else{
+              out[p]=(u8[r0+x0]+u8[r0+x1]+u8[r1+x0]+u8[r1+x1]+2)>>2;
+              out[p+1]=(u8[r0+x0+1]+u8[r0+x1+1]+u8[r1+x0+1]+u8[r1+x1+1]+2)>>2;
+              out[p+2]=(u8[r0+x0+2]+u8[r0+x1+2]+u8[r1+x0+2]+u8[r1+x1+2]+2)>>2;p+=3;
+            }
+          }
+        }
+        return out.subarray(0,n);
+      };
+      P.activeTexture=function(u){S(this).unit=u-0x84C0;return o.activeTexture.apply(this,arguments);};
+      P.bindTexture=function(t,x){if(t===T2)S(this).bound[S(this).unit]=x||null;return o.bindTexture.apply(this,arguments);};
+      P.pixelStorei=function(k,v){var s=S(this);if(k===AL)s.align=v;else if(k===RL)s.rl=v;else if(k===SR)s.sr=v;else if(k===SP)s.sp=v;return o.pixelStorei.apply(this,arguments);};
+      P.bindBuffer=function(t,b){if(t===PUB)S(this).pub=!!b;return o.bindBuffer.apply(this,arguments);};
+      P.texStorage2D=function(t,lv,f,w,h){
+        var x=t===T2?cur(this):null,m=Math.max(w,h),sh=1;
+        if(x&&FMT[f]&&!x.__glt&&m>=MIN&&w>=2&&h>=2){
+          while((m>>sh)>MIN&&(Math.min(w,h)>>sh)>=2)sh++;
+          x.__glt={lv:lv,f:f,w:w,h:h,s:sh,st:'p'};S(this).pend.push(x);return;
+        }
+        return o.texStorage2D.apply(this,arguments);
+      };
+      P.texSubImage2D=function(t,lv,x0,y0,w,h,fmt,ty,src,soff){
+        var x=t===T2?cur(this):null,i=x&&x.__glt;
+        if(!i)return o.texSubImage2D.apply(this,arguments);
+        var s=S(this),view=arguments.length>=9&&src&&ArrayBuffer.isView(src)&&!s.pub,fit=view&&ty===UB&&(fmt===RGBA||fmt===RGB)&&!s.rl&&!s.sr&&!s.sp;
+        if(i.st==='p')make(this,x,fit&&x0===0&&y0===0&&w===Math.max(1,i.w>>lv)&&h===Math.max(1,i.h>>lv));
+        if(i.st!=='h')return o.texSubImage2D.apply(this,arguments);
+        var sh=i.s;
+        if(lv>=sh){var a=Array.prototype.slice.call(arguments);a[1]=lv-sh;return o.texSubImage2D.apply(this,a);}
+        if(lv>0||!fit)return;                    /* levels that were dropped, or data that cannot be scaled here */
+        var bpp=fmt===RGBA?4:3,al=s.align||4,stride=Math.ceil(w*bpp/al)*al;
+        var u8=new Uint8Array(src.buffer,src.byteOffset+(soff||0)*(src.BYTES_PER_ELEMENT||1));
+        var px=down(u8,w,h,bpp,stride,sh);
+        o.pixelStorei.call(this,AL,1);
+        o.texSubImage2D.call(this,T2,0,x0>>sh,y0>>sh,Math.max(1,w>>sh),Math.max(1,h>>sh),fmt,ty,px);
+        o.pixelStorei.call(this,AL,al);
+      };
+      var need=function(gl,x){if(x&&x.__glt&&x.__glt.st==='p')make(gl,x,false);};
+      P.framebufferTexture2D=function(t,att,tt,x){need(this,x);return o.framebufferTexture2D.apply(this,arguments);};
+      P.copyTexSubImage2D=function(t){if(t===T2)need(this,cur(this));return o.copyTexSubImage2D.apply(this,arguments);};
+      P.generateMipmap=function(t){if(t===T2)need(this,cur(this));return o.generateMipmap.apply(this,arguments);};
+      P.compressedTexSubImage2D=function(t){if(t===T2)need(this,cur(this));return o.compressedTexSubImage2D.apply(this,arguments);};
+      P.deleteTexture=function(x){var s=this.__gls;if(s&&x){var k=s.pend.indexOf(x);if(k>=0)s.pend.splice(k,1);}return o.deleteTexture.apply(this,arguments);};
+      ['drawArrays','drawElements','drawArraysInstanced','drawElementsInstanced','drawRangeElements','readPixels'].forEach(function(k){
+        if(o[k])P[k]=function(){var s=this.__gls;if(s&&s.pend.length)flush(this);return o[k].apply(this,arguments);};
+      });
+    }
+  }catch(e){}
+  return {on:true,level:level,raised:raised,tight:tight,rate:RATE,minTexture:MIN};
+})();
 /* Net: fast, fault-tolerant downloader shared by every game page.
    Parallel parts across several mirrors, retry + failover, stall detection, tail hedging,
    progress saved to Cache Storage so a reload resumes instead of starting over. gl-lean */
@@ -1358,7 +1519,7 @@ var Engine=(function(){
     if(t0)return;
     t0=Date.now();over=false;
     shield();
-    var s=el('.gl-stuck span');if(s)s.textContent='The engine is still starting. On an iPad this can take a minute or two.';
+    var s=el('.gl-stuck span');if(s)s.textContent='The engine is still starting. On a low-memory device this can take a minute or two.';
     var le=Loader.error,lh=Loader.hide;
     Loader.error=function(){stop();return le.apply(this,arguments);};
     Loader.hide=function(){stop();return lh.apply(this,arguments);};
