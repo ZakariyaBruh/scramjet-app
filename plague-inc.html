@@ -798,15 +798,38 @@ var LowMem=(function(){
   };
 })();
 
+/* Engine frames. gl-frames
+   Unity runs its game loop on timers when a game sets a frame rate (these do). On a slow device the timers
+   keep the page busy, and the browser seldom gets to show a frame: the game keeps running, but the picture
+   and the on-screen controls update only now and then (measured: 10 game frames a second, 0.7 shown).
+   The loop is moved onto the browser's display frames, so every game frame is shown and none is drawn for
+   nothing. A frame-rate cap the game asks for is still kept. */
+(function(){
+  'use strict';
+  if(window.__glFrames)return;
+  var st=window.setTimeout,raf=window.requestAnimationFrame,F=window.__glFrames={engine:0};
+  if(!st||!raf)return;
+  window.setTimeout=function(fn,ms){
+    if(typeof fn==='function'&&fn.name==='Browser_mainLoop_runner'){
+      var due=performance.now()+(+ms||0)-3;
+      var step=function(now){if(now<due){raf.call(window,step);return;}F.engine++;fn();};
+      raf.call(window,step);
+      return 0;
+    }
+    return st.apply(window,arguments);
+  };
+})();
+
 /* ?fps on the address: a small frame-rate readout in the top corner, to see how well a game runs here. */
 (function(){
   if(!/[?&]fps(?:=1)?(?:&|$)/.test(location.search))return;
-  var d=null,n=0,t=performance.now();
+  var d=null,n=0,t=performance.now(),e0=0;
   function tick(now){
     n++;
     if(now-t>=1000){
       if(!d&&document.body){d=document.createElement('div');d.id='gl-fps';d.style.cssText='position:fixed;left:6px;top:6px;z-index:2147483646;background:rgba(0,0,0,.65);color:#7f7;font:12px/1.4 ui-monospace,Menlo,monospace;padding:2px 7px;border-radius:4px;pointer-events:none';document.body.appendChild(d);}
-      if(d)d.textContent=Math.round(n*1000/(now-t))+' fps'+(window.LowMem&&LowMem.on?' · low-memory mode':'');
+      var e=window.__glFrames?__glFrames.engine:0;
+      if(d)d.textContent=Math.round(n*1000/(now-t))+' fps'+(e?' · game '+Math.round((e-e0)*1000/(now-t)):'')+(window.LowMem&&LowMem.on?' · low-memory mode':'');e0=e;
       n=0;t=now;
     }
     requestAnimationFrame(tick);
