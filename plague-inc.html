@@ -24,6 +24,9 @@ html.gl-popup .webgl-content{z-index:2147483300}
 .gl-err p{margin:14px 0 6px;color:#ff8d8d}.gl-err small{display:block;opacity:.7;margin-bottom:10px;max-height:34vh;overflow:auto;-webkit-overflow-scrolling:touch;word-break:break-all;white-space:pre-wrap;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace}
 body.gl-active .loading{visibility:hidden}
 .gl-ctl-btn:empty{display:none}
+.sk-hk .gl-ctl-btn:not(:empty)+.gl-lm-btn{margin-left:0}
+.hk-foot{flex-wrap:wrap;row-gap:4px}.sk-hk .gl-ctl-btn{white-space:nowrap}
+.gl-lm-btn[disabled]{opacity:.6;cursor:default}
 
 /* ═════ Hollow Knight — a title card in the dark ═════ */
 #gl-loader.sk-hk{background:radial-gradient(70% 60% at 78% 100%,#101a2c 0%,#07090f 60%,#030408 100%);color:#d7dce6;font-family:"Cormorant Garamond","Palatino Linotype",Georgia,serif}
@@ -217,13 +220,16 @@ html,body{margin:0;width:100%;height:100%;background:#000;overflow:hidden}
 <canvas id="unity-canvas" tabindex="-1"></canvas>
 <script>
 /* LowMem: on a low-memory device the browser closes a page that holds too much. gl-lowmem
-   Two settings, picked with the address: ?lowmem=1 is maximum small mode, ?lowmem=0 is normal.
-   Without either, low-memory devices (Apple mobile devices, or 4 GB of memory or less) get maximum small mode.
+   Two settings: maximum small mode and normal. The switch on the loading screen picks one and keeps it
+   for this game. The address can pick one for a visit: ?lowmem=1 is maximum small mode, ?lowmem=0 is
+   normal. Otherwise low-memory devices (Apple mobile devices, or 4 GB of memory or less) get maximum small mode.
    Maximum small mode:
    - Pictures: these games ship textures as DXT, which many devices cannot read, so the engine would
      unpack each one to 4 times its size. Where the device reads ASTC, DXT is converted to ASTC as it
      loads and stays compressed. Textures from 1024 px up are also made smaller (half size, or less for
      the largest), so none is bigger than 1024 px.
+   - Screen: the game draws at 75% of the page's size and the browser scales it up, so each frame is
+     less work and the full-screen buffers are smaller.
    - Sound: every clip is unpacked to raw samples; here at 24 kHz and in mono. */
 var LowMem=(function(){
   'use strict';
@@ -234,10 +240,21 @@ var LowMem=(function(){
   var sw=Math.min(screen.width,screen.height),sl=Math.max(screen.width,screen.height);
   var tight=ios&&((sw===768&&sl===1024)||(sw===810&&sl===1080)||(sw===834&&sl===1112));
   var small=ios||!!(navigator.deviceMemory&&navigator.deviceMemory<=4);
+  var KEY='gl-lowmem-mode:'+location.pathname,saved=null;
+  try{saved=localStorage.getItem(KEY);}catch(e){}
   var m=/[?&]lowmem(?:=([01]))?(?:&|$)/.exec(q);
-  var on=m?m[1]!=='0':small;
-  if(!on)return {on:false,tight:tight};
-  var RATE=24000,MIN=1024,state={on:true,tight:tight,rate:RATE,maxTexture:MIN,astc:false,converted:0,ms:0};
+  var on=m?m[1]!=='0':saved==='1'?true:saved==='0'?false:small;
+  var source=m?'address':(saved==='1'||saved==='0')?'saved':'device';
+  /* the switch on the loading screen: keep the choice for this game and start again (saved parts of the download are kept) */
+  function set(v){
+    try{localStorage.setItem(KEY,v?'1':'0');}catch(e){}
+    try{['pl_eng','hk_eng','silk_eng'].forEach(function(k){sessionStorage.removeItem(k);});}catch(e){}
+    var u=location.href;try{var x=new URL(u);x.searchParams.delete('lowmem');u=x.href;}catch(e){}
+    if(u===location.href)location.reload();else location.replace(u);
+  }
+  if(!on)return {on:false,tight:tight,auto:small,source:source,set:set,scale:1};
+  var RATE=24000,MIN=1024,SCALE=0.75;
+  var state={on:true,tight:tight,auto:small,source:source,set:set,rate:RATE,maxTexture:MIN,scale:SCALE,astc:false,converted:0,ms:0};
 
   try{
     var AC=window.AudioContext||window.webkitAudioContext;
@@ -735,6 +752,66 @@ var LowMem=(function(){
     }
   }catch(e){}
   return state;
+})();
+
+/* Cut-scene videos. gl-video
+   The engine plays them with a hidden <video> element and waits for the clip to end. When a clip cannot
+   be loaded or played here (missing file, a format this browser cannot play, a download that stalls), the
+   game would wait on a black screen. Instead, a one-second blank clip is played in its place, so the game
+   carries on. */
+(function(){
+  'use strict';
+  if(window.__glVideo)return;window.__glVideo=1;
+  var MP4='AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAANMbW9vdgAAAGxtdmhkAAAAAAAAAAAAAAAAAAAD6AAAA+gAAQAAAQAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAAnZ0cmFrAAAAXHRraGQAAAADAAAAAAAAAAAAAAABAAAAAAAAA+gAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAABAAAAAQAAAAAAAkZWR0cwAAABxlbHN0AAAAAAAAAAEAAAPoAAAAAAABAAAAAAHubWRpYQAAACBtZGhkAAAAAAAAAAAAAAAAAAAoAAAAKABVxAAAAAAALWhkbHIAAAAAAAAAAHZpZGUAAAAAAAAAAAAAAABWaWRlb0hhbmRsZXIAAAABmW1pbmYAAAAUdm1oZAAAAAEAAAAAAAAAAAAAACRkaW5mAAAAHGRyZWYAAAAAAAAAAQAAAAx1cmwgAAAAAQAAAVlzdGJsAAAAuXN0c2QAAAAAAAAAAQAAAKlhdmMxAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAABAAEABIAAAASAAAAAAAAAABFUxhdmM2MC4zMS4xMDIgbGlieDI2NAAAAAAAAAAAAAAAGP//AAAAL2F2Y0MBQsAe/+EAFmdCwB7ZHsBEAAADAAQAAAMAUDxYuSABAAZoy4BlEyAAAAAQcGFzcAAAAAEAAAABAAAAFGJ0cnQAAAAAAAAXGAAAFxgAAAAYc3R0cwAAAAAAAAABAAAACgAABAAAAAAUc3RzcwAAAAAAAAABAAAAAQAAABxzdHNjAAAAAAAAAAEAAAABAAAACgAAAAEAAAA8c3RzegAAAAAAAAAAAAAACgAAAocAAAALAAAACwAAAAoAAAAKAAAACgAAAAoAAAAKAAAACgAAAAoAAAAUc3RjbwAAAAAAAAABAAADfAAAAGJ1ZHRhAAAAWm1ldGEAAAAAAAAAIWhkbHIAAAAAAAAAAG1kaXJhcHBsAAAAAAAAAAAAAAAALWlsc3QAAAAlqXRvbwAAAB1kYXRhAAAAAQAAAABMYXZmNjAuMTYuMTAwAAAACGZyZWUAAALrbWRhdAAAAnMGBf//b9xF6b3m2Ui3lizYINkj7u94MjY0IC0gY29yZSAxNjQgcjMxMDggMzFlMTlmOSAtIEguMjY0L01QRUctNCBBVkMgY29kZWMgLSBDb3B5bGVmdCAyMDAzLTIwMjMgLSBodHRwOi8vd3d3LnZpZGVvbGFuLm9yZy94MjY0Lmh0bWwgLSBvcHRpb25zOiBjYWJhYz0wIHJlZj0zIGRlYmxvY2s9MTotMzotMyBhbmFseXNlPTB4MToweDExMSBtZT1oZXggc3VibWU9NyBwc3k9MSBwc3lfcmQ9Mi4wMDowLjcwIG1peGVkX3JlZj0xIG1lX3JhbmdlPTE2IGNocm9tYV9tZT0xIHRyZWxsaXM9MSA4eDhkY3Q9MCBjcW09MCBkZWFkem9uZT0yMSwxMSBmYXN0X3Bza2lwPTEgY2hyb21hX3FwX29mZnNldD0tNCB0aHJlYWRzPTEgbG9va2FoZWFkX3RocmVhZHM9MSBzbGljZWRfdGhyZWFkcz0wIG5yPTAgZGVjaW1hdGU9MSBpbnRlcmxhY2VkPTAgYmx1cmF5X2NvbXBhdD0wIGNvbnN0cmFpbmVkX2ludHJhPTAgYmZyYW1lcz0wIHdlaWdodHA9MCBrZXlpbnQ9MjUwIGtleWludF9taW49MTAgc2NlbmVjdXQ9NDAgaW50cmFfcmVmcmVzaD0wIHJjX2xvb2thaGVhZD00MCByYz1jcmYgbWJ0cmVlPTEgY3JmPTUxLjAgcWNvbXA9MC42MCBxcG1pbj0wIHFwbWF4PTY5IHFwc3RlcD00IGlwX3JhdGlvPTEuNDAgYXE9MToxLjIwAIAAAAAMZYiEBDOcmKAAIIeAAAAAB0GaOAhnOoAAAAAHQZpUAhnOoAAAAAZBmmAQznUAAAAGQZqAEM51AAAABkGaoD851AAAAAZBmsA/OdQAAAAGQZrgPznUAAAABkGbAD851AAAAAZBmyA7OdQ=';
+  var WEBM='GkXfo59ChoEBQveBAULygQRC84EIQoKEd2VibUKHgQJChYECGFOAZwEAAAAAAAKyEU2bdLpNu4tTq4QVSalmU6yBoU27i1OrhBZUrmtTrIHYTbuMU6uEElTDZ1OsggEeTbuMU6uEHFO7a1OsggKc7AEAAAAAAABZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVSalmsirXsYMPQkBNgI1MYXZmNjAuMTYuMTAwV0GNTGF2ZjYwLjE2LjEwMESJiECPQAAAAAAAFlSua8GuAQAAAAAAADjXgQFzxYjWoeV1NAMkvJyBACK1nIN1bmSIgQCGhVZfVlA4g4EBI+ODhAX14QDgibCBELqBEJqBAhJUw2f8c3OgY8CAZ8iaRaOHRU5DT0RFUkSHjUxhdmY2MC4xNi4xMDBzc9ZjwItjxYjWoeV1NAMkvGfIoUWjh0VOQ09ERVJEh5RMYXZjNjAuMzEuMTAyIGxpYnZweGfIoUWjiERVUkFUSU9ORIeTMDA6MDA6MDEuMDAwMDAwMDAwAB9DtnVA9+eBAKOjgQAAgBACAJ0BKhAAEAAARwiFhYiFhIgCAgAMDWAA/v+rUICjlYEAZACxAQABEBAAGAAYWC/0AAgAAKOVgQDIALEBAAEQEAAYABhYL/QACAAAo5WBASwAsQEAARAQABgAGFgv9AAIAACjlYEBkACxAQABEBAAGAAYWC/0AAgAAKOVgQH0ALEBAAEQEAAYABhYL/QACAAAo5WBAlgAsQEAARAQABgAGFgv9AAIAACjlYECvACxAQABEBAUYABhYL/QACAAAKOVgQMgALEBAAEQEAAYABhYL/QACAAAo5WBA4QAsQEAARAQABgAGFgv9AAIAAAcU7trkbuPs4EAt4r3gQHxggGf8IED';
+  var url={};
+  function blank(v){
+    var mp4=!!v.canPlayType('video/mp4; codecs="avc1.42E01E"'),k=mp4?'mp4':'webm';
+    if(!url[k]){var b=atob(mp4?MP4:WEBM),a=new Uint8Array(b.length);for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i);url[k]=URL.createObjectURL(new Blob([a],{type:'video/'+k}));}
+    return url[k];
+  }
+  function watch(v){
+    var swapped=false,timer=0,want=false;
+    function swap(why){
+      if(swapped)return;swapped=true;clearTimeout(timer);
+      try{console.warn('This video cannot be played here ('+why+'), so it is skipped: '+String(v.getAttribute('src')||'').slice(0,160));}catch(e){}
+      v.muted=true;                                        /* the stand-in has no sound; muted clips may always start */
+      v.src=blank(v);try{v.load();}catch(e){}
+      if(want){try{var p=v.play();if(p&&p.catch)p.catch(function(){});}catch(e){}}
+    }
+    function arm(){if(!timer&&!swapped)timer=setTimeout(function(){if(!swapped&&v.getAttribute('src')&&v.readyState<1)swap('nothing arrived in 25 s');},25000);}
+    /* added before the engine sets its own error handler, so this one runs first and can keep the error from it */
+    v.addEventListener('error',function(e){
+      if(swapped||!v.getAttribute('src'))return;           /* the engine clears src when it is done with a video */
+      e.stopImmediatePropagation();swap('error '+(v.error&&v.error.code));
+    });
+    v.addEventListener('loadedmetadata',function(){clearTimeout(timer);});
+    var op=v.play;
+    v.play=function(){want=true;arm();return op.apply(this,arguments);};
+    setTimeout(arm,0);
+  }
+  var ce=Document.prototype.createElement;
+  Document.prototype.createElement=function(tag){
+    var el=ce.apply(this,arguments);
+    try{if(typeof tag==='string'&&tag.toLowerCase()==='video')watch(el);}catch(e){}
+    return el;
+  };
+})();
+
+/* ?fps on the address: a small frame-rate readout in the top corner, to see how well a game runs here. */
+(function(){
+  if(!/[?&]fps(?:=1)?(?:&|$)/.test(location.search))return;
+  var d=null,n=0,t=performance.now();
+  function tick(now){
+    n++;
+    if(now-t>=1000){
+      if(!d&&document.body){d=document.createElement('div');d.id='gl-fps';d.style.cssText='position:fixed;left:6px;top:6px;z-index:2147483646;background:rgba(0,0,0,.65);color:#7f7;font:12px/1.4 ui-monospace,Menlo,monospace;padding:2px 7px;border-radius:4px;pointer-events:none';document.body.appendChild(d);}
+      if(d)d.textContent=Math.round(n*1000/(now-t))+' fps'+(window.LowMem&&LowMem.on?' · low-memory mode':'');
+      n=0;t=now;
+    }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
 })();
 /* Net: fast, fault-tolerant downloader shared by every game page.
    Parallel parts across several mirrors, retry + failover, stall detection, tail hedging,
@@ -1280,7 +1357,7 @@ function createLoader(cfg){
   var steps='<div class="gl-steps">'+cfg.steps.map(function(s){return '<span class="gl-step">'+s+'</span>';}).join('')+'</div>';
   var tail='<div class="gl-stuck"><span>Still loading. Slow connections take a while.</span><small class="gl-diag"></small><button type="button" data-a="retry">Retry</button><button type="button" data-a="hide">Hide this screen</button></div>'
     +'<div class="gl-err"><p></p><small></small><button type="button" data-a="retry">Try again</button><button type="button" data-a="clear">Clear saved files and retry</button></div>';
-  var ctl='<button type="button" class="gl-ctl-btn"></button>';
+  var ctl='<button type="button" class="gl-ctl-btn"></button><button type="button" class="gl-ctl-btn gl-lm-btn"></button>';
   var T={
    hk:'<div class="hk-ash"></div><div class="hk-wrap">'+steps
      +'<div class="hk-main"><h1 class="gl-title">'+cfg.parts.map(function(p){return '<span>'+p+'</span>';}).join('')+'</h1><div class="hk-num"><b class="gl-pct">0</b><i>%</i></div></div>'
@@ -1307,6 +1384,14 @@ function createLoader(cfg){
      +'<p class="ut-row ut-dim"><span class="gl-speed"></span><span class="gl-eta"></span></p><p class="gl-tip"></p>'+ctl+tail+'</div>'
   }[skin];
   root.innerHTML=T;document.body.appendChild(root);document.body.classList.add('gl-active');
+  /* Low-memory mode switch: saved for this game, the page restarts with it (finished downloads are kept). */
+  (function(b){
+    if(!b||!window.LowMem||!LowMem.set)return;
+    b.textContent='Low-memory mode: '+(LowMem.on?'on':'off');
+    b.title='Turn it '+(LowMem.on?'off':'on')+'. The page restarts; finished downloads are kept.';
+    b.setAttribute('aria-pressed',LowMem.on?'true':'false');
+    b.addEventListener('click',function(){b.disabled=true;b.textContent='Restarting…';LowMem.set(!LowMem.on);});
+  })(root.querySelector('.gl-lm-btn'));
   var $=function(s){return root.querySelector(s);};
   var stepEls=[].slice.call(root.querySelectorAll('.gl-step')),fill=$('.gl-fill'),pct=$('.gl-pct'),detail=$('.gl-detail'),status=$('.gl-status'),
       speedEl=$('.gl-speed'),etaEl=$('.gl-eta'),tip=$('.gl-tip'),needle=$('.sk-needle'),segs=[].slice.call(root.querySelectorAll('.gl-seg span')),ctlBtn=$('.gl-ctl-btn');
@@ -1626,7 +1711,7 @@ try{var _f=location.pathname;try{_f=decodeURIComponent(_f);}catch(e){}if(_f&&_f.
     const realAlert=window.alert;window.alert=function(){};
     try{await Net.script(LOADER);}finally{window.alert=realAlert;}
     let crashed=false;try{crashed=sessionStorage.getItem('pl_eng')==='1';sessionStorage.setItem('pl_eng','1');}catch(e){}
-    if(crashed)Loader.note('The last start ran out of memory. Close other apps and tabs for a better chance.');
+    if(crashed)Loader.note('The last start ran out of memory. Close other apps and tabs for a better chance'+(window.LowMem&&!LowMem.on?', or turn on low-memory mode below.':'.'));
     let fwUrl=FRAMEWORK;
     try{
       const fw=await framework;
@@ -1634,9 +1719,9 @@ try{var _f=location.pathname;try{_f=decodeURIComponent(_f);}catch(e){}if(_f&&_f.
     }catch(e){}
     Engine.begin();
     createUnityInstance(cv,Object.assign({
-      dataUrl:du,frameworkUrl:fwUrl,codeUrl:wu,streamingAssetsUrl:'StreamingAssets',
+      dataUrl:du,frameworkUrl:fwUrl,codeUrl:wu,streamingAssetsUrl:Net.abs('StreamingAssets'),
       companyName:'Ndemic Creations',productName:'Plague Inc',productVersion:'1.18.3.2',
-      devicePixelRatio:1,cacheControl:function(){return 'no-store';}
+      devicePixelRatio:(window.LowMem&&LowMem.scale)||1,cacheControl:function(){return 'no-store';}
     },Engine.config()),p=>{Loader.progress(p);Engine.progress(p,()=>{Net.unserve(du);set.release(2);});})
     .then(()=>{
       Engine.done();
