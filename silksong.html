@@ -174,7 +174,7 @@ body{margin:0}
     <script>
 /* Net: fast, fault-tolerant downloader shared by every game page.
    Parallel parts across several mirrors, retry + failover, stall detection, tail hedging,
-   progress saved to Cache Storage so a reload resumes instead of starting over. */
+   progress saved to Cache Storage so a reload resumes instead of starting over. gl-lean */
 var Net=(function(){
   'use strict';
   var T=window.__GL_TEST||{};
@@ -212,6 +212,36 @@ var Net=(function(){
   function download(url,o){
     var ctl=o.ctl||new AbortController(),stalled=false,tm=null,got=0;
     function arm(){clearTimeout(tm);tm=setTimeout(function(){stalled=true;ctl.abort();},o.stall||STALL);}
+    /* hand the body to o.sink as it arrives (nothing is kept here); a cut connection fails the sink too, so no half file is saved */
+    async function sinkTo(r,len,enc,jsd){
+      var netErr=null,body;
+      if(r.body&&r.body.getReader){
+        var rd=r.body.getReader();
+        body=new ReadableStream({
+          pull:function(ctrl){
+            return rd.read().then(function(s){
+              if(s.done){
+                if(len&&!enc&&got<len&&jsd){netErr=new Error('Connection dropped ('+got+' of '+len+' bytes)');ctrl.error(netErr);}
+                else if(o.minBytes&&got<o.minBytes){netErr=new Error('File is only '+got+' bytes, not real game data');ctrl.error(netErr);}
+                else ctrl.close();
+                return;
+              }
+              arm();got+=s.value.length;if(o.onChunk)o.onChunk(got);ctrl.enqueue(s.value);
+            },function(e){netErr=e||new Error('Read failed');ctrl.error(netErr);});
+          },
+          cancel:function(){try{rd.cancel();}catch(e){}}
+        });
+      }else{body=await r.blob();got=body.size;if(o.onChunk)o.onChunk(got);}
+      try{await o.sink(body);}
+      catch(e){
+        if(netErr)throw netErr;
+        if(ctl.signal.aborted)throw e;
+        try{ctl.abort();}catch(x){}
+        var x=new Error('Could not save the file ('+desc(e)+')');x.store=true;x.cause=e;throw x;
+      }
+      if(netErr)throw netErr;
+      return {size:got};
+    }
     arm();
     return (async function(){
       try{
@@ -222,6 +252,7 @@ var Net=(function(){
         var len=+r.headers.get('content-length')||0,enc=r.headers.get('content-encoding');
         if(len&&o.onLen)o.onLen(len);
         if(o.minBytes&&len&&len<o.minBytes)throw new Error('File is only '+len+' bytes, not real game data');
+        if(o.sink)return await sinkTo(r,len,enc,/(^|\.)jsdelivr\.net$/.test(new URL(url).hostname));
         var blob;
         if(r.body&&r.body.getReader){
           var rd=r.body.getReader(),ch=[];
@@ -267,9 +298,14 @@ var Net=(function(){
     try{if(total&&navigator.storage&&navigator.storage.estimate){var es=await within(navigator.storage.estimate(),3000);if(es&&es.quota&&es.quota-(es.usage||0)<total*1.1)s.ro=true;}}catch(e){}
     if(window.caches&&/^https?:$/.test(location.protocol)){
       try{
+        var had=true;try{had=await within(caches.has('gl-'+name+'-'+n),4000);}catch(e){}
         var c=await within(caches.open('gl-'+name+'-'+n),4000),key=function(i){return location.origin+'/__gl/'+name+'/'+i;};
-        s.ok=true;savedKind='cache';
+        s.ok=true;savedKind='cache';s.kind='cache';s.fresh=!had;
         s.get=async function(i){try{var r=await c.match(key(i));return r?await r.blob():null;}catch(e){return null;}};
+        s.keys=async function(){try{var ks=await within(c.keys(),8000),out={};ks.forEach(function(q){var m=/\/__gl\/[^\/]+\/(\d+)$/.exec(q.url||'');if(m)out[+m[1]]=1;});return out;}catch(e){return null;}};
+        s.open=function(i){return c.match(key(i));};
+        s.sink=function(i){return function(body){return c.put(key(i),new Response(body,{headers:{'Content-Type':'application/octet-stream'}}));};};
+        s.drop=function(i){return c.delete(key(i)).catch(function(){});};
         s.put=async function(i,b){if(s.ro)return;await c.put(key(i),new Response(new Blob([await b.arrayBuffer()])));};
         try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}
         return s;
@@ -289,6 +325,7 @@ var Net=(function(){
   }
   function clear(){
     var jobs=[];
+    try{for(var i=localStorage.length-1;i>=0;i--){var lk=localStorage.key(i);if(lk&&lk.indexOf('gl-sz-')===0)localStorage.removeItem(lk);}}catch(e){}
     if(window.caches)jobs.push(caches.keys().then(function(ks){return Promise.all(ks.filter(function(k){return k.indexOf('gl-')===0;}).map(function(k){return caches.delete(k);}));}).catch(function(){}));
     if(window.indexedDB)jobs.push(new Promise(function(res){try{var r=indexedDB.deleteDatabase('gl-saved');r.onsuccess=r.onerror=r.onblocked=function(){res();};setTimeout(res,3000);}catch(e){res();}}));
     return Promise.all(jobs);
@@ -301,16 +338,21 @@ var Net=(function(){
     });
   }
 
-  /* Download many parts (ordered) with several workers per mirror. Resolves to Blob[] in order. */
+  /* Download many parts (ordered) with several workers per mirror. Resolves to Blob[] in order.
+     With o.lean each part is streamed straight into Cache Storage instead of being kept in memory,
+     and the result is a part set (see makeSet) the engine reads through serve()/source(). */
   function fetchAll(urls,o){
     o=o||{};
     var n=urls.length;
     var tasks=urls.map(function(u,i){
       var map={},opts=mk(u);opts.forEach(function(x){map[x.key]=x.url;});
-      return {i:i,abs:u,map:map,opts:opts,done:false,blob:null,size:0,expect:0,bytes:0,live:{},ctl:{},skip:{},rounds:0,wait:0,started:0,running:0,err:null};
+      return {i:i,abs:u,map:map,opts:opts,done:false,blob:null,cached:false,size:0,expect:0,bytes:0,live:{},ctl:{},skip:{},rounds:0,wait:0,started:0,running:0,err:null};
     });
     var hosts=tasks[0].opts.map(function(x){return {key:x.key,tier:x.tier,dead:false,streak:0,ok:0,workers:0};});
     var finished=false,doneN=0,persistQ=[],persisting=false,store=null,retries=0,durs=[],lastTick=0;
+    var lean=false,SZK='gl-sz-'+o.name+'-'+n,sizes={};
+    try{sizes=JSON.parse(localStorage.getItem(SZK)||'{}')||{};}catch(e){sizes={};}
+    function saveSizes(){try{localStorage.setItem(SZK,JSON.stringify(sizes));}catch(e){}}
     return new Promise(function(resolve,reject){
       function fail(e){if(finished)return;finished=true;tasks.forEach(function(t){Object.keys(t.ctl).forEach(function(k){t.ctl[k].__cancel=1;t.ctl[k].abort();});});reject(e);}
       function progress(force){
@@ -361,14 +403,17 @@ var Net=(function(){
           t.wait=Date.now()+Math.min(6000,T.backoff||800*Math.pow(2,t.rounds-1));
         }
       }
-      function complete(t,h,blob,ms){
+      /* blob: the part held in memory; or null when it went straight into saved files (size given) */
+      function complete(t,h,blob,ms,size){
         if(t.done)return;
-        t.done=true;t.blob=blob;t.size=blob.size;t.bytes=blob.size;
+        t.done=true;
+        if(blob){t.blob=blob;size=blob.size;}else{t.cached=true;sizes[t.i]=size;saveSizes();}
+        t.size=size;t.bytes=size;
         Object.keys(t.ctl).forEach(function(k){if(k!==h.key){t.ctl[k].__cancel=1;t.ctl[k].abort();}});
-        h.ok++;h.streak=0;var st=stat(h.key);st.ok++;st.bytes+=blob.size;st.ms+=ms;durs.push(ms);
-        if(store&&store.ok){persistQ.push(t);if(!persisting)drain();}
+        h.ok++;h.streak=0;var st=stat(h.key);st.ok++;st.bytes+=size;st.ms+=ms;durs.push(ms);
+        if(blob&&store&&store.ok){persistQ.push(t);if(!persisting)drain();}
         doneN++;progress(true);
-        if(doneN===n){finished=true;flush().then(function(){resolve(tasks.map(function(x){return x.blob;}));});}
+        if(doneN===n){finished=true;flush().then(function(){resolve(result());});}
       }
       /* let the copies being saved finish before the page carries on: saving while the game starts costs memory at the worst moment */
       function flush(){
@@ -387,6 +432,50 @@ var Net=(function(){
         while(persistQ.length){var t=persistQ.shift();try{await store.put(t.i,t.blob);}catch(e){store.ok=false;persistQ.length=0;}}
         persisting=false;
       }
+      function result(){
+        if(!o.lean)return tasks.map(function(x){return x.blob;});
+        return makeSet();
+      }
+      /* The parts, wherever each one lives: in memory (blob) or in saved files (read back in pieces when the engine asks). */
+      function makeSet(){
+        var bl=tasks.map(function(t){return t.blob;}),sz=tasks.map(function(t){return t.size;});
+        var set={n:n,sizes:sz,blobs:bl,lean:tasks.some(function(t){return t.cached;})};
+        function gone(i){
+          var e=new Error('Part '+(i+1)+' of the saved game files is missing or damaged. It will be downloaded again.');e.shown=true;
+          set.bad(i);return e;
+        }
+        set.open=async function(i){
+          if(bl[i])return bl[i].stream?bl[i].stream():new Response(bl[i]).body;
+          var r=null;try{r=await store.open(i);}catch(e){}
+          if(!r||!r.body)throw gone(i);
+          return r.body;
+        };
+        set.buf=async function(i){
+          if(bl[i])return await bl[i].arrayBuffer();
+          var r=null;try{r=await store.open(i);}catch(e){}
+          if(!r)throw gone(i);
+          return await r.arrayBuffer();
+        };
+        set.blob=async function(i){
+          if(bl[i])return bl[i];
+          var r=null;try{r=await store.open(i);}catch(e){}
+          if(!r)throw gone(i);
+          return await r.blob();
+        };
+        /* a saved part is not what was recorded: forget it so it is downloaded again, and reload once to do that now */
+        set.bad=function(i){
+          delete sizes[i];saveSizes();
+          var go=function(){try{if(sessionStorage.getItem('gl_fix')!=='1'){sessionStorage.setItem('gl_fix','1');location.reload();}}catch(e){}};
+          Promise.resolve(store&&store.drop?store.drop(i):null).then(go,go);
+        };
+        /* drop the in-memory parts in [a,b) once the engine has read them */
+        set.release=function(a,b){
+          a=a||0;b=b==null?n:b;
+          for(var i=a;i<b;i++){bl[i]=null;tasks[i].blob=null;}
+          try{sessionStorage.removeItem('gl_fix');}catch(e){}
+        };
+        return set;
+      }
       async function worker(h){
         while(!finished&&!h.dead){
           if(navigator.onLine===false){if(o.onStatus)o.onStatus('Waiting for connection');await waitOnline();if(o.onStatus)o.onStatus('');continue;}
@@ -395,14 +484,16 @@ var Net=(function(){
           if(!t.running)t.started=Date.now();
           t.running++;
           var ctl=new AbortController();t.ctl[h.key]=ctl;t.live[h.key]=0;
-          var t0=performance.now();
+          var t0=performance.now(),direct=lean;
           try{
-            var blob=await download(t.map[h.key],{ctl:ctl,minBytes:o.minBytes,
+            var got=await download(t.map[h.key],{ctl:ctl,minBytes:o.minBytes,sink:direct?store.sink(t.i):null,
               onLen:function(l){t.expect=l;},
               onChunk:function(g){t.live[h.key]=g;var m=0;for(var k in t.live)if(t.live[k]>m)m=t.live[k];t.bytes=m;progress();}});
-            complete(t,h,blob,performance.now()-t0);
+            if(direct)complete(t,h,null,performance.now()-t0,got.size);
+            else complete(t,h,got,performance.now()-t0);
           }catch(e){
             if(t.done||finished||ctl.__cancel){}
+            else if(e&&e.store){lean=false;}        /* saved files are full or refused: keep the remaining parts in memory instead */
             else if(navigator.onLine===false){}
             else failure(t,h,e);
           }finally{
@@ -414,15 +505,107 @@ var Net=(function(){
       }
       (async function(){
         store=await openStore(o.name,n,o.total);
-        if(store.ok){
+        lean=!!(o.lean&&store.ok&&store.kind==='cache'&&!store.ro);
+        /* the size list says which parts are saved; the cache index is only read when there is no list yet
+           (asking for it makes some browsers read every saved file) */
+        if(store.fresh){sizes={};saveSizes();}       /* the saved files are gone (cleared by the browser): so is the list */
+        var have=null,listed=Object.keys(sizes).length>0;
+        if(lean){if(listed){have={};for(var q in sizes)have[q]=1;}else have=await store.keys();}
+        if(lean&&!have)lean=false;
+        if(lean){
+          /* parts already saved: only their names and sizes are needed now, the data stays on disk */
+          var legacy=0;
+          for(var j=0;j<n;j++){
+            var t=tasks[j];if(!have[t.i])continue;
+            var sz=+sizes[t.i]||0;
+            if(!sz){                                   /* saved by an older version of this page: measure it once */
+              if(!legacy++&&o.onStatus)o.onStatus('Checking saved files');
+              try{var r=await store.open(t.i),b=r&&await r.blob();sz=b?b.size:0;b=null;r=null;}catch(e){sz=0;}
+              if(sz)sizes[t.i]=sz;
+            }
+            if(sz>0){t.done=true;t.cached=true;t.size=sz;doneN++;}
+          }
+          if(!listed){for(var k in sizes)if(!have[k])delete sizes[k];saveSizes();}
+          if(doneN&&o.onResume)o.onResume(doneN,n);
+          progress(true);
+        }else if(store.ok){
           await Promise.all(tasks.map(async function(t){var b=await store.get(t.i);if(b&&b.size){t.done=true;t.blob=b;t.size=b.size;doneN++;}}));
           if(doneN&&o.onResume)o.onResume(doneN,n);
           progress(true);
         }
-        if(doneN===n){finished=true;return resolve(tasks.map(function(x){return x.blob;}));}
+        if(doneN===n){finished=true;return resolve(result());}
         rebalance();
       })().catch(fail);
     });
+  }
+
+  /* The engine asks for its files by URL. A part set that lives in saved files is handed over through a
+     made-up address answered here, read back piece by piece, so the game data is held in memory once (by the engine). */
+  var LEAN={},leanN=0,leanHooked=false;
+  function leanResponse(e){
+    var set=e.set,i=e.from,total=0,k,prev=null,wasm=e.type==='application/wasm';
+    for(k=e.from;k<e.to;k++)total+=set.sizes[k];
+    /* One whole part per step. The engine copies each one into its own buffer before asking for the next,
+       so the previous part is let go right away (transfer(0) frees it now instead of at the next garbage collection). */
+    function drop(){if(prev&&!wasm&&prev.transfer){try{prev.transfer(0);}catch(x){}}prev=null;}
+    var rs=new ReadableStream({
+      pull:async function(ctrl){
+        drop();
+        if(i>=e.to){ctrl.close();return;}
+        var ab=await set.buf(i);
+        if(ab.byteLength!==set.sizes[i]){var bad=i;set.bad(bad);throw new Error('Part '+(bad+1)+' of the saved game files has the wrong size ('+ab.byteLength+' of '+set.sizes[bad]+' bytes)');}
+        i++;prev=ab;ctrl.enqueue(new Uint8Array(ab));
+      },
+      cancel:function(){prev=null;}
+    },{highWaterMark:0});
+    return new Response(rs,{status:200,headers:{'Content-Type':e.type,'Content-Length':String(total)}});
+  }
+  function serve(set,from,to,type){
+    if(Array.isArray(set))set={blobs:set,lean:false};
+    if(!set.lean)return URL.createObjectURL(new Blob(set.blobs.slice(from,to),type?{type:type}:{}));
+    var u=location.origin+'/__gl_lean/'+(++leanN)+(type==='application/wasm'?'/code.wasm':'/data.bin');
+    LEAN[u]={set:set,from:from,to:to,type:type||'application/octet-stream'};
+    if(!leanHooked){
+      leanHooked=true;
+      var prev=window.fetch;
+      window.fetch=function(resource,options){
+        var k='';
+        try{k=typeof resource==='string'?resource:(resource&&resource.url)||String(resource);}catch(x){}
+        var e=LEAN[k];
+        if(!e&&k&&k.indexOf('__gl_lean/')>=0){try{e=LEAN[new URL(k,document.baseURI).href];}catch(x){}}
+        if(e)return Promise.resolve(leanResponse(e));
+        return prev.apply(this,arguments);
+      };
+    }
+    return u;
+  }
+  function unserve(u){
+    if(!u)return;
+    if(LEAN[u]){delete LEAN[u];return;}
+    try{URL.revokeObjectURL(u);}catch(e){}
+  }
+  /* Random access over a part set without joining it in memory: {size, range(a,b) -> Promise<Blob>}.
+     A set held in memory becomes one plain Blob instead. */
+  function source(set){
+    if(Array.isArray(set))set={blobs:set,lean:false};
+    if(!set.lean){var whole=new Blob(set.blobs);if(set.release)set.release();return whole;}
+    var n=set.n,offs=[0],k,lru=[];
+    for(k=0;k<n;k++)offs.push(offs[k]+set.sizes[k]);
+    async function part(i){
+      for(var j=0;j<lru.length;j++)if(lru[j].i===i)return lru[j].b;
+      var b=await set.blob(i);
+      if(b.size!==set.sizes[i]){set.bad(i);throw new Error('Part '+(i+1)+' of the saved game files has the wrong size ('+b.size+' of '+set.sizes[i]+' bytes)');}
+      lru.unshift({i:i,b:b});if(lru.length>3)lru.pop();
+      return b;
+    }
+    function find(p){var lo=0,hi=n-1;while(lo<hi){var mid=(lo+hi+1)>>1;if(offs[mid]<=p)lo=mid;else hi=mid-1;}return lo;}
+    return {size:offs[n],lean:true,range:async function(a,b){
+      if(b>offs[n])b=offs[n];if(a<0)a=0;
+      if(a>=b)return new Blob([]);
+      var out=[],i=find(a);
+      while(a<b&&i<n){var pb=await part(i),s=a-offs[i],e=Math.min(b,offs[i+1])-offs[i];out.push(pb.slice(s,e));a=offs[i]+e;i++;}
+      return new Blob(out);
+    }};
   }
 
   /* One small resource with failover (used to warm files the engine will request itself). */
@@ -524,20 +707,22 @@ var Net=(function(){
     }catch(x){}
     return false;
   }
-  return {heal:heal,hardenFetch:hardenFetch,fetchAll:fetchAll,getBlob:getBlob,script:script,maybeSwitch:maybeSwitch,explain:explain,where:where,clear:clear,abs:abs,sleep:sleep,nativeFetch:nativeFetch,stat:stat};
+  return {serve:serve,unserve:unserve,source:source,heal:heal,hardenFetch:hardenFetch,fetchAll:fetchAll,getBlob:getBlob,script:script,maybeSwitch:maybeSwitch,explain:explain,where:where,clear:clear,abs:abs,sleep:sleep,nativeFetch:nativeFetch,stat:stat};
 })();
-/* Zip: read a big ZIP straight from a Blob (no copy into memory). Entries are unpacked on demand. */
+/* Zip: read a big ZIP straight from a Blob or from saved parts (no copy into memory). Entries are unpacked on demand. */
 var Zip=(function(){
   'use strict';
   var dec=new TextDecoder('utf-8');
   function u16(d,o){return d.getUint16(o,true);}
   function u32(d,o){return d.getUint32(o,true);}
   function u64(d,o){return d.getUint32(o,true)+d.getUint32(o+4,true)*4294967296;}
+  /* bytes [a,b) of a Blob, or of a source made by Net.source() */
+  function rd(src,a,b){return src.range?src.range(a,b):Promise.resolve(src.slice(a,b));}
 
   async function open(blob){
     var size=blob.size;
     if(size<22)throw new Error('ZIP file is too small ('+size+' bytes)');
-    var tail=Math.min(size,65535+22+20),tb=await blob.slice(size-tail).arrayBuffer(),d=new DataView(tb),i=-1,j;
+    var tail=Math.min(size,65535+22+20),tb=await (await rd(blob,size-tail,size)).arrayBuffer(),d=new DataView(tb),i=-1,j;
     for(j=tb.byteLength-22;j>=0;j--){
       if(d.getUint32(j,true)===0x06054b50&&j+22+u16(d,j+20)<=tb.byteLength){i=j;break;}
     }
@@ -546,12 +731,12 @@ var Zip=(function(){
     if(u16(d,i+10)===0xFFFF||cdSize===0xFFFFFFFF||cdOff===0xFFFFFFFF){
       var l=i-20;
       if(l<0||d.getUint32(l,true)!==0x07064b50)throw new Error('ZIP64 locator missing');
-      var zoff=u64(d,l+8),z=new DataView(await blob.slice(zoff,zoff+56).arrayBuffer());
+      var zoff=u64(d,l+8),z=new DataView(await (await rd(blob,zoff,zoff+56)).arrayBuffer());
       if(z.getUint32(0,true)!==0x06064b50)throw new Error('ZIP64 end record invalid');
       cdSize=u64(z,40);cdOff=u64(z,48);
     }
     if(cdOff+cdSize>size)throw new Error('ZIP directory is outside the file (incomplete download)');
-    var cb=await blob.slice(cdOff,cdOff+cdSize).arrayBuffer(),c=new DataView(cb),bytes=new Uint8Array(cb),p=0,list=[];
+    var cb=await (await rd(blob,cdOff,cdOff+cdSize)).arrayBuffer(),c=new DataView(cb),bytes=new Uint8Array(cb),p=0,list=[];
     while(p+46<=cb.byteLength&&c.getUint32(p,true)===0x02014b50){
       var flags=u16(c,p+8),method=u16(c,p+10),csize=u32(c,p+20),usize=u32(c,p+24),nl=u16(c,p+28),el=u16(c,p+30),cm=u16(c,p+32),lho=u32(c,p+42);
       var name=dec.decode(bytes.subarray(p+46,p+46+nl));
@@ -581,9 +766,9 @@ var Zip=(function(){
 
   async function data(z,e){
     if(e.enc)throw new Error('ZIP entry is encrypted: '+e.name);
-    var h=new DataView(await z.blob.slice(e.lho,e.lho+30).arrayBuffer());
+    var h=new DataView(await (await rd(z.blob,e.lho,e.lho+30)).arrayBuffer());
     if(h.getUint32(0,true)!==0x04034b50)throw new Error('Bad ZIP entry header for '+e.name);
-    var start=e.lho+30+u16(h,26)+u16(h,28),raw=z.blob.slice(start,start+e.csize);
+    var start=e.lho+30+u16(h,26)+u16(h,28),raw=await rd(z.blob,start,start+e.csize);
     if(e.method===0)return raw;
     if(e.method===8){
       if(typeof DecompressionStream==='undefined'){var x=new Error('This browser cannot unpack ZIP files directly');x.nodec=true;throw x;}
@@ -1064,6 +1249,7 @@ async function unpackWithJSZip(zipBlob) {
       });
     }
   }
+  if (zipBlob.range) zipBlob = await zipBlob.range(0, zipBlob.size);
   const zip = await JSZip.loadAsync(zipBlob);
   const files = Object.values(zip.files).filter(f => !f.dir);
   const full = {}, by = {};
@@ -1181,9 +1367,26 @@ async function startUnity() {
         Loader.error("This browser cannot unpack the game files. Update it (Safari 16.4 or newer on an iPad, or a current Chrome) and open this page again.");
         return;
       }
+      /* 810x1080 is the screen of the 10.2-inch iPads (7th to 9th generation), which all have 3 GB of memory */
+      let ack = false; try { ack = localStorage.getItem("silk_3gb_ok") === "1"; } catch (e) {}
+      if (!ack && (navigator.maxTouchPoints || 0) > 1 && Math.min(screen.width, screen.height) === 810 && Math.max(screen.width, screen.height) === 1080) {
+        Loader.error("This iPad has 3 GB of memory. Silksong needs more than Safari gives a page there (the game alone reserves 2 GB), so it will most likely close while starting, after a 1.94 GB download. Hollow Knight and Plague Inc. need less.", () => {
+          try { localStorage.setItem("silk_3gb_ok", "1"); } catch (e) {}
+          location.reload();
+        });
+        const box = document.querySelector("#gl-loader .gl-err");
+        if (box) {
+          box.querySelector("p").textContent = "Before you start";
+          const b = box.querySelectorAll("button");
+          if (b[0]) b[0].textContent = "Start anyway";
+          if (b[1]) b[1].style.display = "none";
+        }
+        Loader.status("Read this first");
+        return;
+      }
       Loader.stage(0, "Downloading game data");
       const parts = await Net.fetchAll(getParts("StreamingAssets/aa/WebGL.zip", 1, 100).map(Net.abs), {
-        name: "silk", total: TOTAL_BYTES,
+        lean: true, name: "silk", total: TOTAL_BYTES,
         onProgress: (l, t) => Loader.bytes(l, t),
         onRetry: n => Loader.note(n + (n === 1 ? " retry" : " retries")),
         onStatus: s => Loader.status(s || "Downloading game data"),
@@ -1191,9 +1394,7 @@ async function startUnity() {
       });
       Net.maybeSwitch();
       Loader.stage(1, "Reading game files");
-      const zipBlob = new Blob(parts);
-      parts.length = 0;
-      await prepareZip(zipBlob);
+      await prepareZip(Net.source(parts));
     }
     await startUnity();
   } catch (err) {
