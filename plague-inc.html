@@ -770,53 +770,138 @@ var LowMem=(function(){
     if(!url[k]){var b=atob(mp4?MP4:WEBM),a=new Uint8Array(b.length);for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i);url[k]=URL.createObjectURL(new Blob([a],{type:'video/'+k}));}
     return url[k];
   }
-  var SRC=Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype,'src'),MAXCOPY=64*1024*1024;
+  var MP=HTMLMediaElement.prototype,SRC=Object.getOwnPropertyDescriptor(MP,'src'),MUTED=Object.getOwnPropertyDescriptor(MP,'muted');
+  var PLAY=MP.play,PAUSE=MP.pause,nfetch=window.fetch,MAXCOPY=48*1024*1024;
   function cross(u){try{var x=new URL(u,document.baseURI);return /^https?:$/.test(x.protocol)&&x.origin!==location.origin;}catch(e){return false;}}
+  function abortErr(){try{return new DOMException('The play() request was interrupted','AbortError');}catch(e){var x=new Error('interrupted');x.name='AbortError';return x;}}
+  function warn(m){try{console.warn(m);}catch(e){}}
+  /* Videos started without sound (the browser wanted a tap first) get their sound back at the next tap or key. */
+  var GEST=['touchend','pointerup','mouseup','click','keydown'],hushed=[];
+  function onGesture(e){
+    if(e&&e.isTrusted===false)return;
+    var ua=navigator.userActivation;if(ua&&ua.isActive===false)return;
+    var a=hushed;hushed=[];GEST.forEach(function(t){window.removeEventListener(t,onGesture,true);});
+    for(var i=0;i<a.length;i++){try{a[i]();}catch(x){}}
+  }
+  var hintEl=null,hintN=0;
+  function hint(d){
+    hintN=Math.max(0,hintN+d);
+    if(hintN&&!hintEl&&document.body){hintEl=document.createElement('div');hintEl.className='gl-tap';hintEl.textContent='Tap to continue';
+      hintEl.style.cssText='position:fixed;left:50%;bottom:12%;transform:translateX(-50%);z-index:2147483646;background:rgba(0,0,0,.7);color:#fff;font:600 16px/1.2 system-ui,-apple-system,sans-serif;padding:10px 18px;border-radius:999px;pointer-events:none';
+      document.body.appendChild(hintEl);}
+    if(hintEl)hintEl.style.display=hintN?'':'none';
+  }
+  function hush(fn){if(!hushed.length)GEST.forEach(function(t){window.addEventListener(t,onGesture,true);});hushed.push(fn);}
+  /* Fetch a whole video, unless it is too big to hold in memory (then null). alive() is called as data arrives. */
+  function copyOf(u,sig,alive){
+    if(typeof nfetch!=='function')return Promise.resolve(null);
+    return nfetch.call(window,new URL(u,document.baseURI).href,{mode:'cors',credentials:'omit',signal:sig}).then(function(r){
+      if(!r.ok)throw new Error('HTTP '+r.status);
+      var n=+r.headers.get('content-length')||0,type=r.headers.get('content-type')||'';
+      if(n>MAXCOPY){try{r.body&&r.body.cancel();}catch(e){}return null;}
+      if(!r.body||!r.body.getReader)return r.blob();
+      var rd=r.body.getReader(),parts=[],got=0;
+      return (function pump(){return rd.read().then(function(x){
+        if(x.done)return new Blob(parts,{type:type});
+        alive();got+=x.value.byteLength;
+        if(got>MAXCOPY){try{rd.cancel();}catch(e){}return null;}
+        parts.push(x.value);return pump();
+      });})();
+    });
+  }
   function watch(v){
-    var swapped=false,timer=0,want=false,loading=false,token=0,copy=null,orig='';
+    var swapped=false,want=false,loading=false,token=0,copy=null,ctl=null,pend=[],wantMuted=false,forced=false,waiting=false,hushOn=false,timer=0,tick=0,last=-1,lastAt=0,orig='';
     function real(u){SRC.set.call(v,u);}
-    function start(){if(want){try{var p=HTMLMediaElement.prototype.play.call(v);if(p&&p.catch)p.catch(function(){});}catch(e){}}}
-    function swap(why){
-      if(swapped)return;swapped=true;clearTimeout(timer);
-      try{console.warn('This video cannot be played here ('+why+'), so it is skipped: '+String(orig||v.getAttribute('src')||'').slice(0,160));}catch(e){}
-      v.muted=true;                                        /* the stand-in has no sound; muted clips may always start */
-      v.src=blank(v);try{v.load();}catch(e){}
-      start();
+    function mute(){MUTED.set.call(v,wantMuted||forced);}
+    function settle(ok,err){var a=pend;pend=[];a.forEach(function(p){try{if(ok)p[0]();else p[1](err);}catch(e){}});}
+    function stop(){clearTimeout(timer);timer=0;clearInterval(tick);tick=0;}
+    function attempt(ok,bad){var p;try{p=PLAY.call(v);}catch(e){p=Promise.reject(e);}Promise.resolve(p).then(ok,bad);}
+    /* start playback now; the game's play() promises follow the outcome */
+    function go(){
+      if(!want||loading)return;
+      var silent=MUTED.get.call(v);                         /* as it was asked: the game may change it meanwhile */
+      attempt(playing,function(e){
+        if(!e||e.name!=='NotAllowedError'){settle(false,e);return;}
+        if(silent){refused(e);return;}
+        /* the browser wants a tap before a video with sound starts: start it without sound, so the game goes on */
+        forced=true;mute();
+        attempt(function(){playing();warn('This video started without sound because the browser wants a tap first; sound comes on at the next tap.');},refused);
+      });
     }
-    function arm(){if(!timer&&!swapped)timer=setTimeout(function(){timer=0;if(swapped)return;if(loading){arm();return;}if(v.getAttribute('src')&&v.readyState<1)swap('nothing arrived in 25 s');},25000);}
-    /* A video from another site is fetched by the page and played from a local copy. Some browsers (Safari
-       with WebM) refuse to hand the engine frames of a video from another site even when that site allows
-       it, and the engine stops with "SecurityError: The operation is insecure". A local copy is never refused. */
-    if(SRC&&SRC.set)Object.defineProperty(v,'src',{configurable:true,enumerable:true,
-      get:function(){return SRC.get.call(v);},
-      set:function(u){
-        u=u==null?'':String(u);token++;loading=false;
-        if(copy){URL.revokeObjectURL(copy);copy=null;}
-        if(!u||!cross(u)||swapped){real(u);return;}
-        var my=token;orig=u;loading=true;
-        fetch(new URL(u,document.baseURI).href,{mode:'cors',credentials:'omit'}).then(function(r){
-          if(!r.ok)throw new Error('HTTP '+r.status);
-          var n=+r.headers.get('content-length')||0;
-          if(n>MAXCOPY)return null;                          /* too big to hold in memory: play it from the site */
-          return r.blob();
-        }).then(function(b){
-          if(my!==token)return;loading=false;
-          if(!b){real(u);start();return;}
-          copy=URL.createObjectURL(b);real(copy);start();
-        },function(e){
-          if(my!==token)return;loading=false;
-          swap('download failed: '+(e&&e.message||e));
-        });
-      }});
+    function playing(){unwait();settle(true);if(forced&&!swapped&&!hushOn){hushOn=true;hush(function(){hushOn=false;unhush();});}}
+    /* at the next tap the sound comes back; a browser that pauses the video for that gets it back without sound */
+    function unhush(){
+      if(swapped||!forced)return;forced=false;mute();
+      setTimeout(function(){
+        if(!want||swapped||!v.paused||v.ended)return;
+        forced=true;mute();attempt(playing,refused);
+      },400);
+    }
+    /* even a silent start was refused (Low Power Mode does this): it starts at the next tap */
+    function refused(e){
+      settle(false,e);if(waiting)return;waiting=true;hint(1);
+      hush(function(){if(!waiting)return;unwait();forced=false;mute();go();});
+    }
+    function unwait(){if(waiting){waiting=false;hint(-1);}}
+    function swap(why){
+      if(swapped)return;swapped=true;loading=false;token++;clearTimeout(timer);timer=0;
+      if(ctl){try{ctl.abort();}catch(e){}ctl=null;}
+      warn('This video cannot be played here ('+why+'), so it is skipped: '+String(orig||'').slice(0,160));
+      forced=true;mute();                                  /* the stand-in has no sound; muted clips may always start */
+      if(copy){URL.revokeObjectURL(copy);copy=null;}
+      real(blank(v));try{v.load();}catch(e){}
+      go();
+    }
+    /* nothing loaded in time: skip the video */
+    function deadline(ms,why){clearTimeout(timer);timer=setTimeout(function(){timer=0;if(!swapped&&!loading&&v.getAttribute('src')&&v.readyState<1)swap(why);},ms);}
+    /* playing but not moving for 15 s (while the page is shown): skip the video, so the game cannot wait forever */
+    function minder(){
+      if(tick)return;last=-1;lastAt=Date.now();
+      tick=setInterval(function(){
+        if(!want||swapped||v.ended){clearInterval(tick);tick=0;return;}
+        if(loading||waiting||document.hidden){lastAt=Date.now();return;}
+        var t=v.currentTime;if(t!==last){last=t;lastAt=Date.now();return;}
+        if(Date.now()-lastAt>15000)swap('it did not move for 15 s');
+      },1000);
+    }
+    if(SRC&&SRC.set&&MUTED&&MUTED.set){
+      Object.defineProperty(v,'muted',{configurable:true,enumerable:true,
+        get:function(){return MUTED.get.call(v);},
+        set:function(m){wantMuted=!!m;mute();}});
+      /* A video from another site is fetched by the page and played from a local copy. Some browsers (Safari
+         with WebM) refuse to hand the engine frames of a video from another site even when that site allows
+         it, and the engine stops with "SecurityError: The operation is insecure". A local copy is never refused. */
+      Object.defineProperty(v,'src',{configurable:true,enumerable:true,
+        get:function(){return SRC.get.call(v);},
+        set:function(u){
+          u=u==null?'':String(u);token++;loading=false;swapped=false;clearTimeout(timer);timer=0;
+          if(ctl){try{ctl.abort();}catch(e){}ctl=null;}
+          if(copy){URL.revokeObjectURL(copy);copy=null;}
+          orig=u;
+          if(!u){want=false;stop();unwait();settle(false,abortErr());real(u);return;}   /* the engine is done with this video */
+          if(!cross(u)){real(u);deadline(25000,'nothing arrived in 25 s');return;}
+          var my=token,quiet=0;loading=true;ctl=typeof AbortController==='function'?new AbortController():null;
+          var alive=function(){clearTimeout(quiet);quiet=setTimeout(function(){if(my===token&&loading)swap('the download stalled');},20000);};
+          alive();
+          copyOf(u,ctl&&ctl.signal,alive).then(function(b){
+            clearTimeout(quiet);if(my!==token)return;loading=false;ctl=null;
+            if(!b){real(u);deadline(25000,'nothing arrived in 25 s');go();return;}
+            copy=URL.createObjectURL(b);real(copy);deadline(15000,'the local copy could not be opened');go();
+          },function(e){
+            clearTimeout(quiet);if(my!==token)return;loading=false;ctl=null;
+            swap('download failed: '+(e&&e.message||e));
+          });
+        }});
+    }
     /* added before the engine sets its own error handler, so this one runs first and can keep the error from it */
     v.addEventListener('error',function(e){
       if(swapped||!v.getAttribute('src'))return;           /* the engine clears src when it is done with a video */
       e.stopImmediatePropagation();swap('error '+(v.error&&v.error.code));
     });
     v.addEventListener('loadedmetadata',function(){if(!loading){clearTimeout(timer);timer=0;}});
-    v.play=function(){want=true;arm();return HTMLMediaElement.prototype.play.apply(this,arguments);};
-    v.pause=function(){want=false;return HTMLMediaElement.prototype.pause.apply(this,arguments);};
-    setTimeout(arm,0);
+    v.addEventListener('ended',function(){clearInterval(tick);tick=0;});
+    v.play=function(){want=true;minder();return new Promise(function(res,rej){pend.push([res,rej]);go();});};
+    v.pause=function(){want=false;clearInterval(tick);tick=0;unwait();settle(false,abortErr());return PAUSE.apply(this,arguments);};
   }
   /* Last line of defence: a browser that still refuses a video frame (SecurityError) skips that frame
      instead of stopping the game. */
