@@ -111,7 +111,10 @@ html:not(.mc-touch) #mc-root{display:none!important}
 .mc-switch.on{background:var(--mc-accent,#6cf)}.mc-switch.on i{transform:translateX(22px)}
 
 html,body{margin:0;width:100%;height:100%;background:#000;overflow:hidden}
-#unityContainer{position:fixed;inset:0;width:100%;height:100%;background:#000;cursor:url("Cursor.png"),auto}
+/* the game is made for a 16:9 screen and stretches to any other shape: it is kept 16:9, as large as fits, with black bars around it
+   (the engine loader sets margin:0 on the box, hence !important) */
+#unityContainer{position:fixed;inset:0;margin:auto!important;width:min(100vw,177.78vh);height:min(100vh,56.25vw);background:#000;cursor:url("Cursor.png"),auto}
+@supports (height:100dvh){#unityContainer{width:min(100vw,177.78dvh);height:min(100dvh,56.25vw)}}
 #unityContainer canvas{display:block;width:100%;height:100%;outline:none}
 </style>
 </head>
