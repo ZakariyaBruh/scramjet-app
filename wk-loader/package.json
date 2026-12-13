@@ -1,0 +1,23 @@
+{
+  "name": "wk-loader",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Bring-your-own-files viewer for White Knuckle's Unity data. Reads the game files you own locally in the browser; ships no game content.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/three": "^0.187.0",
+    "tsx": "^4.23.16",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2"
+  }
+}

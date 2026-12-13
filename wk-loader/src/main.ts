@@ -1,0 +1,263 @@
+import * as THREE from "three";
+import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import { GameLibrary, basename } from "./unity/library";
+import { SceneBuilder, type RootEntry } from "./builder";
+import type { SerializedFile } from "./unity/serialized";
+
+const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const logEl = $("log");
+const log = (msg: string) => { logEl.textContent = (logEl.textContent + "\n" + msg).trim().split("\n").slice(-30).join("\n"); logEl.scrollTop = 1e9; };
+
+// ---------- renderer ----------
+const canvas = $<HTMLCanvasElement>("c");
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0b0c0e);
+const camera = new THREE.PerspectiveCamera(70, 1, 0.05, 5000);
+camera.position.set(6, 4, 8);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true;
+const hemi = new THREE.HemisphereLight(0xdfe6ff, 0x30281c, 2);
+const headlamp = new THREE.PointLight(0xfff1d6, 2 * 30, 0, 1.2);
+scene.add(hemi, camera);
+camera.add(headlamp);
+
+const caps = {
+  s3tc: !!renderer.extensions.get("WEBGL_compressed_texture_s3tc"),
+  bptc: !!renderer.extensions.get("EXT_texture_compression_bptc"),
+};
+
+function resize() {
+  const { clientWidth: w, clientHeight: h } = canvas.parentElement!;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(canvas.parentElement!);
+
+// WASD/QE fly: moves camera and orbit target together.
+const keys = new Set<string>();
+addEventListener("keydown", (e) => { if (!(e.target instanceof HTMLInputElement)) keys.add(e.key.toLowerCase()); });
+addEventListener("keyup", (e) => keys.delete(e.key.toLowerCase()));
+addEventListener("blur", () => keys.clear());
+let flySpeed = 5;
+const clock = new THREE.Timer();
+renderer.setAnimationLoop(() => {
+  clock.update(); const dt = Math.min(clock.getDelta(), 0.1);
+  const move = new THREE.Vector3();
+  const fwd = new THREE.Vector3(); camera.getWorldDirection(fwd);
+  const right = new THREE.Vector3().crossVectors(fwd, camera.up).normalize();
+  if (keys.has("w")) move.add(fwd);
+  if (keys.has("s")) move.sub(fwd);
+  if (keys.has("d")) move.add(right);
+  if (keys.has("a")) move.sub(right);
+  if (keys.has("e")) move.y += 1;
+  if (keys.has("q")) move.y -= 1;
+  if (move.lengthSq()) {
+    move.normalize().multiplyScalar(flySpeed * dt * (keys.has("shift") ? 4 : 1));
+    camera.position.add(move);
+    controls.target.add(move);
+  }
+  controls.update();
+  renderer.render(scene, camera);
+  const info = renderer.info.render;
+  statsEl.textContent = current ? `${current.label} · ${info.calls} draws · ${(info.triangles / 1000).toFixed(0)}k tris` : "";
+});
+
+// Double-click to focus on what's under the cursor.
+const ray = new THREE.Raycaster();
+canvas.addEventListener("dblclick", (e) => {
+  if (!current) return;
+  const r = canvas.getBoundingClientRect();
+  ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
+  const hit = ray.intersectObject(current.group, true).find((h) => h.object.visible);
+  if (!hit) return;
+  const delta = hit.point.clone().sub(controls.target);
+  controls.target.copy(hit.point);
+  camera.position.add(delta.multiplyScalar(0.6));
+  log(`focus: ${hit.object.name}`);
+});
+
+// ---------- view options ----------
+const statsEl = $("stats");
+$<HTMLInputElement>("bright").addEventListener("input", (e) => {
+  const v = Number((e.target as HTMLInputElement).value);
+  hemi.intensity = v;
+  headlamp.intensity = v * 30;
+});
+$<HTMLInputElement>("wire").addEventListener("change", (e) => {
+  const on = (e.target as HTMLInputElement).checked;
+  current?.group.traverse((o) => {
+    if (!(o instanceof THREE.Mesh)) return;
+    for (const m of [o.material].flat()) (m as THREE.MeshLambertMaterial).wireframe = on;
+  });
+});
+$<HTMLInputElement>("hidden").addEventListener("change", (e) => {
+  const show = (e.target as HTMLInputElement).checked;
+  current?.group.traverse((o) => {
+    if (o.userData.inactive === undefined) o.userData.inactive = !o.visible;
+    o.visible = show || !o.userData.inactive;
+  });
+});
+$("togglePanel").addEventListener("click", () => $("panel").classList.toggle("collapsed"));
+
+// ---------- loading ----------
+let lib: GameLibrary | undefined;
+let builder: SceneBuilder | undefined;
+let current: { group: THREE.Group; label: string } | undefined;
+let busy = false;
+
+async function useFiles(list: FileList | null) {
+  if (!list || list.length === 0) return;
+  const files = [...list].filter((f) => !basename(f.name).startsWith("."));
+  lib = new GameLibrary(files.map((f) => ({ name: f.name, blob: f })));
+  builder = new SceneBuilder(lib, caps);
+  const scenes = lib.sceneNames();
+  if (scenes.length === 0 && lib.assetFileNames().length === 0) {
+    log("No Unity scene or asset files found in that selection. Pick the White Knuckle_Data folder.");
+    return;
+  }
+  log(`Loaded ${files.length} files. GPU texture support: DXT ${caps.s3tc ? "yes" : "no (software)"}, BC7 ${caps.bptc ? "yes" : "no"}.`);
+  for (const need of ["sharedassets2.assets", "sharedassets2.assets.ress"]) {
+    if (!lib.has(need)) log(`Note: ${need} not selected; objects that use it won't appear.`);
+  }
+
+  const labels = await sceneLabels(lib);
+  const ul = $("scenes");
+  ul.replaceChildren();
+  scenes.forEach((name, i) => {
+    const li = document.createElement("li");
+    li.innerHTML = `<span></span><small>${name}</small>`;
+    li.querySelector("span")!.textContent = labels[i] ?? name;
+    li.addEventListener("click", () => loadScene(name, labels[i] ?? name, li));
+    ul.append(li);
+  });
+
+  const sel = $<HTMLSelectElement>("assetFile");
+  sel.replaceChildren(...lib.assetFileNames().map((n) => new Option(n, n)));
+  if (lib.has("sharedassets2.assets")) sel.value = "sharedassets2.assets";
+
+  $("pick").hidden = true;
+  $("browse").hidden = false;
+  $("view").hidden = false;
+}
+
+async function sceneLabels(lib: GameLibrary): Promise<string[]> {
+  try {
+    const ggm = await lib.open("globalgamemanagers");
+    const info = ggm && [...ggm.objectsOfClass(141)][0];
+    const bs = info && (await ggm.read(info.pathID));
+    return (bs?.scenes ?? bs?.m_Scenes ?? []).map((p: string) => p.split("/").pop()!.replace(/\.unity$/, ""));
+  } catch (e) {
+    console.warn("build settings", e);
+    return [];
+  }
+}
+
+function setActive(li: HTMLElement) {
+  document.querySelectorAll(".list li.active").forEach((n) => n.classList.remove("active"));
+  li.classList.add("active");
+}
+
+async function show(file: SerializedFile, label: string, root?: bigint) {
+  if (!builder || busy) return;
+  busy = true;
+  const t0 = performance.now();
+  try {
+    log(`Building ${label}…`);
+    const { group, stats } = await builder.build(file, root, log);
+    if (current) scene.remove(current.group);
+    current = { group, label };
+    scene.add(group);
+    if ($<HTMLInputElement>("hidden").checked) $("hidden").dispatchEvent(new Event("change"));
+    frame(group);
+    log(`${label}: ${stats.objects} objects, ${stats.renderers} meshes drawn` +
+      (stats.missingMeshes ? `, ${stats.missingMeshes} meshes unavailable` : "") +
+      ` (${((performance.now() - t0) / 1000).toFixed(1)}s)`);
+  } catch (e) {
+    log(`Failed: ${(e as Error).message}`);
+    console.error(e);
+  } finally {
+    busy = false;
+  }
+}
+
+function frame(group: THREE.Object3D) {
+  // Frame the bulk of the geometry: ignore outliers like sky domes and fog planes
+  // by taking the 10th–90th percentile of mesh centres on each axis.
+  group.updateMatrixWorld(true);
+  const centres: THREE.Vector3[] = [];
+  group.traverseVisible((o) => {
+    if (!(o instanceof THREE.Mesh)) return;
+    if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+    centres.push(o.geometry.boundingSphere!.center.clone().applyMatrix4(o.matrixWorld));
+  });
+  if (centres.length === 0) return;
+  const pct = (axis: "x" | "y" | "z", q: number) => {
+    const v = centres.map((c) => c[axis]).sort((a, b) => a - b);
+    return v[Math.min(v.length - 1, Math.floor(q * v.length))];
+  };
+  const box = new THREE.Box3(
+    new THREE.Vector3(pct("x", 0.1), pct("y", 0.1), pct("z", 0.1)),
+    new THREE.Vector3(pct("x", 0.9), pct("y", 0.9), pct("z", 0.9)),
+  );
+  const sphere = box.getBoundingSphere(new THREE.Sphere());
+  const r = Math.max(sphere.radius, 1.5);
+  controls.target.copy(sphere.center);
+  camera.position.copy(sphere.center).add(new THREE.Vector3(0.6, 0.45, 0.8).normalize().multiplyScalar(r * 2.4));
+  camera.near = Math.max(r / 2000, 0.01);
+  camera.far = Math.max(r * 60, 2000);
+  camera.updateProjectionMatrix();
+  flySpeed = Math.max(r / 8, 2);
+}
+
+async function loadScene(name: string, label: string, li: HTMLElement) {
+  const file = await lib!.open(name);
+  if (!file) return;
+  setActive(li);
+  await show(file, label);
+}
+
+let roots: RootEntry[] = [];
+$("listPrefabs").addEventListener("click", async () => {
+  if (!lib || !builder) return;
+  const name = $<HTMLSelectElement>("assetFile").value;
+  const btn = $<HTMLButtonElement>("listPrefabs");
+  btn.disabled = true;
+  try {
+    const file = await lib.open(name);
+    if (!file) return;
+    log(`Scanning ${name}…`);
+    roots = await builder.listRoots(file, (d, t) => log(`  ${d}/${t} transforms`));
+    log(`${roots.length} prefabs in ${name}`);
+    renderPrefabs(file);
+  } catch (e) {
+    log(`Failed: ${(e as Error).message}`);
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+function renderPrefabs(file: SerializedFile) {
+  const filter = $<HTMLInputElement>("filter");
+  filter.hidden = false;
+  const draw = () => {
+    const q = filter.value.toLowerCase();
+    const ul = $("prefabs");
+    const shown = roots.filter((r) => r.name.toLowerCase().includes(q)).slice(0, 400);
+    ul.replaceChildren(...shown.map((r) => {
+      const li = document.createElement("li");
+      li.innerHTML = `<span></span><small>${r.children || ""}</small>`;
+      li.querySelector("span")!.textContent = r.name;
+      li.addEventListener("click", () => { setActive(li); show(file, r.name, r.transformID); });
+      return li;
+    }));
+  };
+  filter.oninput = draw;
+  draw();
+}
+
+$<HTMLInputElement>("folder").addEventListener("change", (e) => useFiles((e.target as HTMLInputElement).files));
+$<HTMLInputElement>("files").addEventListener("change", (e) => useFiles((e.target as HTMLInputElement).files));
+log("Waiting for game files.");

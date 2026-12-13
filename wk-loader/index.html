@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Unity level viewer (bring your own files)</title>
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <aside id="panel">
+    <header>
+      <h1>Level viewer</h1>
+      <p class="note">Opens the White Knuckle files you own, right here in your browser. Nothing is uploaded and no game content ships with this page.</p>
+    </header>
+
+    <section id="pick">
+      <label class="button primary">
+        Choose game folder
+        <input id="folder" type="file" webkitdirectory multiple hidden />
+      </label>
+      <label class="button">
+        Or choose files
+        <input id="files" type="file" multiple hidden />
+      </label>
+      <p class="hint">Pick <code>White Knuckle_Data</code>, or select the <code>level*</code>, <code>*.assets</code>, <code>*.resS</code> and <code>*.resource</code> files inside it.</p>
+    </section>
+
+    <section id="browse" hidden>
+      <h2>Scenes</h2>
+      <ul id="scenes" class="list"></ul>
+      <h2>Prefabs</h2>
+      <div class="row">
+        <select id="assetFile"></select>
+        <button id="listPrefabs">List</button>
+      </div>
+      <input id="filter" type="search" placeholder="Filter prefabs…" hidden />
+      <ul id="prefabs" class="list scroll"></ul>
+    </section>
+
+    <section id="view" hidden>
+      <h2>View</h2>
+      <label class="row">Brightness <input id="bright" type="range" min="0.2" max="4" step="0.1" value="2" /></label>
+      <label class="row"><input id="wire" type="checkbox" /> Wireframe</label>
+      <label class="row"><input id="hidden" type="checkbox" /> Show inactive objects</label>
+      <p class="hint">Drag to orbit, right-drag or two fingers to pan, scroll or pinch to zoom. WASD / QE to fly. Double-click to focus.</p>
+    </section>
+
+    <pre id="log"></pre>
+  </aside>
+  <main>
+    <canvas id="c"></canvas>
+    <div id="stats"></div>
+    <button id="togglePanel" aria-label="Toggle panel">☰</button>
+  </main>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

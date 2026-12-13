@@ -1,0 +1,9 @@
+node_modules/
+dist/
+# Never commit game files or anything extracted from them.
+*.assets
+*.resS
+*.resource
+/level[0-9]*
+globalgamemanagers*
+*_Data/
