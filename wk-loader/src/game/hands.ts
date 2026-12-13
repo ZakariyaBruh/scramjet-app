@@ -27,9 +27,25 @@ const ANCHOR = { x: 0.38, y: -0.52, z: 0.503, bobY: 0.025 };
 const HAND_ICON_SCALE = 0.8;
 const BOB = { hFreq: 2, vFreq: 4, hAmp: 0.005, vAmp: 0.01, smooth: 5 };
 
-interface SpriteCell { tex: THREE.Texture; uv: [number, number, number, number]; w: number; h: number }
+export interface SpriteCell { tex: THREE.Texture; uv: [number, number, number, number]; w: number; h: number }
 
 export interface HandArt { poses: Record<Pose, SpriteCell>; icons: Record<keyof typeof ICONS, SpriteCell> }
+
+/** Read one Sprite object into a texture cell. */
+export async function readSprite(builder: SceneBuilder, file: SerializedFile, pathID: bigint): Promise<SpriteCell | undefined> {
+  const s = await file.read(pathID, false).catch(() => undefined);
+  if (!s?.m_RD) return undefined;
+  const tex = await builder.getTexture(file, s.m_RD.texture, { srgb: true });
+  const img = tex?.image as { width: number; height: number } | undefined;
+  if (!tex || !img?.width) return undefined;
+  const r = s.m_RD.textureRect;
+  const ppu = s.m_PixelsToUnits || 100;
+  return {
+    tex,
+    uv: [r.x / img.width, r.y / img.height, (r.x + r.width) / img.width, (r.y + r.height) / img.height],
+    w: r.width / ppu, h: r.height / ppu,
+  };
+}
 
 /** Find the hand sprites in the player's files (sharedassets2 + resources.assets). */
 export async function loadHandArt(builder: SceneBuilder, file: SerializedFile): Promise<HandArt | undefined> {
@@ -97,6 +113,9 @@ export class Hands {
   private local = [new THREE.Vector3(), new THREE.Vector3()];
   private shake = [0, 0];
   private time = 0;
+  /** Item sprite shown in place of each empty hand (the game's Item_Hands_* art). */
+  readonly items: (SpriteCell | undefined)[] = [undefined, undefined];
+  private itemGeo = new Map<SpriteCell, THREE.BufferGeometry[]>();
 
   constructor(private art: HandArt, private camera: THREE.PerspectiveCamera) {
     this.group.name = "hands";
@@ -157,7 +176,16 @@ export class Hands {
         const pressed = i === 0 ? input.left : input.right;
         pose = pressed ? "open" : input.sprint && speed > 0.3 ? "sprint" : "normal";
       }
-      mesh.geometry = this.geom(pose, i === 1);
+      const item = h.held ? undefined : this.items[i];
+      if (item) {
+        let g = this.itemGeo.get(item);
+        if (!g) this.itemGeo.set(item, (g = [quad(item, false), quad(item, true)]));
+        mesh.geometry = g[i];
+        (mesh.material as THREE.MeshBasicMaterial).map = item.tex;
+      } else {
+        mesh.geometry = this.geom(pose, i === 1);
+        (mesh.material as THREE.MeshBasicMaterial).map = this.art.poses.normal.tex;
+      }
       // Hand_SpriteController: the sprite reddens with _StaminaAmount = 1 - grip.
       (mesh.material as THREE.MeshBasicMaterial).color.setRGB(1, 1 - strain * 0.65, 1 - strain * 0.65);
       // Place in the world and face the camera, like the game's LookRotation.
@@ -188,6 +216,7 @@ export class Hands {
   dispose() {
     this.group.removeFromParent();
     for (const g of Object.values(this.geo)) g.dispose();
+    for (const g of this.itemGeo.values()) g.forEach((x) => x.dispose());
     for (const m of [...this.meshes, ...this.icons]) (m.material as THREE.Material).dispose();
     for (const c of [...Object.values(this.art.poses), ...Object.values(this.art.icons)]) c.tex.dispose();
   }

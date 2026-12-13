@@ -2,9 +2,9 @@
 // level's exit, matching how the game assembles a run at load time.
 
 import * as THREE from "three";
-import { SceneBuilder, readLevelMarkers, type ColliderInfo, type RootEntry } from "../builder";
+import { SceneBuilder, readLevelMarkers, type ColliderInfo, type RootEntry, type ScriptInfo } from "../builder";
 import type { SerializedFile } from "../unity/serialized";
-import { Rng, readScript, type PlannedLevel } from "./generation";
+import { Rng, readScript, spawnChance, type PlannedLevel } from "./generation";
 
 export interface PlacedLevel {
   name: string;
@@ -17,6 +17,8 @@ export interface PlacedLevel {
   intro: string;
   /** M_Level.saveName: set on save points (safe rooms). */
   saveName: string;
+  /** Every script on the level's objects (items, spawners, denizens...). */
+  scripts: ScriptInfo[];
 }
 
 export interface World {
@@ -52,6 +54,8 @@ export interface RunLevel {
   intro: string;
   /** M_Level.saveName: set on save points (safe rooms). */
   saveName: string;
+  /** Seed for this level's UT_SpawnChance rolls. */
+  spawnSeed: number;
 }
 
 /**
@@ -72,7 +76,7 @@ export async function resolveRun(file: SerializedFile, plan: PlannedLevel[], see
     const ids = (l: { m_PathID: bigint }[] | undefined) => (l ?? []).map((p) => p.m_PathID).filter((x) => x !== 0n);
     const flipped = out.length > 0 && rng.nextF() > 0.5 && !!lv?.canFlip;
     out.push({ name: go.m_Name, transformID, flipped, positive: ids(lv?.positiveFlipList), negative: ids(lv?.negativeFlipList), info,
-      showIntro: !!lv?.showIntroText, intro: lv?.introText ?? "", saveName: lv?.saveName ?? "" });
+      showIntro: !!lv?.showIntroText, intro: lv?.introText ?? "", saveName: lv?.saveName ?? "", spawnSeed: Math.floor(rng.nextF() * 2 ** 31) });
   }
   return out;
 }
@@ -88,6 +92,21 @@ function setActive(node: THREE.Object3D | undefined, active: boolean) {
   if (!node) return;
   node.visible = active;
   node.userData.inactive = !active;
+}
+
+/**
+ * UT_SpawnChance: on Start, each object with one stays with its spawn chance and is
+ * disabled otherwise (items, props and level variations).
+ */
+function rollSpawnChances(scripts: ScriptInfo[], seed: number) {
+  const rng = new Rng(seed);
+  for (const s of scripts) {
+    if (s.className !== "UT_SpawnChance") continue;
+    const sc = readScript(s.mb, "UT_SpawnChance");
+    if (!sc?.checkOnStart) continue;
+    const roll = rng.nextF();
+    if (!(spawnChance(sc.spawnSettings) > roll)) setActive(s.node, false);
+  }
 }
 
 export async function buildWorld(
@@ -115,6 +134,7 @@ export async function buildWorld(
     if (entry.flipped) root.scale.set(-1, 1, 1);
     for (const id of entry.positive) setActive(res.nodes.get(id), !entry.flipped);
     for (const id of entry.negative) setActive(res.nodes.get(id), entry.flipped);
+    rollSpawnChances(res.scripts, entry.spawnSeed);
     group.add(res.group);
     res.group.updateMatrixWorld(true);
 
@@ -131,7 +151,7 @@ export async function buildWorld(
       res.group.updateMatrixWorld(true);
     }
 
-    levels.push({ name: entry.name, root, entrance, exit, flipped: entry.flipped, info: entry.info, showIntro: entry.showIntro, intro: entry.intro, saveName: entry.saveName });
+    levels.push({ name: entry.name, root, entrance, exit, flipped: entry.flipped, info: entry.info, showIntro: entry.showIntro, intro: entry.intro, saveName: entry.saveName, scripts: res.scripts });
     colliders.push(...res.colliders);
     lights.push(...res.lights);
   }
