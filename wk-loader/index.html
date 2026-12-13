@@ -37,6 +37,20 @@
       <ul id="prefabs" class="list scroll"></ul>
     </section>
 
+    <section id="playBox" hidden>
+      <h2>Climb</h2>
+      <div id="playPrep">
+        <p class="hint">Scans the level pieces in <code>sharedassets2.assets</code> first (about 10 seconds).</p>
+        <button id="prepPlay" class="primary">Find levels</button>
+      </div>
+      <div id="playSetup" hidden>
+        <label class="row">Region <select id="region"></select></label>
+        <label class="row">Levels <input id="levelCount" type="number" min="1" max="20" value="5" /></label>
+        <label class="row">Seed <input id="seed" type="number" placeholder="random" /></label>
+        <button id="startPlay" class="primary">Start climb</button>
+      </div>
+    </section>
+
     <section id="view" hidden>
       <h2>View</h2>
       <label class="row">Brightness <input id="bright" type="range" min="0.2" max="4" step="0.1" value="2" /></label>

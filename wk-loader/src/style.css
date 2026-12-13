@@ -61,3 +61,37 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; }
   #panel { position: absolute; z-index: 2; width: min(320px, 88vw); box-shadow: 0 0 40px #000; }
   #togglePanel { left: auto; right: 12px; }
 }
+
+.row input[type="number"] { width: 100%; font: inherit; color: var(--text); background: #23262a; border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; }
+.row select, .row input[type="number"] { flex: 1; }
+#playBox button.primary { width: 100%; margin-top: 4px; }
+
+/* ---------- play HUD ---------- */
+.hud { position: absolute; inset: 0; pointer-events: none; font: 13px ui-monospace, Menlo, monospace; color: #e9e4d8; text-shadow: 0 1px 2px #000; }
+.crosshair { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: #ffffff88; }
+.crosshair.can-grab { width: 18px; height: 18px; margin: -9px 0 0 -9px; background: none; border: 2px solid var(--accent); }
+.hud .top { position: absolute; top: 14px; left: 0; right: 0; text-align: center; display: flex; flex-direction: column; gap: 2px; }
+.hud .top .height { font-size: 18px; }
+.hud .top .level { color: var(--muted); }
+.grip { position: absolute; bottom: 22px; width: 160px; height: 22px; background: #0008; border: 1px solid #fff3; border-radius: 4px; display: flex; align-items: center; }
+.grip.left { left: 22px; }
+.grip.right { right: 22px; }
+.grip b { width: 22px; text-align: center; z-index: 1; }
+.grip i { position: absolute; left: 0; top: 0; bottom: 0; background: #d9a44155; border-radius: 3px; }
+.grip.held i { background: #d9a441cc; }
+.grip.low i { background: #c0483fcc; }
+.hud .msg { position: absolute; top: 38%; left: 0; right: 0; text-align: center; font-size: 16px; }
+.hud .help { position: absolute; bottom: 56px; left: 0; right: 0; text-align: center; color: #fff9; font-size: 12px; padding: 0 16px; }
+
+/* ---------- touch controls ---------- */
+.touch-ui { position: absolute; inset: 0; user-select: none; -webkit-user-select: none; }
+.touch-ui .stick-zone { position: absolute; left: 0; bottom: 0; width: 45%; height: 55%; }
+.touch-ui .look-zone { position: absolute; right: 0; top: 0; width: 55%; height: 100%; }
+.touch-ui .stick { position: absolute; left: 40px; bottom: 90px; width: 120px; height: 120px; border-radius: 50%; border: 2px solid #fff3; background: #0003; }
+.touch-ui .knob { position: absolute; left: 35px; top: 35px; width: 50px; height: 50px; border-radius: 50%; background: #fff4; }
+.touch-ui .tbtn { position: absolute; width: 76px; height: 76px; border-radius: 50%; background: #0006; border: 2px solid #fff4; color: #fff; font-weight: 700; pointer-events: auto; }
+.touch-ui .tbtn.down { background: #d9a44188; }
+.touch-ui .hand-l { right: 190px; bottom: 120px; }
+.touch-ui .hand-r { right: 100px; bottom: 170px; }
+.touch-ui .jump { right: 40px; bottom: 80px; width: 64px; height: 64px; }
+.touch-ui .exit { right: 16px; top: 16px; width: auto; height: auto; border-radius: 6px; padding: 6px 10px; font-weight: 400; }

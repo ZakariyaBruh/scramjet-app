@@ -3,6 +3,9 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { GameLibrary, basename } from "./unity/library";
 import { SceneBuilder, type RootEntry } from "./builder";
 import type { SerializedFile } from "./unity/serialized";
+import { LightPool } from "./lightpool";
+import { PlayMode } from "./game/play";
+import { buildWorld, levelRegions, planRun } from "./game/world";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const logEl = $("log");
@@ -20,7 +23,8 @@ const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true;
 const hemi = new THREE.HemisphereLight(0xdfe6ff, 0x30281c, 2);
 const headlamp = new THREE.PointLight(0xfff1d6, 2 * 30, 0, 1.2);
-scene.add(hemi, camera);
+const lightPool = new LightPool(8);
+scene.add(hemi, camera, lightPool.group);
 camera.add(headlamp);
 
 const caps = {
@@ -45,6 +49,13 @@ let flySpeed = 5;
 const clock = new THREE.Timer();
 renderer.setAnimationLoop(() => {
   clock.update(); const dt = Math.min(clock.getDelta(), 0.1);
+  if (play) {
+    play.update(dt);
+    lightPool.update(camera.position, performance.now());
+    renderer.render(scene, camera);
+    return;
+  }
+  lightPool.update(controls.target, performance.now());
   const move = new THREE.Vector3();
   const fwd = new THREE.Vector3(); camera.getWorldDirection(fwd);
   const right = new THREE.Vector3().crossVectors(fwd, camera.up).normalize();
@@ -85,6 +96,7 @@ $<HTMLInputElement>("bright").addEventListener("input", (e) => {
   const v = Number((e.target as HTMLInputElement).value);
   hemi.intensity = v;
   headlamp.intensity = v * 30;
+  lightPool.brightness = v / 2;
 });
 $<HTMLInputElement>("wire").addEventListener("change", (e) => {
   const on = (e.target as HTMLInputElement).checked;
@@ -141,6 +153,7 @@ async function useFiles(list: FileList | null) {
   $("pick").hidden = true;
   $("browse").hidden = false;
   $("view").hidden = false;
+  $("playBox").hidden = false;
 }
 
 async function sceneLabels(lib: GameLibrary): Promise<string[]> {
@@ -166,8 +179,9 @@ async function show(file: SerializedFile, label: string, root?: bigint) {
   const t0 = performance.now();
   try {
     log(`Building ${label}…`);
-    const { group, stats } = await builder.build(file, root, log);
+    const { group, stats, lights } = await builder.build(file, root, log);
     if (current) scene.remove(current.group);
+    lightPool.adopt(lights);
     current = { group, label };
     scene.add(group);
     if ($<HTMLInputElement>("hidden").checked) $("hidden").dispatchEvent(new Event("change"));
@@ -232,6 +246,7 @@ $("listPrefabs").addEventListener("click", async () => {
     roots = await builder.listRoots(file, (d, t) => log(`  ${d}/${t} transforms`));
     log(`${roots.length} prefabs in ${name}`);
     renderPrefabs(file);
+    fillRegions();
   } catch (e) {
     log(`Failed: ${(e as Error).message}`);
   } finally {
@@ -261,3 +276,81 @@ function renderPrefabs(file: SerializedFile) {
 $<HTMLInputElement>("folder").addEventListener("change", (e) => useFiles((e.target as HTMLInputElement).files));
 $<HTMLInputElement>("files").addEventListener("change", (e) => useFiles((e.target as HTMLInputElement).files));
 log("Waiting for game files.");
+
+// ---------- play mode ----------
+let play: PlayMode | undefined;
+let viewerLighting: { hemi: number; lamp: number } | undefined;
+let playWorld: THREE.Group | undefined;
+
+function fillRegions() {
+  const regions = levelRegions(roots);
+  const sel = $<HTMLSelectElement>("region");
+  const names = [...regions.keys()].filter((r) => regions.get(r)!.length >= 2).sort();
+  sel.replaceChildren(...names.map((n) => new Option(`${n} (${regions.get(n)!.length})`, n)));
+  if (names.includes("M1_Silos")) sel.value = "M1_Silos";
+  $("playSetup").hidden = names.length === 0;
+  $("playPrep").hidden = names.length > 0;
+}
+
+$("prepPlay").addEventListener("click", () => {
+  $<HTMLSelectElement>("assetFile").value = "sharedassets2.assets";
+  $("listPrefabs").click();
+});
+
+$("startPlay").addEventListener("click", async () => {
+  if (!lib || !builder || busy) return;
+  const file = await lib.open("sharedassets2.assets");
+  if (!file) return;
+  const regions = levelRegions(roots);
+  const region = $<HTMLSelectElement>("region").value;
+  const count = Number($<HTMLInputElement>("levelCount").value) || 6;
+  const seed = Number($<HTMLInputElement>("seed").value) || Math.floor(Math.random() * 1e9);
+  const plan = planRun(regions.get(region) ?? [], count, seed);
+  busy = true;
+  const btn = $<HTMLButtonElement>("startPlay");
+  btn.disabled = true;
+  try {
+    log(`Run: ${plan.map((p) => p.name).join(" → ")}`);
+    const world = await buildWorld(builder, file, plan, log);
+    if (current) { scene.remove(current.group); current = undefined; }
+    playWorld = world.group;
+    scene.add(world.group);
+    lightPool.adopt(world.lights);
+    scene.fog = new THREE.Fog(0x08090b, 12, 90);
+    controls.enabled = false;
+    viewerLighting = { hemi: hemi.intensity, lamp: headlamp.intensity };
+    hemi.intensity = 0.7;
+    headlamp.intensity = 5;
+    headlamp.distance = 18;
+    headlamp.decay = 1.5;
+    lightPool.brightness = 1;
+    play = new PlayMode(world, camera, canvas, canvas.parentElement!, scene, stopPlay);
+    log(`Climb started (seed ${seed}). ${play.collision.handholdCount} handhold triangles.`);
+    $("panel").classList.add("collapsed");
+  } catch (e) {
+    log(`Failed: ${(e as Error).message}`);
+    console.error(e);
+  } finally {
+    busy = false;
+    btn.disabled = false;
+  }
+});
+
+function stopPlay() {
+  play?.dispose();
+  play = undefined;
+  if (playWorld) scene.remove(playWorld);
+  playWorld = undefined;
+  scene.fog = null;
+  controls.enabled = true;
+  headlamp.distance = 0;
+  headlamp.decay = 1.2;
+  if (viewerLighting) { hemi.intensity = viewerLighting.hemi; headlamp.intensity = viewerLighting.lamp; }
+  camera.fov = 70;
+  camera.updateProjectionMatrix();
+  $("panel").classList.remove("collapsed");
+  log("Left the climb.");
+}
+
+// Dev hook for automated checks.
+(window as unknown as { __wk: unknown }).__wk = { get play() { return play; }, camera };

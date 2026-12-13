@@ -108,7 +108,11 @@ export class SerializedFile {
       : await this.readChunked(info.byteStart, info.byteSize);
     // Object data starts 8-byte aligned in the file, so alignment relative to the
     // object start matches alignment relative to the file.
-    const obj = readTypeTree(new BinaryReader(bytes, true, 0), tree);
+    const r = new BinaryReader(bytes, true, 0);
+    const obj = readTypeTree(r, tree);
+    // MonoBehaviour: only the base fields have a known layout; keep a cursor at the
+    // start of the script's own fields for callers that know what follows.
+    if (info.classID === 114) obj.__script = r;
     obj.__pathID = pathID;
     obj.__file = this;
     obj.__classID = info.classID;

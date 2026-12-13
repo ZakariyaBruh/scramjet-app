@@ -30,7 +30,21 @@ npm run build    # static build in dist/
   triangle winding flipped.
 - `src/builder.ts` – builds three.js object trees from transforms, mesh filters and renderers.
 
+## Climb mode (stage 2)
+
+Pick a region (e.g. `M1_Silos`) and a number of levels: the level pieces are chained entrance to
+exit, the way the game assembles a run, and you climb them in first person.
+
+- Desktop: click to capture the mouse, WASD to move, hold left / right mouse (or Q / E) to grab with
+  each hand, W while hanging pulls you up, Space jumps (or climb-jumps off a hold), Esc to leave.
+- Tablet: left stick to move, drag on the right to look, hold the L / R buttons to grab.
+- Handholds are objects with a `CL_Handhold` script, or named `handhold…` (the game converts those at
+  load time). Each hand has a grip meter that drains while holding; icy and damaging holds drain
+  faster, and breakable ones give way.
+- The movement code is an original implementation tuned to the game's reach and grip values; it does
+  not reproduce the game's controller.
+
 ## Not yet
 
-Custom shaders (materials are approximated with a lit textured material), skinned meshes,
-particles, lightmaps, UI, and gameplay.
+Exact shaders (materials are approximated by shader family), baked lightmaps, animation and skinning
+(skinned models show their rest pose), enemies, items, perks, and the game's real region ordering.
