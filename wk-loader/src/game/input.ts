@@ -19,14 +19,15 @@ export class PlayInput {
   private lookTouch?: { id: number; x: number; y: number };
   private disposers: (() => void)[] = [];
   readonly touch: boolean;
-  onExit?: () => void;
+  /** Esc without the mouse captured, or the touch pause button. */
+  onPause?: () => void;
 
   constructor(canvas: HTMLCanvasElement, private overlay: HTMLElement) {
     this.touch = matchMedia("(pointer: coarse)").matches || "ontouchstart" in window;
     this.on(window, "keydown", (e: KeyboardEvent) => {
       this.keys.add(e.code);
       if (e.code === "Space") { this.state.jump = true; e.preventDefault(); }
-      if (e.code === "Escape" && !document.pointerLockElement) this.onExit?.();
+      if (e.code === "Escape" && !document.pointerLockElement) this.onPause?.();
       if (e.repeat) return;
       if (e.code === "KeyQ") this.hand("left", true);
       if (e.code === "KeyE") this.hand("right", true);
@@ -93,7 +94,7 @@ export class PlayInput {
       <button class="tbtn hand-l">L</button>
       <button class="tbtn hand-r">R</button>
       <button class="tbtn jump">Jump</button>
-      <button class="tbtn exit">Exit</button>`;
+      <button class="tbtn pause" aria-label="Pause">❚❚</button>`;
     this.overlay.append(ui);
     this.touchUI = ui;
     const knob = ui.querySelector<HTMLElement>(".knob")!;
@@ -144,7 +145,7 @@ export class PlayInput {
     }
     const jump = ui.querySelector<HTMLElement>(".jump")!;
     this.on(jump, "touchstart", (e: Event) => { e.preventDefault(); this.state.jump = true; });
-    this.on(ui.querySelector(".exit")!, "click", () => this.onExit?.());
+    this.on(ui.querySelector(".pause")!, "click", () => this.onPause?.());
   }
 
   dispose() {

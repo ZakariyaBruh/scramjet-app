@@ -9,6 +9,7 @@ import type { Gamemode } from "./generation";
 import { type GameText, line, plain } from "./text";
 import { Hands, type HandArt } from "./hands";
 import { settings } from "./settings";
+import { PauseMenu } from "./pause";
 import { LookBlender, applyPlayBrightness, patchObject, regionLook } from "./look";
 
 /** Eye height above an entrance marker: half the 2.25 m body plus the 0.675 m eye offset. */
@@ -46,6 +47,8 @@ export class PlayMode {
   private fallStart = 0;
   private fallHurt = 0;
   private dead = false;
+  private menu!: PauseMenu;
+  private onLockChange: () => void;
   private hurtFlash = 0;
   private current?: PlacedLevel;
   private visited = new Set<PlacedLevel>();
@@ -66,7 +69,9 @@ export class PlayMode {
     this.collision = new CollisionWorld(world.colliders);
     this.player = new Player(this.collision);
     this.input = new PlayInput(canvas, overlay);
-    this.input.onExit = onExit;
+    this.input.onPause = () => this.pause(!this.menu.open);
+    this.onLockChange = () => { if (!document.pointerLockElement && !this.dead) this.pause(true); };
+    document.addEventListener("pointerlockchange", this.onLockChange);
     this.player.aimAssist = this.input.touch;
 
     const first = world.levels[0];
@@ -111,9 +116,17 @@ export class PlayMode {
         <div class="buttons"><button class="again">Try again</button><button class="quit">Exit</button></div>
       </div>
       <div class="help">${this.input.touch
-        ? `Left stick: move · drag right side: look · ${settings.toggleGrab ? "tap L / R to grab or let go" : "hold L / R to grab"}`
-        : "Click to capture mouse · WASD move · hold left / right mouse (or Q / E) to grab with each hand · Space jump · Esc to release mouse, Esc again to exit"}</div>`;
+        ? `Left stick: move · drag right side: look · ❚❚ pause · ${settings.toggleGrab ? "tap L / R to grab or let go" : "hold L / R to grab"}`
+        : "Click to capture mouse · WASD move · hold left / right mouse (or Q / E) to grab with each hand · Space jump · Esc to pause (settings, exit)"}</div>`;
     overlay.append(this.hud);
+    this.menu = new PauseMenu(this.hud, {
+      onResume: () => { this.pause(false); if (!this.input.touch) canvas.requestPointerLock?.(); },
+      onExit,
+      onChange: (key) => {
+        if (key === "fov") { camera.fov = settings.fov; camera.updateProjectionMatrix(); }
+        if (key === "brightness") applyPlayBrightness(world.group);
+      },
+    });
     camera.fov = settings.fov; // the game's default is 90
     camera.near = 0.05;
     camera.far = 400;
@@ -224,9 +237,16 @@ export class PlayMode {
 
   private flash(text: string, ms = 2500) { this.message = { text, until: performance.now() + ms }; }
 
+  private pause(open: boolean) {
+    if (this.dead) return;
+    this.menu.show(open);
+    if (open && document.pointerLockElement) document.exitPointerLock();
+  }
+
   update(dt: number) {
     const p = this.player;
     const input = this.input.poll();
+    if (this.menu.open) { this.input.endFrame(); return; }
     if (!this.dead) {
       p.update(dt, input);
       this.fallDamage(dt);
@@ -283,6 +303,7 @@ export class PlayMode {
   }
 
   dispose() {
+    document.removeEventListener("pointerlockchange", this.onLockChange);
     this.input.dispose();
     this.hud.remove();
     for (const m of this.markers) this.scene.remove(m);
