@@ -95,7 +95,7 @@ export class SceneBuilder {
    * Decode a texture. Each use (colour space, tiling) gets its own Texture object rather
    * than a clone, so its pixels can be dropped from memory once the GPU has them.
    */
-  private getTexture(from: SerializedFile, ptr: PPtr, use: { srgb?: boolean; env?: UObj } = {}): Promise<THREE.Texture | undefined> {
+  getTexture(from: SerializedFile, ptr: PPtr, use: { srgb?: boolean; env?: UObj } = {}): Promise<THREE.Texture | undefined> {
     const sc = use.env?.m_Scale, of = use.env?.m_Offset;
     const tiled = !!sc && (sc.x !== 1 || sc.y !== 1 || of.x !== 0 || of.y !== 0);
     const variant = (use.srgb ? ":srgb" : "") + (tiled ? `:${sc.x},${sc.y},${of.x},${of.y}` : "");

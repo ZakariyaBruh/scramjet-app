@@ -6,6 +6,7 @@ import type { SerializedFile } from "./unity/serialized";
 import { LightPool } from "./lightpool";
 import { PlayMode } from "./game/play";
 import { buildWorld, resolveRun } from "./game/world";
+import { loadHandArt } from "./game/hands";
 import { loadGameTables, planGamemode, playableGamemodes, type GameTables } from "./game/generation";
 import { READ_BUDGET } from "./unity/serialized";
 
@@ -411,7 +412,9 @@ $("startPlay").addEventListener("click", async () => {
     headlamp.distance = 18;
     headlamp.decay = 1.5;
     lightPool.brightness = 1;
-    play = new PlayMode(world, camera, canvas, canvas.parentElement!, scene, stopPlay);
+    const art = await loadHandArt(builder!, file).catch(() => undefined);
+    if (!art) log("Hand sprites not found (needs resources.assets); using markers.");
+    play = new PlayMode(world, camera, canvas, canvas.parentElement!, scene, stopPlay, art);
     log(`Climb started (seed ${seed}). ${play.collision.handholdCount} handhold triangles.`);
     $("panel").classList.add("collapsed");
   } catch (e) {

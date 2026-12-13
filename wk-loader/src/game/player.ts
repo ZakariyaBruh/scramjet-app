@@ -12,13 +12,16 @@ import type { InputState } from "./input";
 
 /** Values read from the ENT_Player prefab in the user's own game files. */
 export const TUNING = {
-  // body (CharacterController): 1.5 m tall capsule, radius 0.3; camera near the top
-  height: 1.5,
-  radius: 0.3,
-  eyeAboveCenter: 0.55,
-  stepOffset: 0.15,
+  // body: CharacterController height 1.5, radius 0.3, step 0.15 on a player
+  // transform scaled 1.5x, so 2.25 m tall, radius 0.45, step 0.225 in the world.
+  // The camera root sits 0.45 above the centre (0.675 m after scaling).
+  height: 2.25,
+  radius: 0.45,
+  eyeAboveCenter: 0.675,
+  stepOffset: 0.225,
   reach: 2.5, // interactDistance
-  grabRadius: 0.3,
+  grabRadius: 0.3, // extra slack for my point-based search on top of the sphere cast
+  grabForgive: 0.2, // seconds a hold stays grabbable after leaving the crosshair
   // movement, in internal units (see SCALE)
   speed: 0.85,
   sprintSpeed: 2.5,
@@ -90,6 +93,9 @@ export class Player {
   /** What a free hand would grab right now, if anything. */
   aim?: { point: THREE.Vector3; kind: string };
   events: string[] = [];
+  /** Wider grab search, as the game gives gamepads (used for touch). */
+  aimAssist = false;
+  private aimMemory = 0;
 
   private broken: THREE.Vector3[] = [];
   private seg = new THREE.Line3();
@@ -143,9 +149,14 @@ export class Player {
     const right = new THREE.Vector3().crossVectors(flat, UP).normalize();
     const body = this.bodyCenter();
 
-    // Aim: what's grabbable from here.
-    const found = this.world.findHandhold(this.pos, look, T.reach, T.grabRadius);
-    this.aim = found && !this.isBroken(found.point) ? { point: found.point, kind: found.kind } : undefined;
+    // Aim: what's grabbable from here. Like InteractSphereRadius, the search radius
+    // grows with speed (0.15..0.3 m) and is 1.5x for non-mouse input; a hold that
+    // just left the crosshair stays grabbable for grabForgive seconds.
+    const radius = Math.min(0.3, Math.max(0.15, this.speed * 0.03)) * (this.aimAssist ? 1.5 : 1) + T.grabRadius - 0.15;
+    const found = this.world.findHandhold(this.pos, look, T.reach, radius);
+    const aim = found && !this.isBroken(found.point) ? { point: found.point, kind: found.kind } : undefined;
+    if (aim) { this.aim = aim; this.aimMemory = T.grabForgive; }
+    else if ((this.aimMemory -= dt) <= 0 || (this.aim && this.aim.point.distanceTo(this.pos) > T.reach)) this.aim = undefined;
 
     this.hands1(input, dt);
     const held = this.hands.filter((h) => h.held);

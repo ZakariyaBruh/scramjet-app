@@ -13,7 +13,7 @@ CLASSES = {
     1: "GameObject", 4: "Transform", 224: "RectTransform", 21: "Material",
     23: "MeshRenderer", 28: "Texture2D", 33: "MeshFilter", 43: "Mesh",
     137: "SkinnedMeshRenderer", 64: "MeshCollider", 65: "BoxCollider", 108: "Light", 141: "BuildSettings", 48: "Shader",
-    114: "MonoBehaviour", 115: "MonoScript", 135: "SphereCollider", 136: "CapsuleCollider",
+    114: "MonoBehaviour", 115: "MonoScript", 135: "SphereCollider", 136: "CapsuleCollider", 213: "Sprite",
 }
 
 def compact(node):

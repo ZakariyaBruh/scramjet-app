@@ -1,5 +1,7 @@
 // Play-mode input: mouse + keyboard with pointer lock, or touch controls on tablets.
 
+import { settings } from "./settings";
+
 export interface InputState {
   move: { x: number; y: number }; // x = strafe, y = forward, each -1..1
   look: { dx: number; dy: number }; // accumulated since last read, in radians-ish units
@@ -25,31 +27,39 @@ export class PlayInput {
       this.keys.add(e.code);
       if (e.code === "Space") { this.state.jump = true; e.preventDefault(); }
       if (e.code === "Escape" && !document.pointerLockElement) this.onExit?.();
-      if (e.code === "KeyQ") this.state.left = true;
-      if (e.code === "KeyE") this.state.right = true;
+      if (e.repeat) return;
+      if (e.code === "KeyQ") this.hand("left", true);
+      if (e.code === "KeyE") this.hand("right", true);
     });
     this.on(window, "keyup", (e: KeyboardEvent) => {
       this.keys.delete(e.code);
-      if (e.code === "KeyQ") this.state.left = false;
-      if (e.code === "KeyE") this.state.right = false;
+      if (e.code === "KeyQ") this.hand("left", false);
+      if (e.code === "KeyE") this.hand("right", false);
     });
     this.on(window, "blur", () => { this.keys.clear(); this.state.left = this.state.right = false; });
     this.on(canvas, "mousedown", (e: MouseEvent) => {
       if (!document.pointerLockElement) { canvas.requestPointerLock?.(); return; }
-      if (e.button === 0) this.state.left = true;
-      if (e.button === 2) this.state.right = true;
+      if (e.button === 0) this.hand("left", true);
+      if (e.button === 2) this.hand("right", true);
     });
     this.on(window, "mouseup", (e: MouseEvent) => {
-      if (e.button === 0) this.state.left = false;
-      if (e.button === 2) this.state.right = false;
+      if (e.button === 0) this.hand("left", false);
+      if (e.button === 2) this.hand("right", false);
     });
     this.on(canvas, "contextmenu", (e: Event) => e.preventDefault());
     this.on(document, "mousemove", (e: MouseEvent) => {
       if (document.pointerLockElement !== canvas) return;
-      this.state.look.dx += e.movementX * 0.0022;
-      this.state.look.dy += e.movementY * 0.0022;
+      this.state.look.dx += e.movementX * 0.0022 * settings.sensitivity;
+      this.state.look.dy += e.movementY * 0.0022 * settings.sensitivity;
     });
     if (this.touch) this.buildTouchUI();
+  }
+
+  /** A hand button went down or up. With toggleGrab, each press flips the hand, like the game. */
+  private hand(side: "left" | "right", down: boolean) {
+    if (settings.toggleGrab) { if (down) this.state[side] = !this.state[side]; }
+    else this.state[side] = down;
+    this.touchUI?.querySelector(side === "left" ? ".hand-l" : ".hand-r")?.classList.toggle("down", this.state[side]);
   }
 
   private on<E extends Event>(t: EventTarget, type: string, fn: (e: E) => void) {
@@ -109,8 +119,8 @@ export class PlayInput {
           this.state.move.x = (Math.cos(a) * len) / 50;
           this.state.move.y = -(Math.sin(a) * len) / 50;
         } else if (this.lookTouch && t.identifier === this.lookTouch.id) {
-          this.state.look.dx += (t.clientX - this.lookTouch.x) * 0.006;
-          this.state.look.dy += (t.clientY - this.lookTouch.y) * 0.006;
+          this.state.look.dx += (t.clientX - this.lookTouch.x) * 0.006 * settings.sensitivity;
+          this.state.look.dy += (t.clientY - this.lookTouch.y) * 0.006 * settings.sensitivity;
           this.lookTouch.x = t.clientX; this.lookTouch.y = t.clientY;
         }
       }
@@ -126,15 +136,14 @@ export class PlayInput {
     this.on(window, "touchend", end);
     this.on(window, "touchcancel", end);
 
-    const hold = (sel: string, set: (v: boolean) => void) => {
-      const b = ui.querySelector<HTMLElement>(sel)!;
-      this.on(b, "touchstart", (e: Event) => { e.preventDefault(); set(true); b.classList.add("down"); });
-      this.on(b, "touchend", (e: Event) => { e.preventDefault(); set(false); b.classList.remove("down"); });
-      this.on(b, "touchcancel", () => { set(false); b.classList.remove("down"); });
-    };
-    hold(".hand-l", (v) => (this.state.left = v));
-    hold(".hand-r", (v) => (this.state.right = v));
-    hold(".jump", (v) => { if (v) this.state.jump = true; });
+    for (const side of ["left", "right"] as const) {
+      const b = ui.querySelector<HTMLElement>(side === "left" ? ".hand-l" : ".hand-r")!;
+      this.on(b, "touchstart", (e: Event) => { e.preventDefault(); this.hand(side, true); });
+      this.on(b, "touchend", (e: Event) => { e.preventDefault(); this.hand(side, false); });
+      this.on(b, "touchcancel", () => this.hand(side, false));
+    }
+    const jump = ui.querySelector<HTMLElement>(".jump")!;
+    this.on(jump, "touchstart", (e: Event) => { e.preventDefault(); this.state.jump = true; });
     this.on(ui.querySelector(".exit")!, "click", () => this.onExit?.());
   }
 

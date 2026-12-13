@@ -5,12 +5,18 @@ import { CollisionWorld } from "./collision";
 import { PlayInput } from "./input";
 import { Player } from "./player";
 import type { World } from "./world";
+import { Hands, type HandArt } from "./hands";
+import { settings } from "./settings";
+
+/** Eye height above an entrance marker: half the 2.25 m body plus the 0.675 m eye offset. */
+const SPAWN_ABOVE = 1.85;
 
 export class PlayMode {
   readonly player: Player;
   private input: PlayInput;
   private hud: HTMLElement;
-  private markers: THREE.Mesh[];
+  private markers: THREE.Mesh[] = [];
+  private hands?: Hands;
   private startY: number;
   private best = 0;
   private checkpoint: { pos: THREE.Vector3; yaw: number };
@@ -24,14 +30,16 @@ export class PlayMode {
     overlay: HTMLElement,
     private scene: THREE.Scene,
     onExit: () => void,
+    art?: HandArt,
   ) {
     this.collision = new CollisionWorld(world.colliders);
     this.player = new Player(this.collision);
     this.input = new PlayInput(canvas, overlay);
     this.input.onExit = onExit;
+    this.player.aimAssist = this.input.touch;
 
     const first = world.levels[0];
-    const spawn = first.entrance.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 1.7, 0));
+    const spawn = first.entrance.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, SPAWN_ABOVE, 0));
     // Face into the level: the entrance's forward axis (+Z in Unity space).
     const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(first.entrance.getWorldQuaternion(new THREE.Quaternion()));
     const yaw = Math.atan2(-fwd.x, -fwd.z);
@@ -39,7 +47,10 @@ export class PlayMode {
     this.player.spawn(spawn, yaw);
     this.startY = spawn.y;
 
-    this.markers = this.player.hands.map((h) => {
+    if (art) {
+      this.hands = new Hands(art, camera);
+      scene.add(this.hands.group);
+    } else this.markers = this.player.hands.map((h) => {
       const m = new THREE.Mesh(
         new THREE.SphereGeometry(0.06, 12, 8),
         new THREE.MeshBasicMaterial({ color: h.side === "left" ? 0xffd27a : 0x9fd3ff, depthTest: false }),
@@ -51,18 +62,18 @@ export class PlayMode {
     });
 
     this.hud = document.createElement("div");
-    this.hud.className = "hud";
+    this.hud.className = art ? "hud game-hands" : "hud";
     this.hud.innerHTML = `
       <div class="crosshair"></div>
       <div class="top"><span class="height"></span><span class="level"></span></div>
-      <div class="grip left"><b>L</b><i></i></div>
-      <div class="grip right"><b>R</b><i></i></div>
+      ${art ? "" : `<div class="grip left"><b>L</b><i></i></div>
+      <div class="grip right"><b>R</b><i></i></div>`}
       <div class="msg"></div>
       <div class="help">${this.input.touch
-        ? "Left stick: move · drag right side: look · hold L / R to grab"
+        ? `Left stick: move · drag right side: look · ${settings.toggleGrab ? "tap L / R to grab or let go" : "hold L / R to grab"}`
         : "Click to capture mouse · WASD move · hold left / right mouse (or Q / E) to grab with each hand · Space jump · Esc to release mouse, Esc again to exit"}</div>`;
     overlay.append(this.hud);
-    camera.fov = 80;
+    camera.fov = settings.fov; // the game's default is 90
     camera.near = 0.05;
     camera.far = 400;
     camera.updateProjectionMatrix();
@@ -87,7 +98,7 @@ export class PlayMode {
     for (const lv of this.world.levels) {
       const ent = lv.entrance.getWorldPosition(new THREE.Vector3());
       if (ent.y > this.checkpoint.pos.y - 1.6 && p.pos.distanceTo(ent) < 3 && p.grounded) {
-        this.checkpoint = { pos: ent.add(new THREE.Vector3(0, 1.7, 0)), yaw: p.yaw };
+        this.checkpoint = { pos: ent.add(new THREE.Vector3(0, SPAWN_ABOVE, 0)), yaw: p.yaw };
         this.flash(`Checkpoint: ${lv.name}`);
       }
     }
@@ -99,9 +110,10 @@ export class PlayMode {
     this.camera.position.copy(p.pos);
     this.camera.quaternion.setFromEuler(new THREE.Euler(p.pitch, p.yaw, 0, "YXZ"));
 
-    p.hands.forEach((h, i) => {
-      this.markers[i].visible = h.held;
-      if (h.held) this.markers[i].position.copy(h.point);
+    this.hands?.update(dt, p, input);
+    this.markers.forEach((m, i) => {
+      m.visible = p.hands[i].held;
+      if (m.visible) m.position.copy(p.hands[i].point);
     });
 
     const height = p.pos.y - this.startY;
@@ -110,7 +122,7 @@ export class PlayMode {
     q(".height").textContent = `${height.toFixed(0)} m  (best ${this.best.toFixed(0)} m)`;
     q(".level").textContent = this.currentLevel();
     q(".crosshair").classList.toggle("can-grab", !!p.aim);
-    for (const h of p.hands) {
+    for (const h of this.hands ? [] : p.hands) {
       const el = q(`.grip.${h.side}`);
       el.querySelector<HTMLElement>("i")!.style.width = `${(h.grip * 100).toFixed(0)}%`;
       el.classList.toggle("held", h.held);
@@ -133,5 +145,6 @@ export class PlayMode {
     this.input.dispose();
     this.hud.remove();
     for (const m of this.markers) this.scene.remove(m);
+    this.hands?.dispose();
   }
 }
