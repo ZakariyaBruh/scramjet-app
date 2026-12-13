@@ -113,7 +113,7 @@ export class PlayMode {
     }, this.hands);
 
     this.hud = document.createElement("div");
-    this.hud.className = art ? "hud game-hands" : "hud";
+    this.hud.className = `hud${art ? " game-hands" : ""}${this.input.touch ? " touch" : ""}`;
     this.hud.innerHTML = `
       <div class="crosshair"></div>
       <div class="top"><span class="height"></span><span class="level"></span><span class="roaches"></span></div>
@@ -129,7 +129,7 @@ export class PlayMode {
         <div class="buttons"><button class="again">Try again</button><button class="quit">Exit</button></div>
       </div>
       <div class="help">${this.input.touch
-        ? `Left stick: move · drag right side: look · ❚❚ pause · ${settings.toggleGrab ? "tap L / R to grab or let go" : "hold L / R to grab"} · aim at an item and tap a hand to take it, again to use`
+        ? `Left stick: move · drag right side: look · ❚❚ pause · ${settings.toggleGrab ? "tap L / R to grab or let go" : "hold L / R to grab"} · aim at an item and tap a hand to take it, again to use, Drop to drop it`
         : "Click to capture mouse · WASD move · hold left / right mouse (or Q / E) to grab with each hand · Space jump · look at an item and press a hand to take it, press again to use, G to drop · Esc to pause (settings, exit)"}</div>`;
     overlay.append(this.hud);
     this.menu = new PauseMenu(this.hud, {

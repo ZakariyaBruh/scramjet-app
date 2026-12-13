@@ -122,10 +122,13 @@ export class PlayInput {
       for (const t of Array.from(e.changedTouches)) {
         if (this.stick && t.identifier === this.stick.id) {
           const dx = t.clientX - this.stick.x, dy = t.clientY - this.stick.y;
-          const len = Math.min(50, Math.hypot(dx, dy)), a = Math.atan2(dy, dx);
+          const raw = Math.hypot(dx, dy), a = Math.atan2(dy, dx);
+          const len = Math.min(50, raw);
           knob.style.transform = `translate(${Math.cos(a) * len}px, ${Math.sin(a) * len}px)`;
-          this.state.move.x = (Math.cos(a) * len) / 50;
-          this.state.move.y = -(Math.sin(a) * len) / 50;
+          // Small deadzone so a thumb resting near center doesn't drift the player.
+          const mag = raw < 8 ? 0 : len / 50;
+          this.state.move.x = Math.cos(a) * mag;
+          this.state.move.y = -Math.sin(a) * mag;
         } else if (this.lookTouch && t.identifier === this.lookTouch.id) {
           this.state.look.dx += (t.clientX - this.lookTouch.x) * 0.006 * settings.sensitivity;
           this.state.look.dy += (t.clientY - this.lookTouch.y) * 0.006 * settings.sensitivity;

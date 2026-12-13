@@ -83,8 +83,12 @@ export class Carry {
       if (it.taken || !it.node.visible) continue;
       // A little slack around small items, like the game's interact sphere cast.
       const box = it.box.clone().expandByScalar(0.08);
-      if (!ray.intersectBox(box, hit)) continue;
-      const d = hit.distanceTo(eye);
+      // Standing right up against (or inside) the box: intersectBox would give the
+      // far exit point, inflating the distance, so treat it as point-blank instead.
+      let d: number;
+      if (box.containsPoint(eye)) d = 0;
+      else if (ray.intersectBox(box, hit)) d = hit.distanceTo(eye);
+      else continue;
       if (d < INTERACT_DISTANCE && d < wall + 0.25 && d < bestD) { best = it; bestD = d; }
     }
     return best;
