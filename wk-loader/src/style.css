@@ -95,3 +95,16 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; }
 .touch-ui .hand-r { right: 100px; bottom: 170px; }
 .touch-ui .jump { right: 40px; bottom: 80px; width: 64px; height: 64px; }
 .touch-ui .exit { right: 16px; top: 16px; width: auto; height: auto; border-radius: 6px; padding: 6px 10px; font-weight: 400; }
+
+/* Game-style title card, hurt tint and death screen */
+.hud .header { position: absolute; top: 22%; left: 0; right: 0; text-align: center; font-family: "Courier New", ui-monospace, monospace; letter-spacing: 0.08em; text-shadow: 0 0 6px #000; pointer-events: none; }
+.hud .header .big { font-size: clamp(24px, 4.5vh, 44px); color: #e8e8e8; }
+.hud .header .sub { font-size: clamp(14px, 2.4vh, 22px); color: #8a8a8a; margin-top: 4px; }
+.hud .hurt { position: absolute; inset: 0; background: radial-gradient(ellipse at center, #ff333300 35%, #ff1a1acc 100%); mix-blend-mode: multiply; opacity: 0; pointer-events: none; }
+.hud .death { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: #000c; font-family: "Courier New", ui-monospace, monospace; pointer-events: auto; z-index: 5; }
+.hud .death[hidden] { display: none; }
+.hud .death h1 { margin: 0; font-size: clamp(32px, 7vh, 64px); color: #d22; letter-spacing: 0.15em; }
+.hud .death .why { margin: 0; color: #bbb; letter-spacing: 0.1em; }
+.hud .death .buttons { display: flex; gap: 12px; margin-top: 16px; }
+.hud .death button { font: inherit; padding: 10px 22px; background: #111; color: #ddd; border: 1px solid #555; border-radius: 3px; }
+.hud .death button:hover { border-color: #d22; color: #fff; }

@@ -13,6 +13,10 @@ export interface PlacedLevel {
   exit: THREE.Object3D;
   flipped: boolean;
   info?: PlannedLevel;
+  showIntro: boolean;
+  intro: string;
+  /** M_Level.saveName: set on save points (safe rooms). */
+  saveName: string;
 }
 
 export interface World {
@@ -43,6 +47,11 @@ export interface RunLevel {
   positive: bigint[];
   negative: bigint[];
   info?: PlannedLevel;
+  /** M_Level.showIntroText / introText. */
+  showIntro: boolean;
+  intro: string;
+  /** M_Level.saveName: set on save points (safe rooms). */
+  saveName: string;
 }
 
 /**
@@ -62,7 +71,8 @@ export async function resolveRun(file: SerializedFile, plan: PlannedLevel[], see
     const lv = readScript(mb, "M_Level");
     const ids = (l: { m_PathID: bigint }[] | undefined) => (l ?? []).map((p) => p.m_PathID).filter((x) => x !== 0n);
     const flipped = out.length > 0 && rng.nextF() > 0.5 && !!lv?.canFlip;
-    out.push({ name: go.m_Name, transformID, flipped, positive: ids(lv?.positiveFlipList), negative: ids(lv?.negativeFlipList), info });
+    out.push({ name: go.m_Name, transformID, flipped, positive: ids(lv?.positiveFlipList), negative: ids(lv?.negativeFlipList), info,
+      showIntro: !!lv?.showIntroText, intro: lv?.introText ?? "", saveName: lv?.saveName ?? "" });
   }
   return out;
 }
@@ -121,7 +131,7 @@ export async function buildWorld(
       res.group.updateMatrixWorld(true);
     }
 
-    levels.push({ name: entry.name, root, entrance, exit, flipped: entry.flipped, info: entry.info });
+    levels.push({ name: entry.name, root, entrance, exit, flipped: entry.flipped, info: entry.info, showIntro: entry.showIntro, intro: entry.intro, saveName: entry.saveName });
     colliders.push(...res.colliders);
     lights.push(...res.lights);
   }
