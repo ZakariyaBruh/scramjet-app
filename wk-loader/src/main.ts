@@ -404,12 +404,13 @@ $("startPlay").addEventListener("click", async () => {
     applyExposure(playWorld);
     scene.add(world.group);
     lightPool.adopt(world.lights);
-    scene.fog = new THREE.Fog(0x08090b, 12, 90);
     controls.enabled = false;
     viewerLighting = { hemi: hemi.intensity, lamp: headlamp.intensity };
-    hemi.intensity = 0.7;
-    headlamp.intensity = 5;
-    headlamp.distance = 18;
+    // The game's levels are mostly lit by their baked lightmaps; keep only a dim
+    // fill and a short-range lamp so unbaked pieces stay readable.
+    hemi.intensity = 0.25;
+    headlamp.intensity = 2.5;
+    headlamp.distance = 12;
     headlamp.decay = 1.5;
     lightPool.brightness = 1;
     const art = await loadHandArt(builder!, file).catch(() => undefined);

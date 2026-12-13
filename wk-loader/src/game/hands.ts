@@ -23,6 +23,8 @@ const ROOT_SCALE = 1.25 * PLAYER_SCALE;
 const HAND_SCALE = 0.32;
 const ANCHOR = { x: 0.38, y: -0.52, z: 0.503, bobY: 0.025 };
 // ViewSway bob: frequencies (rad/s) and amplitudes per m/s of speed, smoothing rate.
+/** Settings default "handIconScale". */
+const HAND_ICON_SCALE = 0.8;
 const BOB = { hFreq: 2, vFreq: 4, hAmp: 0.005, vAmp: 0.01, smooth: 5 };
 
 interface SpriteCell { tex: THREE.Texture; uv: [number, number, number, number]; w: number; h: number }
@@ -156,6 +158,8 @@ export class Hands {
         pose = pressed ? "open" : input.sprint && speed > 0.3 ? "sprint" : "normal";
       }
       mesh.geometry = this.geom(pose, i === 1);
+      // Hand_SpriteController: the sprite reddens with _StaminaAmount = 1 - grip.
+      (mesh.material as THREE.MeshBasicMaterial).color.setRGB(1, 1 - strain * 0.65, 1 - strain * 0.65);
       // Place in the world and face the camera, like the game's LookRotation.
       mesh.position.copy(this.local[i]).applyMatrix4(cam.matrixWorld);
       mesh.quaternion.copy(cam.getWorldQuaternion(_q));
@@ -176,7 +180,7 @@ export class Hands {
         const perPx = (2 * d * Math.tan(THREE.MathUtils.degToRad(cam.fov) / 2)) / 1080;
         icon.position.set((i === 0 ? -40 : 40) * perPx, 0, -d).applyMatrix4(cam.matrixWorld);
         icon.quaternion.copy(_q);
-        icon.scale.setScalar((64 * perPx) / Math.max(cell.w, cell.h));
+        icon.scale.setScalar((64 * HAND_ICON_SCALE * perPx) / Math.max(cell.w, cell.h));
       }
     });
   }

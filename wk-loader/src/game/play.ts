@@ -7,6 +7,7 @@ import { Player } from "./player";
 import type { World } from "./world";
 import { Hands, type HandArt } from "./hands";
 import { settings } from "./settings";
+import { LookBlender, applyPlayBrightness, patchObject, regionLook } from "./look";
 
 /** Eye height above an entrance marker: half the 2.25 m body plus the 0.675 m eye offset. */
 const SPAWN_ABOVE = 1.85;
@@ -17,6 +18,7 @@ export class PlayMode {
   private hud: HTMLElement;
   private markers: THREE.Mesh[] = [];
   private hands?: Hands;
+  private look: LookBlender;
   private startY: number;
   private best = 0;
   private checkpoint: { pos: THREE.Vector3; yaw: number };
@@ -39,6 +41,9 @@ export class PlayMode {
     this.player.aimAssist = this.input.touch;
 
     const first = world.levels[0];
+    patchObject(world.group);
+    applyPlayBrightness(world.group);
+    this.look = new LookBlender(scene, regionLook(first.info?.region));
     const spawn = first.entrance.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, SPAWN_ABOVE, 0));
     // Face into the level: the entrance's forward axis (+Z in Unity space).
     const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(first.entrance.getWorldQuaternion(new THREE.Quaternion()));
@@ -120,7 +125,9 @@ export class PlayMode {
     this.best = Math.max(this.best, height);
     const q = <T extends HTMLElement>(s: string) => this.hud.querySelector<T>(s)!;
     q(".height").textContent = `${height.toFixed(0)} m  (best ${this.best.toFixed(0)} m)`;
-    q(".level").textContent = this.currentLevel();
+    const level = this.currentLevel();
+    q(".level").textContent = level?.name ?? "";
+    this.look.update(dt, regionLook(level?.info?.region));
     q(".crosshair").classList.toggle("can-grab", !!p.aim);
     for (const h of this.hands ? [] : p.hands) {
       const el = q(`.grip.${h.side}`);
@@ -134,11 +141,11 @@ export class PlayMode {
 
   private currentLevel() {
     // The highest level whose entrance is below the player.
-    let name = "";
+    let found = this.world.levels[0];
     for (const lv of this.world.levels) {
-      if (lv.entrance.getWorldPosition(new THREE.Vector3()).y <= this.player.pos.y + 1) name = lv.name;
+      if (lv.entrance.getWorldPosition(new THREE.Vector3()).y <= this.player.pos.y + 1) found = lv;
     }
-    return name;
+    return found;
   }
 
   dispose() {
@@ -146,5 +153,6 @@ export class PlayMode {
     this.hud.remove();
     for (const m of this.markers) this.scene.remove(m);
     this.hands?.dispose();
+    this.look.dispose();
   }
 }

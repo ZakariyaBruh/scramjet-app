@@ -10,6 +10,12 @@ export interface Settings {
   handBob: number;
   /** Look sensitivity multiplier. */
   sensitivity: number;
+  /** Colour dithering ("ditherEffect"). */
+  ditherEffect: boolean;
+  /** Vertex snapping ("vertexJitter"). */
+  vertexJitter: boolean;
+  /** Brightness ("brightness", default 1). */
+  brightness: number;
 }
 
 const KEY = "wk.settings";
@@ -20,6 +26,9 @@ export const settings: Settings = {
   fov: 90,
   handBob: 1,
   sensitivity: 1,
+  ditherEffect: true,
+  vertexJitter: true,
+  brightness: 1,
   ...(() => { try { return JSON.parse(localStorage.getItem(KEY) ?? "{}"); } catch { return {}; } })(),
 };
 
