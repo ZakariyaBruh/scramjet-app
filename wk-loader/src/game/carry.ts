@@ -5,6 +5,7 @@
 // knocks it back in (HammerIn) until it is secure.
 
 import * as THREE from "three";
+import { Bag } from "./bag";
 import type { CollisionWorld } from "./collision";
 import type { Hands } from "./hands";
 import type { InputState, PlayInput } from "./input";
@@ -26,6 +27,8 @@ export interface CarryHost {
 
 export class Carry {
   readonly held: (WorldItem | undefined)[] = [undefined, undefined];
+  readonly bag = new Bag();
+  bagOpen = false;
   roaches = 0;
   /** The item under the crosshair, if a hand could take it. */
   target?: WorldItem;
@@ -49,6 +52,7 @@ export class Carry {
     const eye = this.camera.getWorldPosition(new THREE.Vector3());
     const look = this.camera.getWorldDirection(new THREE.Vector3());
     this.target = this.findTarget(eye, look);
+    this.bagOpen = raw.bag;
     const out = { ...raw };
     SIDES.forEach((side, i) => {
       const down = raw[side];
@@ -67,6 +71,7 @@ export class Carry {
       }
       out[side] = down && !this.mask[i] && !this.held[i];
     });
+    if (this.bagOpen) out.left = out.right = false;
     if (raw.drop) this.drop(eye, look);
     this.updatePitons(dt);
     if (this.hands) this.held.forEach((it, i) => (this.hands!.items[i] = it?.def.sprite));
@@ -107,6 +112,21 @@ export class Carry {
   }
 
   private consume(i: number) { this.held[i] = undefined; }
+
+  /** Tapped a pouch in the bag screen: stash the held item (right hand first), or take one out. */
+  tapPouch(i: number) {
+    const from = this.held[1] ? 1 : this.held[0] ? 0 : -1;
+    if (from >= 0) {
+      const it = this.held[from]!;
+      if (this.bag.stash(it)) { this.held[from] = undefined; this.host.flash(`Stashed the ${it.def.name.toLowerCase()}.`, 1000); }
+      else this.host.flash("Won't fit there.", 800);
+      return;
+    }
+    const to = !this.held[1] ? 1 : !this.held[0] ? 0 : -1;
+    if (to < 0) { this.host.flash("Hands are full.", 800); return; }
+    const it = this.bag.take(i);
+    if (it) { this.held[to] = it; this.host.flash(it.def.name, 1000); }
+  }
 
   private use(i: number, eye: THREE.Vector3, look: THREE.Vector3) {
     const it = this.held[i]!;

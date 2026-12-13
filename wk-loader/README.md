@@ -67,6 +67,11 @@ the pieces are chained entrance to exit.
   rebar can be thrown into walls and hung from, food heals and restores grip, roaches are counted.
 - Esc / ❚❚ opens the pause menu with the game's settings: toggle grab, FOV, look sensitivity, hand
   bob, brightness, colour dither, vertex jitter (saved in this browser).
+- Tab / the Bag button opens the pouch screen (`Inventory`'s bag of `Bag_Pouch`es): tap a pouch to
+  stash a held item there, or to take one back into a free hand. Same-named items stack in a pouch
+  up to its capacity. All 4 pouches are granted (the real game unlocks them one at a time with a
+  perk, which isn't tracked), and the one-key "pocket" quick-slots and encumbrance's effect on
+  movement speed aren't implemented.
 
 `resources.assets` is needed for hand sprites, game text and some item art. Script field layouts in
 `src/unity/scripttrees.json` (names and types only) come from `tools/gen_scripttrees.py`, run on your
@@ -76,4 +81,5 @@ own `Managed` folder.
 
 Exact shaders, directional lightmaps, animation and skinning (skinned models show their rest pose),
 enemies and moving roaches, perks, shops, sound, and spawn chances that depend on unlocks (all
-unlocks are assumed).
+unlocks are assumed). The bag screen is simplified: no pocket quick-keys, no encumbrance slowdown,
+pouch count always maxed.

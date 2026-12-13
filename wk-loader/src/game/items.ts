@@ -25,7 +25,7 @@ export type ItemUse =
   /** Anything else: you can carry it. */
   | { kind: "hold" };
 
-export interface ItemDef { name: string; roach: boolean; use: ItemUse; sprite?: SpriteCell }
+export interface ItemDef { name: string; roach: boolean; use: ItemUse; sprite?: SpriteCell; pouchable: boolean; pocketable: boolean }
 
 export interface WorldItem { node: THREE.Object3D; def: ItemDef; box: THREE.Box3; taken: boolean }
 
@@ -68,7 +68,10 @@ async function describe(
   spriteIndex: Map<string, { file: SerializedFile; pathID: bigint }>,
 ): Promise<ItemDef> {
   const tags: string[] = data.itemTags ?? [];
-  const def: ItemDef = { name: data.itemName || "Item", roach: data.interactType === 1 || tags.includes("roach"), use: { kind: "hold" } };
+  const def: ItemDef = {
+    name: data.itemName || "Item", roach: data.interactType === 1 || tags.includes("roach"), use: { kind: "hold" },
+    pouchable: data.pouchable !== false, pocketable: data.pocketable !== false,
+  };
   const hand: Ptr = data.handItemAsset;
   let go = hand && hand.m_FileID === 0 && hand.m_PathID !== 0n ? await file.read(hand.m_PathID, false).catch(() => undefined) : undefined;
   if (go?.m_GameObject) go = await file.read(go.m_GameObject.m_PathID, false).catch(() => undefined);
