@@ -42,6 +42,21 @@ export interface BuildResult {
   lights: THREE.Light[];
 }
 
+// ColorSetting.yellow (DarkMachineCrayons.yellow = 0xFFFF00FF): the game paints handholds
+// with a shared, recolourable material (FXManager.GetSharedHandholdMaterial) so they read
+// against the wall; a modest emissive tint stands in for that shimmer.
+const HANDHOLD_TINT = new THREE.Color(0xffe400);
+function tintHandhold(mesh: THREE.Mesh) {
+  const tint = (m: THREE.Material) => {
+    if (!("emissive" in m)) return m;
+    const c = m.clone() as THREE.MeshLambertMaterial;
+    c.emissive = HANDHOLD_TINT;
+    c.emissiveIntensity = 0.8;
+    return c;
+  };
+  mesh.material = Array.isArray(mesh.material) ? mesh.material.map(tint) : tint(mesh.material);
+}
+
 /** True if this object and all its ancestors are active. */
 export function activeInHierarchy(o: THREE.Object3D | null): boolean {
   for (; o; o = o.parent) if (o.userData.inactive) return false;
@@ -331,9 +346,12 @@ export class SceneBuilder {
       if (!filter || !renderer) continue;
       if (!renderer.m_Enabled) { stats.skipped++; continue; }
 
-      const rid = rendererID;
+      const rid = rendererID, isHandhold = !!handhold;
       jobs.push(this.attachRenderer(file, filter.m_Mesh, renderer, node, group, nodes, stats).then((mesh) => {
-        if (mesh) rendererMeshes.set(rid, mesh);
+        if (mesh) {
+          rendererMeshes.set(rid, mesh);
+          if (isHandhold) tintHandhold(mesh);
+        }
         if (++n % 200 === 0) onProgress?.(`meshes ${n}/${jobs.length}`);
       }));
     }

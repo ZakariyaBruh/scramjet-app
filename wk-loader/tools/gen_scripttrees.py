@@ -21,7 +21,9 @@ STOP = {"M_Gamemode": "devOnly", "M_Region": "transitionLevels",
         # Items and the spawn-chance helper placed in levels.
         "UT_SpawnChance": None, "Item_Object": "canPickup", "CL_Handhold": "strainRate",
         "HandItem_Piton": "placeOffset", "HandItem_Food": "healAmount",
-        "HandItem_Melee": "hammerAmount", "HandItem_Shoot": "shootSpeed"}
+        "HandItem_Melee": "hammerAmount", "HandItem_Shoot": "shootSpeed",
+        # Swim/liquid zones: bounds plus enough of the damage rule to apply it.
+        "UT_SwimZone": "damageTags"}
 
 def compact(node):
     align = 1 if (node.m_MetaFlag or 0) & 0x4000 else 0
