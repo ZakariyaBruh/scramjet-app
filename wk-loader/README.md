@@ -43,21 +43,37 @@ every compressed texture in software, as on a GPU without DXT/BPTC (for testing 
 
 ## Climb mode (stage 2)
 
-Pick a region (e.g. `M1_Silos`) and a number of levels: the level pieces are chained entrance to
-exit, the way the game assembles a run, and you climb them in first person.
+Pick one of the game's own modes (Campaign, Endless regions, challenges, read from its `M_Gamemode`
+data) and a number of levels. The run is planned with the game's rules (`M_Region` / `M_Subregion`
+queues, transition levels, spawn chances), levels are mirrored half of the time when allowed, and
+the pieces are chained entrance to exit.
 
 - Desktop: click to capture the mouse, WASD to move, hold left / right mouse (or Q / E) to grab with
-  each hand, W while hanging pulls you up, Space jumps (or climb-jumps off a hold), Esc to leave.
-- Tablet: left stick to move, drag on the right to look, hold the L / R buttons to grab.
-- Handholds are objects with a `CL_Handhold` script, or named `handhold…` (the game converts those at
-  load time). Each hand holds for 10 s of grip and drains only while you're off the ground; it
-  regrows when free. Icy and damaging holds drain faster, breakable ones give way.
-- Movement is written from scratch to behave like the game, using the values from the player prefab
-  in your own files: a fixed 50 Hz step, quadratic drag, a 1.5 m body, 2.5 m reach, a slack tether
-  (no pull within 1.2 m of the hold), W climbing along the wall surface, and climb jumps that cost a
-  second of grip (half that with both hands on).
+  each hand, W while hanging pulls you up, Space jumps, G drops a held item, Esc pauses.
+- Tablet: left stick to move, drag on the right to look, L / R buttons to grab (tap to toggle by
+  default, like the game's "toggle grab"), ❚❚ to pause, Drop to drop an item.
+- Handholds are objects with a `CL_Handhold` script, or named `handhold…`. Each hand holds for 10 s
+  of grip; icy and damaging holds drain faster, breakable ones give way.
+- Movement uses the values from the player prefab in your files (2.25 m body, 2.5 m reach, grab
+  forgiveness 0.2 s, 90° FOV, …).
+- Hands are the game's sprites (pose changes, strain tint, grab icons). The look follows each
+  region's FX data: fog, colour dither and vertex snapping (approximations of the game's shaders).
+- Health and fall damage follow `ENT_Player`; the death screen uses the game's death messages;
+  safe rooms are save points; region title cards are typed out as the game does.
+- `UT_SpawnChance` is rolled for each object, so optional props and items vary per run.
+- Items lying in the levels can be picked up into a hand (look at one, press that hand) and used
+  with the same hand, with values from each item's `HandItem` script: pitons go into the wall and
+  slide out while you hang on them unless hammered in (`CL_Handhold.HammerIn`), auto pitons stay put,
+  rebar can be thrown into walls and hung from, food heals and restores grip, roaches are counted.
+- Esc / ❚❚ opens the pause menu with the game's settings: toggle grab, FOV, look sensitivity, hand
+  bob, brightness, colour dither, vertex jitter (saved in this browser).
+
+`resources.assets` is needed for hand sprites, game text and some item art. Script field layouts in
+`src/unity/scripttrees.json` (names and types only) come from `tools/gen_scripttrees.py`, run on your
+own `Managed` folder.
 
 ## Not yet
 
-Exact shaders (materials are approximated by shader family), directional lightmaps, animation and skinning
-(skinned models show their rest pose), enemies, items, perks, and the game's real region ordering.
+Exact shaders, directional lightmaps, animation and skinning (skinned models show their rest pose),
+enemies and moving roaches, perks, shops, sound, and spawn chances that depend on unlocks (all
+unlocks are assumed).
