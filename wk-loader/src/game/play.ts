@@ -10,6 +10,8 @@ import { type GameText, line, plain } from "./text";
 import { Hands, type HandArt } from "./hands";
 import { settings } from "./settings";
 import { PauseMenu } from "./pause";
+import { Carry } from "./carry";
+import { insideItem, type WorldItem } from "./items";
 import { LookBlender, applyPlayBrightness, patchObject, regionLook } from "./look";
 
 /** Eye height above an entrance marker: half the 2.25 m body plus the 0.675 m eye offset. */
@@ -27,6 +29,8 @@ export interface PlayOptions {
   art?: HandArt;
   text?: GameText;
   mode?: Gamemode;
+  /** Items lying in the levels (from loadItems). */
+  items?: WorldItem[];
 }
 
 export class PlayMode {
@@ -55,6 +59,7 @@ export class PlayMode {
   private header: { queue: string[]; text: string; shown: number; hold: number; el: HTMLElement };
   private text?: GameText;
   readonly collision: CollisionWorld;
+  readonly carry: Carry;
 
   constructor(
     private world: World,
@@ -66,7 +71,9 @@ export class PlayMode {
   ) {
     const { onExit, art } = opts;
     this.text = opts.text;
-    this.collision = new CollisionWorld(world.colliders);
+    // Items are picked up, so their colliders are not part of the world.
+    const itemNodes = new Set((opts.items ?? []).map((it) => it.node));
+    this.collision = new CollisionWorld(itemNodes.size ? world.colliders.filter((c) => !insideItem(c.node, itemNodes)) : world.colliders);
     this.player = new Player(this.collision);
     this.input = new PlayInput(canvas, overlay);
     this.input.onPause = () => this.pause(!this.menu.open);
@@ -99,12 +106,18 @@ export class PlayMode {
       scene.add(m);
       return m;
     });
+    this.carry = new Carry(opts.items ?? [], this.player, this.collision, camera, scene, this.input, {
+      heal: (n) => { this.health = Math.min(MAX_HEALTH, this.health + n); },
+      flash: (t, ms) => this.flash(t, ms),
+      prepare: (o) => { patchObject(o); applyPlayBrightness(o); },
+    }, this.hands);
 
     this.hud = document.createElement("div");
     this.hud.className = art ? "hud game-hands" : "hud";
     this.hud.innerHTML = `
       <div class="crosshair"></div>
-      <div class="top"><span class="height"></span><span class="level"></span></div>
+      <div class="top"><span class="height"></span><span class="level"></span><span class="roaches"></span></div>
+      <div class="prompt"></div>
       ${art ? "" : `<div class="grip left"><b>L</b><i></i></div>
       <div class="grip right"><b>R</b><i></i></div>`}
       <div class="msg"></div>
@@ -116,8 +129,8 @@ export class PlayMode {
         <div class="buttons"><button class="again">Try again</button><button class="quit">Exit</button></div>
       </div>
       <div class="help">${this.input.touch
-        ? `Left stick: move · drag right side: look · ❚❚ pause · ${settings.toggleGrab ? "tap L / R to grab or let go" : "hold L / R to grab"}`
-        : "Click to capture mouse · WASD move · hold left / right mouse (or Q / E) to grab with each hand · Space jump · Esc to pause (settings, exit)"}</div>`;
+        ? `Left stick: move · drag right side: look · ❚❚ pause · ${settings.toggleGrab ? "tap L / R to grab or let go" : "hold L / R to grab"} · aim at an item and tap a hand to take it, again to use`
+        : "Click to capture mouse · WASD move · hold left / right mouse (or Q / E) to grab with each hand · Space jump · look at an item and press a hand to take it, press again to use, G to drop · Esc to pause (settings, exit)"}</div>`;
     overlay.append(this.hud);
     this.menu = new PauseMenu(this.hud, {
       onResume: () => { this.pause(false); if (!this.input.touch) canvas.requestPointerLock?.(); },
@@ -245,8 +258,9 @@ export class PlayMode {
 
   update(dt: number) {
     const p = this.player;
-    const input = this.input.poll();
+    const raw = this.input.poll();
     if (this.menu.open) { this.input.endFrame(); return; }
+    const input = this.dead ? raw : this.carry.update(dt, raw);
     if (!this.dead) {
       p.update(dt, input);
       this.fallDamage(dt);
@@ -273,6 +287,9 @@ export class PlayMode {
     const height = p.pos.y - this.startY;
     this.best = Math.max(this.best, height);
     const q = <T extends HTMLElement>(s: string) => this.hud.querySelector<T>(s)!;
+    const free = p.hands.some((h, i) => !h.held && !this.carry.held[i]);
+    q(".prompt").textContent = free && this.carry.target ? this.carry.target.def.name : "";
+    q(".roaches").textContent = this.carry.roaches ? `${this.carry.roaches} roach${this.carry.roaches > 1 ? "es" : ""}` : "";
     q(".height").textContent = `${height.toFixed(0)} m  (best ${this.best.toFixed(0)} m)`;
     const level = this.currentLevel();
     if (level !== this.current) this.enterLevel(level);
@@ -309,5 +326,6 @@ export class PlayMode {
     for (const m of this.markers) this.scene.remove(m);
     this.hands?.dispose();
     this.look.dispose();
+    this.carry.dispose();
   }
 }

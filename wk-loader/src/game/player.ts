@@ -72,8 +72,10 @@ const _v = new THREE.Vector3();
 /** Per-kind handhold properties (name after "handhold:"/CL_Handhold_). */
 function holdProps(kind: string) {
   const k = kind.toLowerCase();
+  // Holds made in play carry the prefab's CL_Handhold.strainRate.
+  const rate = /strain=([\d.]+)/.exec(k);
   return {
-    strain: k.includes("icy") ? 3 : k.includes("damage") || k.includes("hot") ? 2 : 1,
+    strain: rate ? Number(rate[1]) : k.includes("icy") ? 3 : k.includes("damage") || k.includes("hot") ? 2 : 1,
     breaks: k.includes("breakable") || k.includes("crumbl"),
     climb: k.includes("icy") ? 0.5 : 1,
   };
@@ -338,6 +340,18 @@ export class Player {
   private release(h: Hand, forced = false) {
     h.held = false;
     if (forced) h.locked = true;
+  }
+
+  /** A hold gave way (a piton worked loose): let go of it. */
+  breakAt(p: THREE.Vector3) {
+    for (const h of this.hands) {
+      if (h.held && h.point.distanceToSquared(p) < 0.04) { this.release(h, true); this.events.push("loose"); }
+    }
+  }
+
+  /** Food: AddGripStrength, in seconds of grip. */
+  addGrip(seconds: number) {
+    for (const h of this.hands) h.grip = Math.min(1, h.grip + seconds / TUNING.gripSeconds);
   }
 
   private isBroken(p: THREE.Vector3) {

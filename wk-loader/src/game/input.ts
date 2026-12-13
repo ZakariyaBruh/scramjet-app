@@ -9,10 +9,11 @@ export interface InputState {
   right: boolean; // right hand grab held
   jump: boolean; // pressed this frame
   sprint: boolean;
+  drop: boolean; // drop a held item, pressed this frame
 }
 
 export class PlayInput {
-  readonly state: InputState = { move: { x: 0, y: 0 }, look: { dx: 0, dy: 0 }, left: false, right: false, jump: false, sprint: false };
+  readonly state: InputState = { move: { x: 0, y: 0 }, look: { dx: 0, dy: 0 }, left: false, right: false, jump: false, sprint: false, drop: false };
   private keys = new Set<string>();
   private touchUI?: HTMLElement;
   private stick?: { id: number; x: number; y: number };
@@ -27,6 +28,7 @@ export class PlayInput {
     this.on(window, "keydown", (e: KeyboardEvent) => {
       this.keys.add(e.code);
       if (e.code === "Space") { this.state.jump = true; e.preventDefault(); }
+      if (e.code === "KeyG" && !e.repeat) this.state.drop = true;
       if (e.code === "Escape" && !document.pointerLockElement) this.onPause?.();
       if (e.repeat) return;
       if (e.code === "KeyQ") this.hand("left", true);
@@ -83,7 +85,11 @@ export class PlayInput {
   endFrame() {
     this.state.look.dx = this.state.look.dy = 0;
     this.state.jump = false;
+    this.state.drop = false;
   }
+
+  /** Let go of a hand button (after it picked up or used an item). */
+  clearHand(side: "left" | "right") { this.state[side] = false; }
 
   private buildTouchUI() {
     const ui = document.createElement("div");
@@ -94,6 +100,7 @@ export class PlayInput {
       <button class="tbtn hand-l">L</button>
       <button class="tbtn hand-r">R</button>
       <button class="tbtn jump">Jump</button>
+      <button class="tbtn drop">Drop</button>
       <button class="tbtn pause" aria-label="Pause">❚❚</button>`;
     this.overlay.append(ui);
     this.touchUI = ui;
@@ -145,6 +152,8 @@ export class PlayInput {
     }
     const jump = ui.querySelector<HTMLElement>(".jump")!;
     this.on(jump, "touchstart", (e: Event) => { e.preventDefault(); this.state.jump = true; });
+    const drop = ui.querySelector<HTMLElement>(".drop")!;
+    this.on(drop, "touchstart", (e: Event) => { e.preventDefault(); this.state.drop = true; });
     this.on(ui.querySelector(".pause")!, "click", () => this.onPause?.());
   }
 

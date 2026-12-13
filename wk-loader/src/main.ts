@@ -6,6 +6,7 @@ import type { SerializedFile } from "./unity/serialized";
 import { LightPool } from "./lightpool";
 import { PlayMode } from "./game/play";
 import { buildWorld, resolveRun } from "./game/world";
+import { loadItems } from "./game/items";
 import { loadHandArt } from "./game/hands";
 import { loadGameText } from "./game/text";
 import { loadGameTables, planGamemode, playableGamemodes, type GameTables } from "./game/generation";
@@ -417,7 +418,13 @@ $("startPlay").addEventListener("click", async () => {
     const art = await loadHandArt(builder!, file).catch(() => undefined);
     if (!art) log("Hand sprites not found (needs resources.assets); using markers.");
     const text = await loadGameText(lib!).catch(() => undefined);
-    play = new PlayMode(world, camera, canvas, canvas.parentElement!, scene, { onExit: stopPlay, art, text, mode });
+    const res = await lib!.open("resources.assets").catch(() => undefined);
+    const items = await loadItems(builder!, file, world, res ? [file, res] : [file]).catch((e) => {
+      log(`Items not loaded: ${(e as Error).message}`);
+      return [];
+    });
+    if (items.length) log(`${items.length} items in these levels.`);
+    play = new PlayMode(world, camera, canvas, canvas.parentElement!, scene, { onExit: stopPlay, art, text, mode, items });
     log(`Climb started (seed ${seed}). ${play.collision.handholdCount} handhold triangles.`);
     $("panel").classList.add("collapsed");
   } catch (e) {

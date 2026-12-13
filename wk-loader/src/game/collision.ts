@@ -55,6 +55,9 @@ export class CollisionWorld {
   holds?: MeshBVH;
   /** Handhold kind per triangle of the holds BVH. */
   private holdKinds: string[] = [];
+  /** Handholds made during play (placed pitons, thrown rebar), as grab points. */
+  private extra = new Map<number, { point: THREE.Vector3; kind: string }>();
+  private nextExtra = 1;
 
   constructor(colliders: ColliderInfo[]) {
     const solid: THREE.BufferGeometry[] = [];
@@ -89,6 +92,26 @@ export class CollisionWorld {
       merged.setAttribute("kind", new THREE.BufferAttribute(kindAttr, 1));
       this.holds = new MeshBVH(merged);
     }
+  }
+
+  addHold(point: THREE.Vector3, kind: string): number {
+    const id = this.nextExtra++;
+    this.extra.set(id, { point: point.clone(), kind });
+    return id;
+  }
+
+  moveHold(id: number, point: THREE.Vector3) { this.extra.get(id)?.point.copy(point); }
+
+  removeHold(id: number) { this.extra.delete(id); }
+
+  /** First solid surface along a ray, with its normal (facing the ray). */
+  surface(origin: THREE.Vector3, dir: THREE.Vector3, far: number) {
+    ray.set(origin, dir);
+    const hit = this.solid?.raycastFirst(ray, THREE.DoubleSide, 0, far);
+    if (!hit?.face) return undefined;
+    const normal = hit.face.normal.clone();
+    if (normal.dot(dir) > 0) normal.negate();
+    return { point: hit.point.clone(), normal, distance: hit.distance };
   }
 
   get handholdCount() { return this.holds ? this.holds.geometry.index!.count / 3 : 0; }
@@ -146,7 +169,9 @@ export class CollisionWorld {
    * within `radius` of the view ray, as long as no wall is in the way.
    */
   findHandhold(origin: THREE.Vector3, dir: THREE.Vector3, reach: number, radius: number): HandholdHit | undefined {
-    if (!this.holds) return undefined;
+    const placed = this.findExtra(origin, dir, reach, radius);
+    if (placed && placed.off < 0.12) return placed.hit;
+    if (!this.holds) return placed?.hit;
     const first = this.raycast(origin, dir, reach);
     if (first?.hold) return this.describe(first.point, first.distance, origin);
     const wallAt = Math.min(reach, (first?.distance ?? reach) + 0.2);
@@ -167,7 +192,24 @@ export class CollisionWorld {
       const off = target.distance;
       if (off < bestOff) { bestOff = off; best = this.describe(target.point.clone(), dist, origin); }
     }
+    if (placed && placed.off < bestOff) return placed.hit;
     return best;
+  }
+
+  private findExtra(origin: THREE.Vector3, dir: THREE.Vector3, reach: number, radius: number) {
+    let out: { hit: HandholdHit; off: number } | undefined;
+    for (const { point, kind } of this.extra.values()) {
+      const to = point.clone().sub(origin);
+      const dist = to.length();
+      if (dist > reach) continue;
+      const t = THREE.MathUtils.clamp(to.dot(dir), 0, reach);
+      const off = origin.clone().addScaledVector(dir, t).distanceTo(point);
+      if (off > radius + 0.1 || (out && off >= out.off)) continue;
+      const block = this.solid?.raycastFirst(new THREE.Ray(origin, to.normalize()), THREE.DoubleSide, 0, dist - 0.2);
+      if (block) continue;
+      out = { off, hit: { point: point.clone(), normal: origin.clone().sub(point).normalize(), distance: dist, kind } };
+    }
+    return out;
   }
 
   private describe(point: THREE.Vector3, distance: number, origin: THREE.Vector3): HandholdHit {
