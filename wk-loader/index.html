@@ -2,15 +2,19 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>Unity level viewer (bring your own files)</title>
-  <link rel="stylesheet" href="/src/style.css" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>White Knuckle level viewer (bring your own files)</title>
+  <meta name="claude:search" content="A browser viewer and climbing sandbox that opens a White Knuckle install you own, straight from your device's files: pick the game's data folder to browse its levels in 3D, or stitch level pieces into a climb with grabbable handholds and baked lighting. Nothing is uploaded and no game content ships with the page. Works on desktop and tablets, with touch controls and a low-memory mode." />
+  <!-- lowmem -->
+  <link rel="stylesheet" href="./src/style.css" />
 </head>
 <body>
   <aside id="panel">
     <header>
       <h1>Level viewer</h1>
       <p class="note">Opens the White Knuckle files you own, right here in your browser. Nothing is uploaded and no game content ships with this page.</p>
+      <label class="row"><input id="lowmem" type="checkbox" /> Low-memory mode <small>(reloads the page)</small></label>
+      <p class="hint" id="lowmemNote"></p>
     </header>
 
     <section id="pick">
@@ -66,6 +70,6 @@
     <div id="stats"></div>
     <button id="togglePanel" aria-label="Toggle panel">☰</button>
   </main>
-  <script type="module" src="/src/main.ts"></script>
+  <script type="module" src="./src/main.ts"></script>
 </body>
 </html>

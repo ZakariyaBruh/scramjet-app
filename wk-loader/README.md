@@ -18,7 +18,11 @@ locally with `File.slice`, so nothing is uploaded, and this repository contains 
 npm install
 npm run dev      # open the printed URL, then "Choose game folder"
 npm run build    # static build in dist/
+npm run build:single   # one self-contained dist-single/index.html (tablets, artifact hosting)
 ```
+
+Address options: `?lowmem=1` / `?lowmem=0` force low-memory mode on or off; `?soft=1` decodes
+every compressed texture in software, as on a GPU without DXT/BPTC (for testing the tablet path).
 
 ## How it works
 
@@ -28,7 +32,14 @@ npm run build    # static build in dist/
   from UnityPy's type database for the game's Unity version.
 - `src/unity/mesh.ts`, `src/unity/texture.ts` – decoders. Unity is left-handed: X is mirrored and
   triangle winding flipped.
-- `src/builder.ts` – builds three.js object trees from transforms, mesh filters and renderers.
+- `src/unity/bptc.ts` – software BC6H/BC7 decoders for GPUs without BPTC (iPads, phones). BC6H
+  lightmaps become RGB9E5 textures (HDR at 4 bytes a texel).
+- `src/builder.ts` – builds three.js object trees from transforms, mesh filters and renderers, and
+  applies Bakery lightmaps from each prefab's `ftLightmapsStorage` (renderer → lightmap index and
+  UV scale/offset). Baked surfaces use an unlit material lit only by the lightmap, as in the game.
+- `src/vendor/lowmem.js` – low-memory mode (loaded inline before the app): converts DXT uploads to
+  ASTC on ASTC-only GPUs, caps textures at 1024 px and draws at 75% resolution. The app also drops
+  texture pixels from memory after upload and frees each scene before building the next.
 
 ## Climb mode (stage 2)
 
@@ -39,12 +50,14 @@ exit, the way the game assembles a run, and you climb them in first person.
   each hand, W while hanging pulls you up, Space jumps (or climb-jumps off a hold), Esc to leave.
 - Tablet: left stick to move, drag on the right to look, hold the L / R buttons to grab.
 - Handholds are objects with a `CL_Handhold` script, or named `handhold…` (the game converts those at
-  load time). Each hand has a grip meter that drains while holding; icy and damaging holds drain
-  faster, and breakable ones give way.
-- The movement code is an original implementation tuned to the game's reach and grip values; it does
-  not reproduce the game's controller.
+  load time). Each hand holds for 10 s of grip and drains only while you're off the ground; it
+  regrows when free. Icy and damaging holds drain faster, breakable ones give way.
+- Movement is written from scratch to behave like the game, using the values from the player prefab
+  in your own files: a fixed 50 Hz step, quadratic drag, a 1.5 m body, 2.5 m reach, a slack tether
+  (no pull within 1.2 m of the hold), W climbing along the wall surface, and climb jumps that cost a
+  second of grip (half that with both hands on).
 
 ## Not yet
 
-Exact shaders (materials are approximated by shader family), baked lightmaps, animation and skinning
+Exact shaders (materials are approximated by shader family), directional lightmaps, animation and skinning
 (skinned models show their rest pose), enemies, items, perks, and the game's real region ordering.

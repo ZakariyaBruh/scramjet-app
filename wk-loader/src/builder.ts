@@ -15,7 +15,7 @@ const CID = {
   RectTransform: 224,
 } as const;
 
-export interface BuildStats { objects: number; renderers: number; skipped: number; missingMeshes: number; colliders: number; lights: number }
+export interface BuildStats { objects: number; renderers: number; skipped: number; missingMeshes: number; colliders: number; lights: number; lightmapped: number }
 
 export interface RootEntry { name: string; transformID: bigint; children: number; scripts?: string[] }
 
@@ -54,6 +54,7 @@ export class SceneBuilder {
   private textures = new Map<string, Promise<THREE.Texture | undefined>>();
   private shaders = new Map<string, Promise<string>>();
   private scriptNames = new Map<string, Promise<string>>();
+  private lightmapped = new Map<string, THREE.Material>();
   private fallback = new THREE.MeshLambertMaterial({ color: 0x8a8a8a, name: "fallback" });
   private hidden = new THREE.MeshBasicMaterial({ visible: false, name: "hidden" });
 
@@ -68,11 +69,11 @@ export class SceneBuilder {
 
   /** Memoise an async lookup keyed by the object a PPtr points at. */
   private cached<T>(cache: Map<string, Promise<T>>, from: SerializedFile, ptr: PPtr | undefined, empty: T,
-    make: (file: SerializedFile | undefined, ext: string, id: bigint) => Promise<T>): Promise<T> {
+    make: (file: SerializedFile | undefined, ext: string, id: bigint) => Promise<T>, variant = ""): Promise<T> {
     return (async () => {
       if (!ptr || ptr.m_PathID === 0n) return empty;
       const { file, ext, id } = await this.locate(from, ptr);
-      const k = `${ext}:${id}`;
+      const k = `${ext}:${id}${variant}`;
       let p = cache.get(k);
       if (!p) {
         p = make(file, ext, id).catch((e) => { console.warn(k, e); return empty; });
@@ -90,15 +91,25 @@ export class SceneBuilder {
     });
   }
 
-  private getTexture(from: SerializedFile, ptr: PPtr): Promise<THREE.Texture | undefined> {
+  /**
+   * Decode a texture. Each use (colour space, tiling) gets its own Texture object rather
+   * than a clone, so its pixels can be dropped from memory once the GPU has them.
+   */
+  private getTexture(from: SerializedFile, ptr: PPtr, use: { srgb?: boolean; env?: UObj } = {}): Promise<THREE.Texture | undefined> {
+    const sc = use.env?.m_Scale, of = use.env?.m_Offset;
+    const tiled = !!sc && (sc.x !== 1 || sc.y !== 1 || of.x !== 0 || of.y !== 0);
+    const variant = (use.srgb ? ":srgb" : "") + (tiled ? `:${sc.x},${sc.y},${of.x},${of.y}` : "");
     return this.cached(this.textures, from, ptr, undefined, async (file, _ext, id) => {
       if (file?.objects.get(id)?.classID !== 28) return undefined; // e.g. render textures
       const t = await file.read(id);
       if (!t || t.__classID !== 28) return undefined;
       const tex = await decodeTexture(this.lib, t, this.caps);
-      if (tex) tex.userData.hasAlpha = HAS_ALPHA.has(t.m_TextureFormat);
+      if (!tex) return undefined;
+      tex.userData.hasAlpha = HAS_ALPHA.has(t.m_TextureFormat);
+      if (use.srgb) tex.colorSpace = THREE.SRGBColorSpace; // colour maps are authored in sRGB
+      if (tiled) { tex.repeat.set(sc.x, sc.y); tex.offset.set(of.x, of.y); }
       return tex;
-    });
+    }, variant);
   }
 
   private shaderName(from: SerializedFile, ptr: PPtr): Promise<string> {
@@ -145,14 +156,9 @@ export class SceneBuilder {
     const mainEnv = texEnvs.get("_MainTex") ?? texEnvs.get("_BaseMap");
     let hasAlpha = false;
     if (mainEnv) {
-      const tex = await this.getTexture(file, mainEnv.m_Texture);
+      const tex = await this.getTexture(file, mainEnv.m_Texture, { srgb: true, env: mainEnv });
       if (tex) {
-        const t = tex.clone();
-        t.repeat.set(mainEnv.m_Scale.x, mainEnv.m_Scale.y);
-        t.offset.set(mainEnv.m_Offset.x, mainEnv.m_Offset.y);
-        t.colorSpace = THREE.SRGBColorSpace; // colour maps are authored in sRGB
-        t.needsUpdate = true;
-        mat.map = t;
+        mat.map = tex;
         hasAlpha = !!tex.userData.hasAlpha;
       }
     }
@@ -182,8 +188,8 @@ export class SceneBuilder {
       if (e && emissionOn && (e.r + e.g + e.b) * mult > 0.01) {
         mat.emissive.setRGB(e.r * mult, e.g * mult, e.b * mult, THREE.SRGBColorSpace);
         const envE = texEnvs.get("_Emission") ?? texEnvs.get("_EmissionMap") ?? texEnvs.get("_EmissiveTex");
-        const et = envE && (await this.getTexture(file, envE.m_Texture));
-        if (et) { const t = et.clone(); t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; mat.emissiveMap = t; }
+        const et = envE && (await this.getTexture(file, envE.m_Texture, { srgb: true }));
+        if (et) mat.emissiveMap = et;
       }
     }
     return mat;
@@ -195,14 +201,14 @@ export class SceneBuilder {
     const out: RootEntry[] = [];
     let done = 0;
     for (const info of transforms) {
-      const t = await file.read(info.pathID);
+      const t = await file.read(info.pathID, false);
       if (++done % 2000 === 0) onProgress?.(done, transforms.length);
-      if (t.m_Father.m_PathID !== 0n) continue;
-      const go = await file.read(t.m_GameObject.m_PathID);
+      if (!t || t.m_Father.m_PathID !== 0n) continue;
+      const go = await file.read(t.m_GameObject.m_PathID, false);
       const scripts: string[] = [];
       for (const c of go?.m_Component ?? []) {
         if (c.component.m_FileID !== 0 || file.objects.get(c.component.m_PathID)?.classID !== CID.MonoBehaviour) continue;
-        const mb = await file.read(c.component.m_PathID);
+        const mb = await file.read(c.component.m_PathID, false);
         const name = mb && (await this.scriptName(file, mb.m_Script));
         if (name) scripts.push(name);
       }
@@ -216,7 +222,7 @@ export class SceneBuilder {
    * Returns a group in three.js (right-handed) space.
    */
   async build(file: SerializedFile, rootTransform?: bigint, onProgress?: (msg: string) => void): Promise<BuildResult> {
-    const stats: BuildStats = { objects: 0, renderers: 0, skipped: 0, missingMeshes: 0, colliders: 0, lights: 0 };
+    const stats: BuildStats = { objects: 0, renderers: 0, skipped: 0, missingMeshes: 0, colliders: 0, lights: 0, lightmapped: 0 };
     const group = new THREE.Group();
     group.name = file.name;
     const nodes = new Map<bigint, THREE.Object3D>();
@@ -259,7 +265,8 @@ export class SceneBuilder {
     onProgress?.(`${transforms.size} objects, loading meshes…`);
 
     let n = 0;
-    const jobs: Promise<void>[] = [];
+    const jobs: Promise<unknown>[] = [];
+    const rendererMeshes = new Map<bigint, THREE.Mesh>();
     for (const [id, t] of transforms) {
       const go = await file.read(t.m_GameObject.m_PathID);
       if (!go) continue;
@@ -270,6 +277,7 @@ export class SceneBuilder {
       if (!go.m_IsActive) { node.visible = false; node.userData.inactive = true; }
 
       let filter: UObj | undefined, renderer: UObj | undefined, skinned: UObj | undefined;
+      let rendererID = 0n;
       const goColliders: UObj[] = [];
       let handhold: string | undefined;
       for (const c of go.m_Component) {
@@ -278,7 +286,7 @@ export class SceneBuilder {
         const cls = file.objects.get(ptr.m_PathID)?.classID;
         switch (cls) {
           case CID.MeshFilter: filter = await file.read(ptr.m_PathID); break;
-          case CID.MeshRenderer: renderer = await file.read(ptr.m_PathID); break;
+          case CID.MeshRenderer: renderer = await file.read(ptr.m_PathID); rendererID = ptr.m_PathID; break;
           case CID.SkinnedMeshRenderer: skinned = await file.read(ptr.m_PathID); break;
           case CID.BoxCollider: case CID.MeshCollider: case CID.SphereCollider: case CID.CapsuleCollider:
             goColliders.push(await file.read(ptr.m_PathID)); break;
@@ -323,11 +331,26 @@ export class SceneBuilder {
       if (!filter || !renderer) continue;
       if (!renderer.m_Enabled) { stats.skipped++; continue; }
 
-      jobs.push(this.attachRenderer(file, filter.m_Mesh, renderer, node, group, nodes, stats).then(() => {
+      const rid = rendererID;
+      jobs.push(this.attachRenderer(file, filter.m_Mesh, renderer, node, group, nodes, stats).then((mesh) => {
+        if (mesh) rendererMeshes.set(rid, mesh);
         if (++n % 200 === 0) onProgress?.(`meshes ${n}/${jobs.length}`);
       }));
     }
     await Promise.all(jobs);
+
+    // Baked lighting: Bakery keeps each prefab's lightmaps in an ftLightmapsStorage component.
+    for (const sc of scripts) {
+      if (sc.className !== "ftLightmapsStorage") continue;
+      const st = readBakeryStorage(sc.mb);
+      if (!st) continue;
+      const maps = await Promise.all(st.maps.map((ptr) => this.getLightmap(sc.file, ptr)));
+      st.renderers.forEach((rid, i) => {
+        const mesh = rendererMeshes.get(rid), map = maps[st.ids[i]];
+        if (!mesh || !map) return;
+        if (this.applyLightmap(mesh, map, st.scaleOffset[i])) stats.lightmapped++;
+      });
+    }
     return { group, stats, nodes, colliders, scripts, lights };
   }
 
@@ -374,7 +397,7 @@ export class SceneBuilder {
   private async attachRenderer(
     file: SerializedFile, meshPtr: PPtr, renderer: UObj, node: THREE.Object3D,
     group: THREE.Group, nodes: Map<bigint, THREE.Object3D>, stats: BuildStats,
-  ) {
+  ): Promise<THREE.Mesh | undefined> {
     const decoded = await this.getMesh(file, meshPtr);
     if (!decoded) { stats.missingMeshes++; return; }
     const materials: THREE.Material[] = await Promise.all(
@@ -397,6 +420,8 @@ export class SceneBuilder {
     }
     if (g.groups.length === 0) return;
     if (batched) g.computeBoundingSphere();
+    // Remember the source UVs for lightmapping (Unity uses UV2, else UV1).
+    g.userData.lightmapUV = decoded.geometry.getAttribute("uv1") ?? decoded.geometry.getAttribute("uv");
 
     const mesh = new THREE.Mesh(g, materials.length ? materials : [this.fallback]);
     mesh.name = node.name;
@@ -410,6 +435,83 @@ export class SceneBuilder {
     } else {
       node.add(mesh);
     }
+    return mesh;
+  }
+
+  private getLightmap(from: SerializedFile, ptr: PPtr): Promise<THREE.Texture | undefined> {
+    return this.cached(this.textures, from, ptr, undefined, async (file, _ext, id) => {
+      const t = file?.objects.get(id)?.classID === 28 ? await file.read(id) : undefined;
+      const tex = t && (await decodeTexture(this.lib, t, this.caps));
+      if (!tex) return undefined;
+      tex.channel = 1; // sampled with the "uv1" attribute
+      tex.colorSpace = THREE.LinearSRGBColorSpace;
+      tex.userData.lightmap = true;
+      return tex;
+    }, ":lightmap");
+  }
+
+  /** Point a mesh at its lightmap: per-renderer UVs and lightmapped copies of its materials. */
+  private applyLightmap(mesh: THREE.Mesh, map: THREE.Texture, so: number[]): boolean {
+    const src = mesh.geometry.userData.lightmapUV as THREE.BufferAttribute | undefined;
+    if (!src) return false;
+    const uv = new Float32Array(src.count * 2);
+    for (let i = 0; i < src.count; i++) {
+      uv[i * 2] = src.getX(i) * so[0] + so[2];
+      uv[i * 2 + 1] = src.getY(i) * so[1] + so[3];
+    }
+    mesh.geometry.setAttribute("uv1", new THREE.BufferAttribute(uv, 2));
+    const swap = (m: THREE.Material) => {
+      if (!(m instanceof THREE.MeshLambertMaterial)) return m; // effects and unlit stay as they are
+      const k = `${m.uuid}:${map.uuid}`;
+      let lm = this.lightmapped.get(k);
+      if (!lm) {
+        let c: THREE.MeshBasicMaterial | THREE.MeshLambertMaterial;
+        if (m.emissive.getHex() === 0) {
+          // Baked surfaces take all their light from the lightmap, like the game: an unlit
+          // material ignores the realtime lights (no double lighting, and cheaper on tablets).
+          c = new THREE.MeshBasicMaterial({
+            name: m.name, color: m.color, map: m.map, alphaTest: m.alphaTest, side: m.side,
+            transparent: m.transparent, depthWrite: m.depthWrite, opacity: m.opacity,
+          });
+          c.userData = { ...m.userData };
+        } else {
+          c = m.clone();
+        }
+        c.lightMap = map;
+        c.lightMapIntensity = Math.PI; // three divides lightmap light by pi; Unity doesn't
+        c.userData.baked = true;
+        this.lightmapped.set(k, (lm = c));
+      }
+      return lm;
+    };
+    mesh.material = Array.isArray(mesh.material) ? mesh.material.map(swap) : swap(mesh.material);
+    mesh.userData.baked = true;
+    return true;
+  }
+}
+
+/** Bakery's ftLightmapsStorage: which renderers use which lightmap, and where in it. */
+export function readBakeryStorage(mb: UObj): { renderers: bigint[]; maps: PPtr[]; ids: number[]; scaleOffset: number[][] } | undefined {
+  const src: BinaryReader | undefined = mb.__script;
+  if (!src) return undefined;
+  try {
+    const r = new BinaryReader(src.bytes, true, 0);
+    r.pos = src.pos;
+    const ptrs = () => { const n = r.i32(); const a: PPtr[] = []; for (let i = 0; i < n; i++) a.push({ m_FileID: r.i32(), m_PathID: r.i64() }); return a; };
+    const ints = () => { const n = r.i32(); const a: number[] = []; for (let i = 0; i < n; i++) a.push(r.i32()); return a; };
+    const renderers = ptrs().map((p) => p.m_PathID);
+    ptrs(); ptrs(); ptrs(); // nonBakedRenderers, bakedLights, bakedRenderersTerrain
+    const maps = ptrs();
+    ptrs(); ptrs(); ptrs(); ptrs(); ptrs(); // masks, dirMaps, rnmMaps0..2
+    ints(); // mapsMode
+    const ids = ints();
+    const n = r.i32();
+    const scaleOffset: number[][] = [];
+    for (let i = 0; i < n; i++) scaleOffset.push([r.f32(), r.f32(), r.f32(), r.f32()]);
+    if (ids.length !== renderers.length || scaleOffset.length !== renderers.length) return undefined;
+    return { renderers, maps, ids, scaleOffset };
+  } catch {
+    return undefined;
   }
 }
 

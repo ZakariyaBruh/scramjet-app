@@ -6,6 +6,15 @@ import type { SerializedFile } from "./unity/serialized";
 import { LightPool } from "./lightpool";
 import { PlayMode } from "./game/play";
 import { buildWorld, levelRegions, planRun } from "./game/world";
+import { READ_BUDGET } from "./unity/serialized";
+
+// lowmem.js (loaded before this script) patches WebGL and picks low-memory mode.
+interface LowMemState { on: boolean; scale: number; source: string; astc?: boolean; converted?: number; set(v: boolean): void }
+const lowmem: LowMemState = (window as unknown as { LowMem?: LowMemState }).LowMem ??
+  { on: false, scale: 1, source: "none", set() { /* not loaded */ } };
+if (lowmem.on) {
+  READ_BUDGET.inMemoryLimit = 32 * 1024 * 1024; // bigger files are read in 8 MB windows
+}
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const logEl = $("log");
@@ -13,8 +22,9 @@ const log = (msg: string) => { logEl.textContent = (logEl.textContent + "\n" + m
 
 // ---------- renderer ----------
 const canvas = $<HTMLCanvasElement>("c");
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: !lowmem.on, powerPreference: "high-performance" });
+// Low-memory mode draws at 75% of the page size; otherwise cap at 2x.
+renderer.setPixelRatio(lowmem.on ? lowmem.scale : Math.min(devicePixelRatio, 2));
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0b0c0e);
 const camera = new THREE.PerspectiveCamera(70, 1, 0.05, 5000);
@@ -27,10 +37,56 @@ const lightPool = new LightPool(8);
 scene.add(hemi, camera, lightPool.group);
 camera.add(headlamp);
 
+// With lowmem on an ASTC-only GPU (iPads), "s3tc" is lowmem's DXT->ASTC conversion.
+// ?soft=1 decodes every block format in software, as on a GPU without them (for testing).
+const soft = /[?&]soft=1/.test(location.search);
 const caps = {
-  s3tc: !!renderer.extensions.get("WEBGL_compressed_texture_s3tc"),
-  bptc: !!renderer.extensions.get("EXT_texture_compression_bptc"),
+  s3tc: !soft && !!renderer.extensions.get("WEBGL_compressed_texture_s3tc"),
+  bptc: !soft && !!renderer.extensions.get("EXT_texture_compression_bptc"),
+  lowmem: lowmem.on,
 };
+
+// ---------- low-memory switch ----------
+{
+  const box = $<HTMLInputElement>("lowmem");
+  box.checked = lowmem.on;
+  const how = lowmem.source === "device" ? "picked for this device" : lowmem.source === "address" ? "set by the address" :
+    lowmem.source === "saved" ? "your saved choice" : "lowmem.js not loaded";
+  $("lowmemNote").textContent = lowmem.on
+    ? `On (${how}): 75% resolution, textures capped at 1024 px${lowmem.astc ? ", DXT converted to ASTC" : ""}.`
+    : `Off (${how}).`;
+  box.addEventListener("change", () => lowmem.set(box.checked));
+  if (lowmem.on) $<HTMLInputElement>("levelCount").value = "3";
+}
+
+/** Free a built scene's GPU memory and start the next build from empty caches. */
+async function release(group: THREE.Object3D | undefined) {
+  if (!group) return;
+  scene.remove(group);
+  const textures = new Set<THREE.Texture>();
+  group.traverse((o) => {
+    if (!(o instanceof THREE.Mesh)) return;
+    o.geometry.dispose();
+    for (const m of [o.material].flat() as THREE.MeshLambertMaterial[]) {
+      for (const t of [m.map, m.lightMap, m.emissiveMap]) if (t) textures.add(t);
+      m.dispose();
+    }
+  });
+  textures.forEach((t) => t.dispose());
+  if (lib) {
+    builder = new SceneBuilder(lib, caps);
+    await lib.trim();
+  }
+}
+
+/** Scale baked light with the brightness slider. */
+function applyExposure(group: THREE.Object3D | undefined) {
+  const v = Number($<HTMLInputElement>("bright").value) / 2;
+  group?.traverse((o) => {
+    if (!(o instanceof THREE.Mesh)) return;
+    for (const m of [o.material].flat() as THREE.MeshBasicMaterial[]) if (m.userData.baked) m.lightMapIntensity = Math.PI * v;
+  });
+}
 
 function resize() {
   const { clientWidth: w, clientHeight: h } = canvas.parentElement!;
@@ -97,6 +153,8 @@ $<HTMLInputElement>("bright").addEventListener("input", (e) => {
   hemi.intensity = v;
   headlamp.intensity = v * 30;
   lightPool.brightness = v / 2;
+  applyExposure(current?.group);
+  applyExposure(playWorld);
 });
 $<HTMLInputElement>("wire").addEventListener("change", (e) => {
   const on = (e.target as HTMLInputElement).checked;
@@ -130,7 +188,8 @@ async function useFiles(list: FileList | null) {
     log("No Unity scene or asset files found in that selection. Pick the White Knuckle_Data folder.");
     return;
   }
-  log(`Loaded ${files.length} files. GPU texture support: DXT ${caps.s3tc ? "yes" : "no (software)"}, BC7 ${caps.bptc ? "yes" : "no"}.`);
+  log(`Loaded ${files.length} files. GPU textures: DXT ${caps.s3tc ? (lowmem.astc ? "via ASTC" : "yes") : "no (software)"}, ` +
+    `BC6H/BC7 ${caps.bptc ? "yes" : "software"}. Low-memory mode ${lowmem.on ? "on" : "off"}.`);
   for (const need of ["sharedassets2.assets", "sharedassets2.assets.ress"]) {
     if (!lib.has(need)) log(`Note: ${need} not selected; objects that use it won't appear.`);
   }
@@ -179,8 +238,10 @@ async function show(file: SerializedFile, label: string, root?: bigint) {
   const t0 = performance.now();
   try {
     log(`Building ${label}…`);
-    const { group, stats, lights } = await builder.build(file, root, log);
-    if (current) scene.remove(current.group);
+    await release(current?.group);
+    current = undefined;
+    const { group, stats, lights } = await builder!.build(file, root, log);
+    applyExposure(group);
     lightPool.adopt(lights);
     current = { group, label };
     scene.add(group);
@@ -188,6 +249,7 @@ async function show(file: SerializedFile, label: string, root?: bigint) {
     frame(group);
     log(`${label}: ${stats.objects} objects, ${stats.renderers} meshes drawn` +
       (stats.missingMeshes ? `, ${stats.missingMeshes} meshes unavailable` : "") +
+      (stats.lightmapped ? `, ${stats.lightmapped} with baked light` : "") +
       ` (${((performance.now() - t0) / 1000).toFixed(1)}s)`);
   } catch (e) {
     log(`Failed: ${(e as Error).message}`);
@@ -311,9 +373,13 @@ $("startPlay").addEventListener("click", async () => {
   btn.disabled = true;
   try {
     log(`Run: ${plan.map((p) => p.name).join(" → ")}`);
-    const world = await buildWorld(builder, file, plan, log);
-    if (current) { scene.remove(current.group); current = undefined; }
+    await release(current?.group);
+    current = undefined;
+    await release(playWorld);
+    playWorld = undefined;
+    const world = await buildWorld(builder!, file, plan, log);
     playWorld = world.group;
+    applyExposure(playWorld);
     scene.add(world.group);
     lightPool.adopt(world.lights);
     scene.fog = new THREE.Fog(0x08090b, 12, 90);
@@ -339,7 +405,7 @@ $("startPlay").addEventListener("click", async () => {
 function stopPlay() {
   play?.dispose();
   play = undefined;
-  if (playWorld) scene.remove(playWorld);
+  void release(playWorld);
   playWorld = undefined;
   scene.fog = null;
   controls.enabled = true;

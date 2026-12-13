@@ -8,7 +8,8 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "check": "tsc --noEmit"
+    "check": "tsc --noEmit",
+    "build:single": "tsc --noEmit && vite build --mode single"
   },
   "dependencies": {
     "three": "^0.187.0",
@@ -19,6 +20,7 @@
     "@types/three": "^0.187.0",
     "tsx": "^4.23.16",
     "typescript": "^7.0.2",
-    "vite": "^8.4.2"
+    "vite": "^8.4.2",
+    "vite-plugin-singlefile": "^2.3.4"
   }
 }

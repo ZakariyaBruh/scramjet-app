@@ -38,6 +38,11 @@ export class GameLibrary {
     return p;
   }
 
+  /** Free parsed-object caches in every opened file. */
+  async trim() {
+    for (const p of this.opened.values()) (await p)?.trim();
+  }
+
   /** Follow a PPtr from `from` to the object it points at, if that file was provided. */
   async deref(from: SerializedFile, ptr: PPtr | undefined): Promise<UObj | undefined> {
     if (!ptr || ptr.m_PathID === 0n) return undefined;

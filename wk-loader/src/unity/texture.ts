@@ -4,8 +4,25 @@
 import * as THREE from "three";
 import type { GameLibrary } from "./library";
 import type { UObj } from "./typetree";
+import { decodeBC6H, decodeBC7, packRGB9E5 } from "./bptc";
 
-export interface TextureCaps { s3tc: boolean; bptc: boolean; }
+export interface TextureCaps {
+  s3tc: boolean;
+  bptc: boolean;
+  /** Low-memory mode: halve big software-decoded HDR maps. */
+  lowmem?: boolean;
+}
+
+/** Drop the CPU copy of a texture's pixels once the GPU has it. */
+function freeAfterUpload<T extends THREE.Texture>(tex: T): T {
+  tex.onUpdate = () => {
+    const t = tex as unknown as { mipmaps?: unknown[]; image?: { data?: unknown } };
+    if (t.mipmaps) t.mipmaps = [];
+    if (t.image && "data" in t.image) t.image.data = null;
+    tex.onUpdate = null;
+  };
+  return tex;
+}
 
 const BLOCK: Record<number, { bytes: number; format: THREE.CompressedPixelFormat; cap: keyof TextureCaps }> = {
   10: { bytes: 8, format: THREE.RGB_S3TC_DXT1_Format, cap: "s3tc" },
@@ -44,7 +61,18 @@ export async function decodeTexture(lib: GameLibrary, t: UObj, caps: TextureCaps
 
   const block = BLOCK[fmt];
   if (block) {
-    if (!caps[block.cap]) return fmt === 10 || fmt === 12 ? softwareDXT(t, data, fmt) : undefined;
+    if (!caps[block.cap]) {
+      if (fmt === 10 || fmt === 12) return freeAfterUpload(softwareDXT(t, data, fmt));
+      if (fmt === 25) { // BC7 -> RGBA8
+        const tex = new THREE.DataTexture(decodeBC7(data, w, h), w, h, THREE.RGBAFormat, THREE.UnsignedByteType);
+        tex.generateMipmaps = mipCount > 1;
+        return freeAfterUpload(applySettings(tex, t, mipCount > 1));
+      }
+      // BC6H (HDR, mostly Bakery lightmaps) -> RGB9E5: HDR at 4 bytes a texel
+      const shrink = caps.lowmem && Math.max(w, h) >= 1024 ? 1 : 0;
+      const p = packRGB9E5(decodeBC6H(data, w, h), w, h, shrink);
+      return freeAfterUpload(hdrTexture(t, p.data, p.width, p.height));
+    }
     const mipmaps: { data: Uint8Array; width: number; height: number }[] = [];
     let off = 0;
     for (let i = 0; i < mipCount; i++) {
@@ -57,7 +85,7 @@ export async function decodeTexture(lib: GameLibrary, t: UObj, caps: TextureCaps
     // WebGL needs a complete mip chain or none.
     const full = mipmaps.length === Math.floor(Math.log2(Math.max(w, h))) + 1;
     const tex = new THREE.CompressedTexture(full ? mipmaps : mipmaps.slice(0, 1), w, h, block.format);
-    return applySettings(tex, t, full);
+    return freeAfterUpload(applySettings(tex, t, full));
   }
 
   const n = w * h;
@@ -87,7 +115,11 @@ export async function decodeTexture(lib: GameLibrary, t: UObj, caps: TextureCaps
     case 17: { // RGBAHalf
       const half = new Uint16Array(data.buffer.slice(data.byteOffset, data.byteOffset + n * 8));
       const tex = new THREE.DataTexture(half, w, h, THREE.RGBAFormat, THREE.HalfFloatType);
-      return applySettings(tex, t, false);
+      return freeAfterUpload(applySettings(tex, t, false));
+    }
+    case 22: { // RGB9e5Float: already packed the way WebGL2 wants it
+      const packed = new Uint32Array(data.buffer.slice(data.byteOffset, data.byteOffset + n * 4));
+      return freeAfterUpload(hdrTexture(t, packed, w, h));
     }
     default:
       console.warn(`texture ${t.m_Name}: format ${fmt} not supported`);
@@ -95,7 +127,16 @@ export async function decodeTexture(lib: GameLibrary, t: UObj, caps: TextureCaps
   }
   const tex = new THREE.DataTexture(rgba, w, h, THREE.RGBAFormat, THREE.UnsignedByteType);
   tex.generateMipmaps = mipCount > 1;
-  return applySettings(tex, t, mipCount > 1);
+  return freeAfterUpload(applySettings(tex, t, mipCount > 1));
+}
+
+/** RGB9E5 HDR texture. It can't be rendered to, so no generated mipmaps. */
+function hdrTexture(t: UObj, packed: Uint32Array, w: number, h: number) {
+  const tex = new THREE.DataTexture(packed, w, h, THREE.RGBFormat as THREE.PixelFormat, THREE.UnsignedInt5999Type);
+  tex.generateMipmaps = false;
+  applySettings(tex, t, false);
+  tex.colorSpace = THREE.LinearSRGBColorSpace;
+  return tex;
 }
 
 // Software DXT1/DXT5 decode, for GPUs without S3TC (common on tablets and phones).

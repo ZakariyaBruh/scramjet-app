@@ -1,5 +1,6 @@
 node_modules/
 dist/
+dist-single/
 # Never commit game files or anything extracted from them.
 *.assets
 *.resS

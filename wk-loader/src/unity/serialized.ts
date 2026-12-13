@@ -13,8 +13,13 @@ export interface ObjectInfo {
 
 export interface PPtr { m_FileID: number; m_PathID: bigint }
 
-/** Files fully loaded into memory below this size; larger ones are read per object. */
-const IN_MEMORY_LIMIT = 96 * 1024 * 1024;
+/** Memory budget for reading files; low-memory mode shrinks both. */
+export const READ_BUDGET = {
+  /** Files fully loaded into memory below this size; larger ones are read per object. */
+  inMemoryLimit: 96 * 1024 * 1024,
+  /** How many 8 MB windows of a large file to keep. */
+  chunks: 6,
+};
 
 export class SerializedFile {
   unityVersion = "";
@@ -87,16 +92,23 @@ export class SerializedFile {
       this.externals.push(r.cstring());
     }
 
-    if (this.blob.size <= IN_MEMORY_LIMIT) {
+    if (this.blob.size <= READ_BUDGET.inMemoryLimit) {
       this.whole = new Uint8Array(await this.blob.arrayBuffer());
     }
+  }
+
+  /** Forget parsed objects and cached file windows (the object table stays). */
+  trim() {
+    this.cache.clear();
+    this.chunks.clear();
   }
 
   *objectsOfClass(classID: number): Iterable<ObjectInfo> {
     for (const o of this.objects.values()) if (o.classID === classID) yield o;
   }
 
-  async read(pathID: bigint): Promise<UObj | undefined> {
+  /** Read an object. `keep` false skips the object cache (for one-off scans). */
+  async read(pathID: bigint, keep = true): Promise<UObj | undefined> {
     const hit = this.cache.get(pathID);
     if (hit !== undefined) return hit;
     const info = this.objects.get(pathID);
@@ -105,7 +117,9 @@ export class SerializedFile {
     if (!tree) throw new Error(`${this.name}: no type layout for class ${info.classID}`);
     const bytes = this.whole
       ? this.whole.subarray(info.byteStart, info.byteStart + info.byteSize)
-      : await this.readChunked(info.byteStart, info.byteSize);
+      // Copy out of the 8 MB window: a view would keep the whole window alive as long
+      // as anything parsed from it (strings, script fields) is.
+      : (await this.readChunked(info.byteStart, info.byteSize)).slice();
     // Object data starts 8-byte aligned in the file, so alignment relative to the
     // object start matches alignment relative to the file.
     const r = new BinaryReader(bytes, true, 0);
@@ -117,7 +131,7 @@ export class SerializedFile {
     obj.__file = this;
     obj.__classID = info.classID;
     // Heavy objects are decoded once by the caller and cached there instead.
-    if (info.classID !== 43 && info.classID !== 28) this.cache.set(pathID, obj);
+    if (keep && info.classID !== 43 && info.classID !== 28) this.cache.set(pathID, obj);
     return obj;
   }
 
@@ -135,7 +149,7 @@ export class SerializedFile {
       this.chunks.delete(idx); // refresh LRU position
     } else {
       chunk = readRange(this.blob, idx * C, C);
-      if (this.chunks.size >= 6) this.chunks.delete(this.chunks.keys().next().value!);
+      if (this.chunks.size >= READ_BUDGET.chunks) this.chunks.delete(this.chunks.keys().next().value!);
     }
     this.chunks.set(idx, chunk);
     const bytes = await chunk;
