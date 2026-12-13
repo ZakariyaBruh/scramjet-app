@@ -83,7 +83,7 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; }
 .hud .msg { position: absolute; top: 38%; left: 0; right: 0; text-align: center; font-size: 16px; }
 .hud .help { position: absolute; bottom: 56px; left: 0; right: 0; text-align: center; color: #fff9; font-size: 12px; padding: 0 16px; }
 /* Touch: keep the hint and item prompt clear of the on-screen stick/buttons, which live in the bottom half. */
-.hud.touch .help { bottom: auto; top: 44px; left: 10%; right: 10%; font-size: 11px; }
+.hud.touch .help { bottom: auto; top: 86px; left: 10%; right: 10%; font-size: 11px; }
 .hud.touch .prompt { background: #000a; padding: 4px 10px; border-radius: 4px; display: inline-block; left: 50%; right: auto; transform: translateX(-50%); white-space: nowrap; }
 
 /* ---------- touch controls ---------- */
