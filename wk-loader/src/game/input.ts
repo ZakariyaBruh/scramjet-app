@@ -10,11 +10,10 @@ export interface InputState {
   jump: boolean; // pressed this frame
   sprint: boolean;
   drop: boolean; // drop a held item, pressed this frame
-  bag: boolean; // the pouch/bag storage screen is open (toggled)
 }
 
 export class PlayInput {
-  readonly state: InputState = { move: { x: 0, y: 0 }, look: { dx: 0, dy: 0 }, left: false, right: false, jump: false, sprint: false, drop: false, bag: false };
+  readonly state: InputState = { move: { x: 0, y: 0 }, look: { dx: 0, dy: 0 }, left: false, right: false, jump: false, sprint: false, drop: false };
   private keys = new Set<string>();
   private touchUI?: HTMLElement;
   private stick?: { id: number; x: number; y: number };
@@ -31,7 +30,6 @@ export class PlayInput {
       if (e.code === "Space") { this.state.jump = true; e.preventDefault(); }
       if (e.code === "KeyG" && !e.repeat) this.state.drop = true;
       if (e.code === "Escape" && !document.pointerLockElement) this.onPause?.();
-      if (e.code === "Tab") { e.preventDefault(); if (!e.repeat) this.setBag(!this.state.bag); return; }
       if (e.repeat) return;
       if (e.code === "KeyQ") this.hand("left", true);
       if (e.code === "KeyE") this.hand("right", true);
@@ -93,12 +91,6 @@ export class PlayInput {
   /** Let go of a hand button (after it picked up or used an item). */
   clearHand(side: "left" | "right") { this.state[side] = false; }
 
-  /** Open or close the bag screen (Tab, the touch button, or tapping its backdrop). */
-  setBag(open: boolean) {
-    this.state.bag = open;
-    this.touchUI?.querySelector(".bag")?.classList.toggle("down", open);
-  }
-
   private buildTouchUI() {
     const ui = document.createElement("div");
     ui.className = "touch-ui";
@@ -109,7 +101,6 @@ export class PlayInput {
       <button class="tbtn hand-r">R</button>
       <button class="tbtn jump">Jump</button>
       <button class="tbtn drop">Drop</button>
-      <button class="tbtn bag">Bag</button>
       <button class="tbtn pause" aria-label="Pause">❚❚</button>`;
     this.overlay.append(ui);
     this.touchUI = ui;
@@ -166,8 +157,6 @@ export class PlayInput {
     this.on(jump, "touchstart", (e: Event) => { e.preventDefault(); this.state.jump = true; });
     const drop = ui.querySelector<HTMLElement>(".drop")!;
     this.on(drop, "touchstart", (e: Event) => { e.preventDefault(); this.state.drop = true; });
-    const bag = ui.querySelector<HTMLElement>(".bag")!;
-    this.on(bag, "touchstart", (e: Event) => { e.preventDefault(); this.setBag(!this.state.bag); });
     this.on(ui.querySelector(".pause")!, "click", () => this.onPause?.());
   }
 

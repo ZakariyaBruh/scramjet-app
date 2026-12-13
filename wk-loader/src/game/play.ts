@@ -58,7 +58,6 @@ export class PlayMode {
   private visited = new Set<PlacedLevel>();
   private header: { queue: string[]; text: string; shown: number; hold: number; el: HTMLElement };
   private text?: GameText;
-  private bagSlots: HTMLButtonElement[] = [];
   readonly collision: CollisionWorld;
   readonly carry: Carry;
 
@@ -122,15 +121,6 @@ export class PlayMode {
       ${art ? "" : `<div class="grip left"><b>L</b><i></i></div>
       <div class="grip right"><b>R</b><i></i></div>`}
       <div class="msg"></div>
-      <div class="bag" hidden>
-        <div class="bag-ring">
-          <button class="bag-slot" data-i="0"></button>
-          <button class="bag-slot" data-i="1"></button>
-          <button class="bag-slot" data-i="2"></button>
-          <button class="bag-slot" data-i="3"></button>
-        </div>
-        <p class="bag-hint">Tap a pouch to stash a held item, or take one out</p>
-      </div>
       <div class="header"></div>
       <div class="hurt"></div>
       <div class="death" hidden>
@@ -139,8 +129,8 @@ export class PlayMode {
         <div class="buttons"><button class="again">Try again</button><button class="quit">Exit</button></div>
       </div>
       <div class="help">${this.input.touch
-        ? `Left stick: move · drag right side: look · ❚❚ pause · ${settings.toggleGrab ? "tap L / R to grab or let go" : "hold L / R to grab"} · aim at an item and tap a hand to take it, again to use, Drop to drop it · Bag to stash or take items`
-        : "Click to capture mouse · WASD move · hold left / right mouse (or Q / E) to grab with each hand · Space jump · look at an item and press a hand to take it, press again to use, G to drop · Tab to stash or take items · Esc to pause (settings, exit)"}</div>`;
+        ? `Left stick: move · drag right side: look · ❚❚ pause · ${settings.toggleGrab ? "tap L / R to grab or let go" : "hold L / R to grab"} · aim at an item and tap a hand to take it, again to use, Drop to drop it`
+        : "Click to capture mouse · WASD move · hold left / right mouse (or Q / E) to grab with each hand · Space jump · look at an item and press a hand to take it, press again to use, G to drop · Esc to pause (settings, exit)"}</div>`;
     overlay.append(this.hud);
     this.menu = new PauseMenu(this.hud, {
       onResume: () => { this.pause(false); if (!this.input.touch) canvas.requestPointerLock?.(); },
@@ -161,11 +151,6 @@ export class PlayMode {
     death.querySelector<HTMLElement>(".again")!.addEventListener("click", () => this.revive());
     death.querySelector<HTMLElement>(".quit")!.addEventListener("click", () => onExit());
     if (!this.collision.handholdCount) this.flash("No handholds found in these levels.");
-
-    const bagEl = this.hud.querySelector<HTMLElement>(".bag")!;
-    this.bagSlots = Array.from(bagEl.querySelectorAll<HTMLButtonElement>(".bag-slot"));
-    this.bagSlots.forEach((btn, i) => btn.addEventListener("click", () => this.carry.tapPouch(i)));
-    bagEl.addEventListener("click", (e) => { if (e.target === bagEl) this.input.setBag(false); });
   }
 
   /** UT_TextScrawl: type the text out, hold it for 3 s, then clear it. */
@@ -323,11 +308,6 @@ export class PlayMode {
     }
     const msg = q(".msg");
     msg.textContent = performance.now() < this.message.until ? this.message.text : "";
-    (q(".bag") as HTMLElement).hidden = !this.carry.bagOpen;
-    if (this.carry.bagOpen) this.carry.bag.pouches.forEach((pouch, i) => {
-      const top = pouch.items[0];
-      this.bagSlots[i].textContent = top ? `${top.def.name}${pouch.items.length > 1 ? ` x${pouch.items.length}` : ""}` : "";
-    });
   }
 
   private currentLevel() {

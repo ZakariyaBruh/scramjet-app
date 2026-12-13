@@ -98,7 +98,6 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; }
 .touch-ui .hand-r { right: 100px; bottom: 170px; }
 .touch-ui .jump { right: 40px; bottom: 80px; width: 64px; height: 64px; }
 .touch-ui .drop { right: 112px; bottom: 16px; width: 60px; height: 60px; font-size: 13px; font-weight: 400; }
-.touch-ui .bag { left: 16px; top: 110px; width: 56px; height: 56px; font-size: 12px; font-weight: 400; }
 .touch-ui .pause { right: 16px; top: 16px; width: auto; height: auto; border-radius: 6px; padding: 6px 10px; font-weight: 400; }
 
 /* Game-style title card, hurt tint and death screen */
@@ -125,22 +124,6 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; }
 .hud .pause .buttons { display: flex; justify-content: center; gap: 12px; margin-top: 16px; }
 .hud .pause button { font: inherit; padding: 10px 22px; background: #111; color: #ddd; border: 1px solid #555; border-radius: 3px; }
 .hud .pause button:hover { border-color: #aaa; color: #fff; }
-
-/* Bag: circular pouch storage (Bag_Handler/Bag_Pouch) */
-.hud .bag { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; background: #000a; pointer-events: auto; z-index: 4; }
-.hud .bag[hidden] { display: none; }
-.hud .bag-ring { position: relative; width: 10px; height: 10px; }
-.hud .bag-slot {
-  position: absolute; left: -42px; top: -42px; width: 84px; height: 84px; border-radius: 50%;
-  background: #23262a; border: 2px solid #5558; color: #ddd; font: 11px ui-monospace, Menlo, monospace;
-  display: flex; align-items: center; justify-content: center; text-align: center; padding: 6px; cursor: pointer;
-}
-.hud .bag-slot:not(:empty) { border-color: var(--accent); color: var(--accent); }
-.hud .bag-slot:nth-child(1) { transform: translate(0, -78px); }
-.hud .bag-slot:nth-child(2) { transform: translate(78px, 0); }
-.hud .bag-slot:nth-child(3) { transform: translate(0, 78px); }
-.hud .bag-slot:nth-child(4) { transform: translate(-78px, 0); }
-.hud .bag-hint { color: #bbb; font-family: "Courier New", ui-monospace, monospace; text-align: center; padding: 0 16px; }
 
 /* Item prompt under the crosshair and roach counter */
 .hud .prompt { position: absolute; top: calc(50% + 26px); left: 0; right: 0; text-align: center; font-family: "Courier New", ui-monospace, monospace; letter-spacing: 0.08em; color: #ddd; }
