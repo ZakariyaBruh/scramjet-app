@@ -44,12 +44,9 @@
 
     <section id="playBox" hidden>
       <h2>Climb</h2>
-      <div id="playPrep">
-        <p class="hint">Scans the level pieces in <code>sharedassets2.assets</code> first (about 10 seconds).</p>
-        <button id="prepPlay" class="primary">Find levels</button>
-      </div>
+      <p id="playPrep" class="hint">Reading the game's modes from <code>sharedassets2.assets</code>…</p>
       <div id="playSetup" hidden>
-        <label class="row">Region <select id="region"></select></label>
+        <label class="row">Mode <select id="mode"></select></label>
         <label class="row">Levels <input id="levelCount" type="number" min="1" max="20" value="5" /></label>
         <label class="row">Seed <input id="seed" type="number" placeholder="random" /></label>
         <button id="startPlay" class="primary">Start climb</button>

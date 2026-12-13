@@ -5,7 +5,8 @@ import { SceneBuilder, type RootEntry } from "./builder";
 import type { SerializedFile } from "./unity/serialized";
 import { LightPool } from "./lightpool";
 import { PlayMode } from "./game/play";
-import { buildWorld, levelRegions, planRun } from "./game/world";
+import { buildWorld, resolveRun } from "./game/world";
+import { loadGameTables, planGamemode, playableGamemodes, type GameTables } from "./game/generation";
 import { READ_BUDGET } from "./unity/serialized";
 
 // lowmem.js (loaded before this script) patches WebGL and picks low-memory mode.
@@ -213,6 +214,7 @@ async function useFiles(list: FileList | null) {
   $("browse").hidden = false;
   $("view").hidden = false;
   $("playBox").hidden = false;
+  void fillModes();
 }
 
 async function sceneLabels(lib: GameLibrary): Promise<string[]> {
@@ -308,7 +310,6 @@ $("listPrefabs").addEventListener("click", async () => {
     roots = await builder.listRoots(file, (d, t) => log(`  ${d}/${t} transforms`));
     log(`${roots.length} prefabs in ${name}`);
     renderPrefabs(file);
-    fillRegions();
   } catch (e) {
     log(`Failed: ${(e as Error).message}`);
   } finally {
@@ -344,35 +345,55 @@ let play: PlayMode | undefined;
 let viewerLighting: { hemi: number; lamp: number } | undefined;
 let playWorld: THREE.Group | undefined;
 
-function fillRegions() {
-  const regions = levelRegions(roots);
-  const sel = $<HTMLSelectElement>("region");
-  const names = [...regions.keys()].filter((r) => regions.get(r)!.length >= 2).sort();
-  sel.replaceChildren(...names.map((n) => new Option(`${n} (${regions.get(n)!.length})`, n)));
-  if (names.includes("M1_Silos")) sel.value = "M1_Silos";
-  $("playSetup").hidden = names.length === 0;
-  $("playPrep").hidden = names.length > 0;
-}
+let tables: GameTables | undefined;
 
-$("prepPlay").addEventListener("click", () => {
-  $<HTMLSelectElement>("assetFile").value = "sharedassets2.assets";
-  $("listPrefabs").click();
-});
+/** List the game's own modes (from its M_Gamemode assets) for the climb. */
+async function fillModes() {
+  tables = undefined;
+  $("playSetup").hidden = true;
+  $("playPrep").hidden = false;
+  const file = lib?.has("sharedassets2.assets") ? await lib.open("sharedassets2.assets") : undefined;
+  if (!file || !builder) { $("playPrep").textContent = "Needs sharedassets2.assets."; return; }
+  try {
+    const b = builder;
+    tables = await loadGameTables(file, (p) => b.scriptName(file, p));
+  } catch (e) {
+    $("playPrep").textContent = `Could not read the game's modes: ${(e as Error).message}`;
+    return;
+  }
+  const modes = playableGamemodes(tables);
+  const rank = (m: { m_Name: string; isEndless: number; modeType: number }) =>
+    m.m_Name === "GM_Campaign" ? 0 : m.m_Name === "GM_Tutorial" ? 1 : m.m_Name === "GM_Training_Sector" ? 2 : m.isEndless ? 3 : 4;
+  modes.sort((a, b) => rank(a) - rank(b) || a.gamemodeName.trim().localeCompare(b.gamemodeName.trim()));
+  const sel = $<HTMLSelectElement>("mode");
+  const groups = ["Campaign", "Training", "Training", "Endless", "Challenges"];
+  const optgroups = new Map<string, HTMLOptGroupElement>();
+  sel.replaceChildren();
+  for (const m of modes) {
+    const g = groups[rank(m)];
+    if (!optgroups.has(g)) { const og = document.createElement("optgroup"); og.label = g; optgroups.set(g, og); sel.append(og); }
+    optgroups.get(g)!.append(new Option(m.gamemodeName.trim(), String(m.__pathID)));
+  }
+  $("playSetup").hidden = modes.length === 0;
+  $("playPrep").hidden = modes.length > 0;
+  if (!modes.length) $("playPrep").textContent = "No game modes found.";
+}
 
 $("startPlay").addEventListener("click", async () => {
   if (!lib || !builder || busy) return;
   const file = await lib.open("sharedassets2.assets");
   if (!file) return;
-  const regions = levelRegions(roots);
-  const region = $<HTMLSelectElement>("region").value;
+  const mode = tables?.gamemodes.get(BigInt($<HTMLSelectElement>("mode").value || "0"));
+  if (!tables || !mode) return;
   const count = Number($<HTMLInputElement>("levelCount").value) || 6;
   const seed = Number($<HTMLInputElement>("seed").value) || Math.floor(Math.random() * 1e9);
-  const plan = planRun(regions.get(region) ?? [], count, seed);
+  const plan = await resolveRun(file, planGamemode(tables, mode, count, seed), seed);
+  if (!plan.length) { log("That mode has no levels in these files."); return; }
   busy = true;
   const btn = $<HTMLButtonElement>("startPlay");
   btn.disabled = true;
   try {
-    log(`Run: ${plan.map((p) => p.name).join(" → ")}`);
+    log(`${mode.gamemodeName.trim()}: ${plan.map((p) => p.name + (p.flipped ? " (mirrored)" : "")).join(" → ")}`);
     await release(current?.group);
     current = undefined;
     await release(playWorld);

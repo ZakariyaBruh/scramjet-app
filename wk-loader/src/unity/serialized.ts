@@ -107,6 +107,16 @@ export class SerializedFile {
     for (const o of this.objects.values()) if (o.classID === classID) yield o;
   }
 
+  /** The first `n` bytes of an object's data (a copy), without parsing it. */
+  async head(pathID: bigint, n: number): Promise<Uint8Array | undefined> {
+    const info = this.objects.get(pathID);
+    if (!info) return undefined;
+    const size = Math.min(n, info.byteSize);
+    return this.whole
+      ? this.whole.slice(info.byteStart, info.byteStart + size)
+      : (await this.readChunked(info.byteStart, size)).slice();
+  }
+
   /** Read an object. `keep` false skips the object cache (for one-off scans). */
   async read(pathID: bigint, keep = true): Promise<UObj | undefined> {
     const hit = this.cache.get(pathID);
