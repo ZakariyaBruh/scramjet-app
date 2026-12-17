@@ -78,13 +78,30 @@
   li.t.done span{text-decoration:line-through;text-decoration-thickness:3px;opacity:.55}
   li.t span{flex:1;word-break:break-word}
   li.t .x{border:0;background:none;font-size:1.3rem;font-weight:900}
+  .card h2{margin-right:auto}
+  .sv{white-space:nowrap;background:#fff;border:3px solid var(--ink);padding:1px 8px;font-weight:900;font-size:.75rem;text-transform:uppercase}
+  .sv:hover{background:var(--yellow)}
+  .top nav{overflow-x:auto}
+  .top a{white-space:nowrap}
+  @media(max-width:520px){.top .logo{display:none}.top a{flex:1;text-align:center}}
+  .entry{font-size:1.25rem;font-weight:900;line-height:1.25;white-space:pre-wrap;word-break:break-word}
+  .earlier{margin-top:12px}
+  .earlier summary{cursor:pointer;text-transform:uppercase;font-size:.85rem}
+  .earlier div{border-top:3px solid var(--ink);padding:6px 0;font-weight:700}
+  .earlier small{display:block;opacity:.6}
+  select.full,textarea.short{width:100%}
+  textarea.short{min-height:70px}
+  .field{display:block;margin:10px 0 4px;text-transform:uppercase;font-size:.8rem}
+  .saved-item{border:var(--b);background:var(--paper);padding:10px;margin-bottom:10px}
+  .saved-item b{display:block;margin-bottom:4px;word-break:break-word}
+  .saved-item p{white-space:pre-wrap;word-break:break-word}
   footer{text-align:center;margin-top:30px}
 </style>
 </head>
 <body>
 <div class="top"><nav>
   <span class="logo">Daily</span>
-  <a href="#daily">Today</a><a href="#games">Games</a><a href="#tools">Tools</a>
+  <a href="#daily">Today</a><a href="#games">Games</a><a href="#tools">Tools</a><a href="#create">Create</a><a href="#saved">Saved</a>
 </nav></div>
 
 <main>
@@ -95,7 +112,7 @@
     <div class="chips"><span class="chip" id="chipDay"></span><span class="chip" id="chipLeft"></span><span class="chip" id="chipDrop"></span></div>
   </div>
   <div id="feed"></div>
-  <footer class="muted">Everything runs in your browser. Your scores and lists stay on this device.</footer>
+  <footer class="muted">Everything runs in your browser. Scores, lists, saved items and your API key stay on this device.</footer>
 </main>
 
 <script>
@@ -165,17 +182,37 @@ const RIDDLES=[
 const SCRAMBLE=['planet','garden','bridge','window','rocket','thunder','pencil','castle','guitar','market','island','jungle','silver','pocket','spirit','canvas','harbor','lantern','mirror','orange','puzzle','ribbon','shadow','temple','valley','winter','yellow','basket','cookie','dragon'];
 
 /* ---------- layout helpers ---------- */
-const feed=$('#feed'), accents=['--yellow','--pink','--blue','--green','--orange','--lilac']; let ci=0;
+const feed=$('#feed'); let target=feed; const accents=['--yellow','--pink','--blue','--green','--orange','--lilac']; let ci=0;
 function section(id,title,sub){
   const h=document.createElement('h1');h.className='sec';h.id=id;h.textContent=title;
   const p=document.createElement('p');p.className='sub';p.textContent=sub;feed.append(h,p);
 }
-function card(title,tag){
+function card(title,tag,saveFn){
   const c=document.createElement('section');c.className='card';
   c.style.setProperty('--c','var('+accents[ci++%accents.length]+')');
   c.innerHTML='<header><h2></h2><span class="tag"></span></header><div class="body"></div>';
-  $('h2',c).textContent=title;$('.tag',c).textContent=tag;feed.appendChild(c);return $('.body',c);
+  $('h2',c).textContent=title;$('.tag',c).textContent=tag;target.appendChild(c);
+  if(saveFn){const sb=document.createElement('button');sb.className='sv';
+   sb._upd=()=>{sb.textContent=isSaved(saveFn())?'\u2605 Saved':'\u2606 Save'};sb._upd();
+   sb.onclick=()=>toggleSave(saveFn());$('header',c).insertBefore(sb,$('.tag',c))}
+  return $('.body',c);
 }
+/* ---------- saved items ---------- */
+let saved=store.get('saved',[]),savedBox=null;
+const sid=i=>hash(i.title+'\n'+i.text).toString(36);
+const isSaved=i=>saved.some(s=>s.id===sid(i));
+function toggleSave(i){if(!i.text)return;const id=sid(i);
+  if(isSaved(i))saved=saved.filter(s=>s.id!==id);else saved.unshift({id,title:i.title,text:i.text,date:TODAY});
+  store.set('saved',saved);document.querySelectorAll('.sv').forEach(b=>b._upd&&b._upd());renderSaved()}
+function renderSaved(){if(!savedBox)return;savedBox.innerHTML='';
+  if(!saved.length){const p=document.createElement('p');p.textContent='Nothing saved yet. Tap \u2606 Save on any card to keep it here.';savedBox.appendChild(p);return}
+  saved.forEach(i=>{const d=document.createElement('div');d.className='saved-item';
+   const t=document.createElement('b');t.textContent=i.title;const p=document.createElement('p');p.textContent=i.text;
+   const m=document.createElement('div');m.className='row';const sm=document.createElement('span');sm.className='muted';sm.textContent='Saved '+i.date;
+   const cp=document.createElement('button');cp.className='btn alt';cp.textContent='Copy';cp.onclick=()=>copy(i.title+'\n'+i.text,cp);
+   const rm=document.createElement('button');rm.className='btn alt';rm.textContent='Remove';rm.onclick=()=>toggleSave(i);
+   m.append(cp,rm,sm);d.append(t,p,m);savedBox.appendChild(d)})}
+
 function copy(text,btn){
   const done=()=>{const o=btn.textContent;btn.textContent='Copied';setTimeout(()=>btn.textContent=o,1200)};
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(done,done);else done();
@@ -202,29 +239,29 @@ tick();setInterval(tick,1000);
 section('daily','Today','Changes at midnight, your local time.');
 
 // Word
-{const [w,d]=pick(WORDS,0);const b=card('Word of the day','Daily');
+{const [w,d]=pick(WORDS,0);const b=card('Word of the day','Daily',()=>({title:'Word: '+w,text:d}));
  b.innerHTML='<div class="big"></div><p></p>';$('.big',b).textContent=w;$('p',b).textContent=d;}
 
 // Quote
-{const [q,a]=pick(QUOTES,3);const b=card('Quote of the day','Daily');
+{const [q,a]=pick(QUOTES,3);const b=card('Quote of the day','Daily',()=>({title:'Quote',text:'\u201c'+q+'\u201d \u2014 '+a}));
  b.innerHTML='<div class="big" style="font-size:1.4rem"></div><p class="muted" style="margin-top:10px"></p>';
  $('.big',b).textContent='\u201c'+q+'\u201d';$('p',b).textContent='\u2014 '+a;}
 
 // Fact
-{const b=card('Did you know?','Daily');b.innerHTML='<div class="big" style="font-size:1.35rem"></div>';$('.big',b).textContent=pick(FACTS,5);}
+{const fact=pick(FACTS,5);const b=card('Did you know?','Daily',()=>({title:'Fact',text:fact}));b.innerHTML='<div class="big" style="font-size:1.35rem"></div>';$('.big',b).textContent=fact;}
 
 // Colour
 {const r=R('color');const h=Math.floor(r()*360),s=70+Math.floor(r()*25),l=48+Math.floor(r()*14);
  const a=s*Math.min(l,100-l)/100,f=n=>{const k=(n+h/30)%12;return Math.round(255*((l/100)-a/100*Math.max(-1,Math.min(k-3,9-k,1))))};
  const R2=f(0),G=f(8),B=f(4),hex='#'+[R2,G,B].map(v=>pad(v.toString(16))).join('').toUpperCase();
  const fg=(R2*299+G*587+B*114)/1000>150?'#111':'#fff';
- const b=card('Colour of the day','Daily');
+ const b=card('Colour of the day','Daily',()=>({title:'Colour '+hex,text:'rgb('+R2+', '+G+', '+B+')'}));
  b.innerHTML='<div class="swatch"></div><div class="row"><button class="btn">Copy hex</button><span class="muted"></span></div>';
  const sw=$('.swatch',b);sw.style.background=hex;sw.style.color=fg;sw.textContent=hex;
  $('span',b).textContent='rgb('+R2+', '+G+', '+B+')';$('button',b).onclick=e=>copy(hex,e.target);}
 
 // Riddle
-{const [q,a]=pick(RIDDLES,2);const b=card('Riddle of the day','Daily');
+{const [q,a]=pick(RIDDLES,2);const b=card('Riddle of the day','Daily',()=>({title:'Riddle',text:q+'\nAnswer: '+a}));
  b.innerHTML='<p class="big" style="font-size:1.35rem"></p><button class="btn alt">Show answer</button><div class="msg ok" hidden></div>';
  $('p',b).textContent=q;const m=$('.msg',b);
  $('button',b).onclick=()=>{m.hidden=false;m.textContent=a};}
@@ -389,6 +426,97 @@ section('tools','Tools','Small things you reach for all the time.');
   const name=lb.value.trim()||dt.value;
   o.textContent=n===0?name+' is today':n>0?n+' '+(n===1?'day':'days')+' until '+name:Math.abs(n)+' '+(n===-1?'day':'days')+' since '+name}
  lb.oninput=dt.oninput=up;up();}
+
+/* =================== CREATE =================== */
+section('create','Create','Make your own daily. Let AI write a new entry every morning, or post it yourself.');
+let dailies=store.get('dailies',[]);           // {id,name,rule,mode:'ai'|'manual',entries:{date:text}}
+let cfg=store.get('ai',{key:'',model:'claude-haiku-5-5'});
+const saveDailies=()=>store.set('dailies',dailies);
+const mineBox=document.createElement('div');
+
+async function generate(d){
+  const prev=Object.entries(d.entries).filter(e=>e[0]!==TODAY).sort().slice(-6).map(e=>e[1]);
+  const prompt='You write one entry per day for a personal daily feed called "'+d.name+'".\n'
+   +'What it is: '+d.rule+'\nToday is '+now.toDateString()+'.\n'
+   +(prev.length?'Recent entries (do not repeat these):\n- '+prev.join('\n- ')+'\n':'')
+   +'Write today\u2019s entry only. Plain text, under 60 words, no preamble, no quotation marks around it.';
+  const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',
+   headers:{'content-type':'application/json','x-api-key':cfg.key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+   body:JSON.stringify({model:cfg.model,max_tokens:300,messages:[{role:'user',content:prompt}]})});
+  if(!r.ok){let m='';try{m=(await r.json()).error.message}catch(e){}throw new Error(r.status+(m?': '+m:''))}
+  const j=await r.json(),t=(j.content||[]).map(c=>c.text||'').join('').trim();
+  if(!t)throw new Error('The reply was empty.');
+  d.entries[TODAY]=t;saveDailies();
+}
+
+function renderMine(){
+  mineBox.innerHTML='';target=mineBox;
+  dailies.forEach(d=>{
+    const ai=d.mode==='ai';
+    const b=card(d.name,ai?'Yours \u00b7 AI':'Yours',()=>({title:d.name,text:d.entries[TODAY]||''}));
+    b.innerHTML='<p class="muted"></p><div class="entry"></div><div class="msg" hidden></div><div class="row"></div><details class="earlier"><summary>Earlier entries</summary></details>';
+    const rule=$('p',b),out=$('.entry',b),msg=$('.msg',b),row=$('.row',b),earlier=$('.earlier',b);
+    rule.textContent=d.rule;
+    function paint(){
+      out.textContent=d.entries[TODAY]||(ai?'':'Nothing posted today yet.');
+      document.querySelectorAll('.sv').forEach(x=>x._upd&&x._upd());
+      earlier.querySelectorAll('div').forEach(x=>x.remove());
+      const past=Object.entries(d.entries).filter(e=>e[0]!==TODAY).sort().reverse().slice(0,7);
+      earlier.hidden=!past.length;
+      past.forEach(([day,t])=>{const x=document.createElement('div'),sm=document.createElement('small');sm.textContent=day;x.append(sm,document.createTextNode(t));earlier.appendChild(x)});
+    }
+    async function run(){
+      if(d._busy)return;
+      if(!cfg.key){show(msg,'Add your Anthropic API key below to let AI write this one.','');return}
+      d._busy=true;out.textContent='Writing today\u2019s entry\u2026';show(msg,'','');
+      try{await generate(d);show(msg,'','')}catch(e){show(msg,'Could not write it: '+e.message,'bad')}
+      d._busy=false;paint();
+    }
+    if(ai){
+      const g=document.createElement('button');g.className='btn';g.textContent=d.entries[TODAY]?'Write a new one':'Write today\u2019s';g.onclick=()=>{delete d.entries[TODAY];run().then(()=>g.textContent='Write a new one')};row.appendChild(g);
+    }else{
+      const t=document.createElement('textarea');t.className='short';t.setAttribute('aria-label','Today\u2019s entry for '+d.name);t.placeholder='Post today\u2019s entry';t.maxLength=500;t.value=d.entries[TODAY]||'';
+      b.insertBefore(t,row);
+      const g=document.createElement('button');g.className='btn';g.textContent='Post';g.onclick=()=>{const v=t.value.trim();if(!v)return;d.entries[TODAY]=v;saveDailies();paint()};row.appendChild(g);
+    }
+    const del=document.createElement('button');del.className='btn alt';del.textContent='Delete';
+    del.onclick=()=>{if(confirm('Delete "'+d.name+'" and all its entries?')){dailies=dailies.filter(o=>o!==d);saveDailies();renderMine()}};row.appendChild(del);
+    paint();
+    if(ai&&!d.entries[TODAY])run();
+  });
+  target=feed;
+}
+
+// Creator form
+{const b=card('Start a daily','Create');
+ b.innerHTML='<label class="field" for="cn">Name</label><input type="text" id="cn" class="grow" maxlength="40" placeholder="e.g. Ocean writing prompt" autocomplete="off">'
+  +'<label class="field" for="cr">What goes in it?</label><textarea id="cr" class="short" maxlength="300" placeholder="e.g. A one-sentence writing prompt about the sea."></textarea>'
+  +'<label class="field" for="cm">Who writes it?</label><select id="cm" class="full"><option value="ai">AI writes a new one every day</option><option value="manual">I post it myself</option></select>'
+  +'<div class="row"><button class="btn">Create</button></div><div class="msg" hidden></div>';
+ const msg=$('.msg',b);
+ $('button',b).onclick=()=>{const name=$('#cn',b).value.trim(),rule=$('#cr',b).value.trim(),mode=$('#cm',b).value;
+  if(!name||!rule)return show(msg,'Give it a name and say what goes in it.','bad');
+  dailies.push({id:uid(),name,rule,mode,entries:{}});saveDailies();
+  $('#cn',b).value=$('#cr',b).value='';show(msg,'Created. It appears below.','ok');renderMine()};}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+
+// AI settings
+{const b=card('AI settings','Create');
+ b.innerHTML='<p>AI writing uses your own Anthropic API key. The key is stored only in this browser and sent only to api.anthropic.com. Don\u2019t use it on a shared device.</p>'
+  +'<label class="field" for="ak">API key</label><input type="password" id="ak" class="grow" placeholder="sk-ant-\u2026" autocomplete="off">'
+  +'<label class="field" for="am">Model</label><select id="am" class="full"><option value="claude-haiku-5-5">Haiku 5.5 (fast, cheap)</option><option value="claude-sonnet-5-5">Sonnet 5.5 (better writing)</option></select>'
+  +'<div class="row"><button class="btn" data-a="s">Save</button><button class="btn alt" data-a="c">Remove key</button></div><div class="msg" hidden></div>';
+ const k=$('#ak',b),m=$('#am',b),msg=$('.msg',b);m.value=cfg.model;
+ const status=()=>show(msg,cfg.key?'A key is saved. AI dailies update automatically each day you open this page.':'No key saved. AI dailies are off until you add one.',cfg.key?'ok':'');
+ $('[data-a=s]',b).onclick=()=>{const v=k.value.trim();if(v)cfg.key=v;cfg.model=m.value;store.set('ai',cfg);k.value='';status();renderMine()};
+ $('[data-a=c]',b).onclick=()=>{cfg.key='';store.set('ai',cfg);k.value='';status();renderMine()};
+ status();}
+
+feed.appendChild(mineBox);renderMine();
+
+/* =================== SAVED =================== */
+section('saved','Saved','Things you starred, kept on this device.');
+{const b=card('Your saved items','Saved');savedBox=b;renderSaved();}
 
 })();
 </script>
