@@ -83,7 +83,7 @@
   .sv:hover{background:var(--yellow)}
   .top nav{overflow-x:auto}
   .top a{white-space:nowrap}
-  @media(max-width:520px){.top .logo{display:none}.top a{flex:1;text-align:center}}
+  @media(max-width:520px){.top .logo{display:none}.top nav{gap:5px}.top a{flex:1;text-align:center;font-size:.72rem;padding:6px 2px;border-width:2px}}
   .entry{font-size:1.25rem;font-weight:900;line-height:1.25;white-space:pre-wrap;word-break:break-word}
   .earlier{margin-top:12px}
   .earlier summary{cursor:pointer;text-transform:uppercase;font-size:.85rem}
@@ -96,22 +96,82 @@
   .saved-item b{display:block;margin-bottom:4px;word-break:break-word}
   .saved-item p{white-space:pre-wrap;word-break:break-word}
   footer{text-align:center;margin-top:30px}
+
+  /* ===== v3: layout + motion ===== */
+  main{max-width:1120px}
+  .top nav{max-width:1120px}
+  .top{position:sticky}
+  #prog{position:absolute;left:0;right:0;bottom:0;height:5px;background:var(--pink);transform-origin:0 50%;transform:scaleX(0)}
+  .top a.on{background:var(--pink)}
+  #feed{display:grid;grid-template-columns:1fr;gap:28px 28px;align-items:start}
+  #feed>h1.sec,#feed>p.sub{grid-column:1/-1}
+  #mine{display:contents}
+  @media(min-width:860px){#feed{grid-template-columns:1fr 1fr}.card.wide{grid-column:1/-1}}
+  h1.sec{justify-self:start;margin:46px 0 0;font-size:clamp(2rem,6vw,3.2rem);background:var(--c,var(--yellow));border:var(--b);box-shadow:6px 6px 0 var(--ink);padding:2px 18px;line-height:1.15}
+  p.sub{margin:-8px 0 0;font-size:1.05rem}
+  .rv{opacity:0;transform:translateX(-50px);transition:opacity .4s,transform .6s cubic-bezier(.2,1.4,.4,1)}
+  .rv.in{opacity:1;transform:none}
+
+  .card{margin:0;opacity:0;transform:translateY(50px) rotate(var(--rot,-1.5deg));
+    transition:opacity .45s ease,transform .75s cubic-bezier(.2,1.4,.4,1),box-shadow .15s;transition-delay:var(--d,0s)}
+  .card.in{opacity:1;transform:none}
+  .card.in:hover{transform:translate(-4px,-4px);box-shadow:10px 10px 0 var(--ink);transition:transform .15s,box-shadow .15s;transition-delay:0s}
+  .card h2{font-size:1.4rem}
+  .big{letter-spacing:-.5px}
+  .word{font-size:clamp(2.6rem,9vw,5.5rem);font-weight:900;line-height:1;letter-spacing:-2px;text-transform:uppercase}
+  .word span{display:inline-block;transform:translateY(40px);opacity:0}
+  .card.in .word span{animation:rise .6s cubic-bezier(.2,1.5,.4,1) forwards;animation-delay:calc(var(--i)*55ms + .2s)}
+  .def{font-size:1.3rem;margin-top:10px}
+
+  .hero{padding:22px;animation:drop .7s cubic-bezier(.2,1.4,.4,1) both}
+  .hero .wd{font-size:clamp(2rem,11.5vw,8rem);white-space:nowrap;overflow:hidden;padding-bottom:.06em}
+  .hero .wd span{display:inline-block;transform:translateY(110%);animation:rise .7s cubic-bezier(.2,1.4,.4,1) forwards;animation-delay:calc(var(--i)*70ms + .25s)}
+  .hero .date{font-size:1.4rem}
+  .marq{overflow:hidden;border:var(--b);background:var(--ink);color:var(--yellow);margin:-6px 0 0;transform:rotate(-1deg);box-shadow:6px 6px 0 var(--pink)}
+  .marq div{display:inline-block;white-space:nowrap;padding:12px 0;font-weight:900;text-transform:uppercase;font-size:1.05rem;animation:marq 38s linear infinite}
+  .marq:hover div{animation-play-state:paused}
+  .marq b{color:#fff;margin:0 18px}
+
+  .msg{animation:slide .3s ease both}
+  .pop{animation:pop .35s cubic-bezier(.2,1.6,.4,1)}
+  .g{animation:pop .3s cubic-bezier(.2,1.6,.4,1)}
+  .roll{animation:wob .4s linear}
+  .split{display:flex;gap:24px;flex-wrap:wrap;align-items:center}
+  .split .ttt{flex:0 0 min(300px,100%)}
+  .split>div:last-child{flex:1 1 200px}
+  .swatch{height:170px;transition:transform .3s cubic-bezier(.2,1.4,.4,1)}
+  .swatch:hover{transform:scale(1.03) rotate(-1deg)}
+  .ck:active,.react:active{transform:scale(.92)}
+  .saved-item{animation:slide .3s ease both}
+
+  @keyframes rise{to{transform:none;opacity:1}}
+  @keyframes drop{from{transform:translateY(-60px) rotate(2deg);opacity:0}}
+  @keyframes marq{to{transform:translateX(-50%)}}
+  @keyframes slide{from{transform:translateY(-10px);opacity:0}}
+  @keyframes pop{0%{transform:scale(.2)}60%{transform:scale(1.3)}100%{transform:scale(1)}}
+  @keyframes wob{0%,100%{transform:rotate(0)}20%{transform:rotate(-5deg) scale(1.05)}40%{transform:rotate(5deg)}60%{transform:rotate(-4deg) scale(1.05)}80%{transform:rotate(3deg)}}
+  @media(prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+    .card,.rv,.word span,.hero .wd span{opacity:1!important;transform:none!important}
+    html{scroll-behavior:auto}
+  }
 </style>
 </head>
 <body>
 <div class="top"><nav>
   <span class="logo">Daily</span>
   <a href="#daily">Today</a><a href="#games">Games</a><a href="#tools">Tools</a><a href="#create">Create</a><a href="#saved">Saved</a>
-</nav></div>
+</nav><div id="prog"></div></div>
 
 <main>
   <div class="hero">
-    <div class="wd" id="wd"></div>
+    <div class="wd" id="wd" aria-label=""></div>
     <div id="dt"></div>
     <p>A fresh word, puzzle, riddle, fact and colour every day. Games and handy tools are below. Scroll.</p>
     <div class="chips"><span class="chip" id="chipDay"></span><span class="chip" id="chipLeft"></span><span class="chip" id="chipDrop"></span></div>
   </div>
-  <div id="feed"></div>
+  <div class="marq" aria-hidden="true"><div id="marq"></div></div>
+  <div id="feed" style="margin-top:6px"></div>
   <footer class="muted">Everything runs in your browser. Scores, lists, saved items and your own dailies stay on this device.</footer>
 </main>
 
@@ -182,19 +242,31 @@ const RIDDLES=[
 const SCRAMBLE=['planet','garden','bridge','window','rocket','thunder','pencil','castle','guitar','market','island','jungle','silver','pocket','spirit','canvas','harbor','lantern','mirror','orange','puzzle','ribbon','shadow','temple','valley','winter','yellow','basket','cookie','dragon'];
 
 /* ---------- layout helpers ---------- */
+const REDUCED=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const io='IntersectionObserver' in window?new IntersectionObserver(es=>{
+  let n=0;es.forEach(e=>{if(e.isIntersecting){e.target.style.setProperty('--d',(n++*0.09)+'s');e.target.classList.add('in');io.unobserve(e.target)}})
+},{threshold:.1,rootMargin:'0px 0px -30px 0px'}):null;
+const reveal=el=>{if(io)io.observe(el);else el.classList.add('in')};
+function burst(el){
+  if(REDUCED)return;const r=el.getBoundingClientRect(),cols=['#ffdd33','#ff6fb5','#5ac8fa','#7be07b','#ff9f43','#c3a6ff'];
+  for(let i=0;i<32;i++){const q=document.createElement('i');
+   q.style.cssText='position:fixed;z-index:50;width:12px;height:12px;border:3px solid #111;pointer-events:none;left:'+(r.left+r.width/2)+'px;top:'+(r.top+r.height/2)+'px;background:'+cols[i%6];
+   document.body.appendChild(q);const a=Math.random()*Math.PI*2,d=90+Math.random()*190;
+   q.animate([{transform:'translate(0,0) rotate(0)',opacity:1},{transform:'translate('+Math.cos(a)*d+'px,'+(Math.sin(a)*d+140)+'px) rotate('+Math.random()*720+'deg)',opacity:0}],{duration:900+Math.random()*500,easing:'cubic-bezier(.2,.8,.4,1)'}).onfinish=()=>q.remove()}
+}
 const feed=$('#feed'); let target=feed; const accents=['--yellow','--pink','--blue','--green','--orange','--lilac']; let ci=0;
 function section(id,title,sub){
-  const h=document.createElement('h1');h.className='sec';h.id=id;h.textContent=title;
-  const p=document.createElement('p');p.className='sub';p.textContent=sub;feed.append(h,p);
+  const h=document.createElement('h1');h.className='sec rv';h.id=id;h.textContent=title;h.style.setProperty('--c','var('+accents[ci++%accents.length]+')');
+  const p=document.createElement('p');p.className='sub rv';p.textContent=sub;feed.append(h,p);reveal(h);reveal(p);
 }
 function card(title,tag,saveFn){
   const c=document.createElement('section');c.className='card';
-  c.style.setProperty('--c','var('+accents[ci++%accents.length]+')');
+  c.style.setProperty('--c','var('+accents[ci++%accents.length]+')');c.style.setProperty('--rot',(ci%2?-1.6:1.6)+'deg');
   c.innerHTML='<header><h2></h2><span class="tag"></span></header><div class="body"></div>';
-  $('h2',c).textContent=title;$('.tag',c).textContent=tag;target.appendChild(c);
+  $('h2',c).textContent=title;c._wide=()=>c.classList.add('wide');$('.tag',c).textContent=tag;target.appendChild(c);reveal(c);
   if(saveFn){const sb=document.createElement('button');sb.className='sv';
    sb._upd=()=>{sb.textContent=isSaved(saveFn())?'\u2605 Saved':'\u2606 Save'};sb._upd();
-   sb.onclick=()=>toggleSave(saveFn());$('header',c).insertBefore(sb,$('.tag',c))}
+   sb.onclick=()=>{toggleSave(saveFn());sb.classList.remove('pop');void sb.offsetWidth;sb.classList.add('pop')};$('header',c).insertBefore(sb,$('.tag',c))}
   return $('.body',c);
 }
 /* ---------- saved items ---------- */
@@ -220,12 +292,15 @@ function copy(text,btn){
 function show(el,text,kind){el.textContent=text;el.className='msg'+(kind?' '+kind:'');el.hidden=!text}
 
 /* ---------- hero ---------- */
-$('#wd').textContent=now.toLocaleDateString(undefined,{weekday:'long'});
+{const wd=now.toLocaleDateString(undefined,{weekday:'long'}),el=$('#wd');el.setAttribute('aria-label',wd);
+ [...wd].forEach((ch,i)=>{const sp=document.createElement('span');sp.textContent=ch;sp.style.setProperty('--i',i);sp.setAttribute('aria-hidden','true');el.appendChild(sp)})}
 $('#dt').textContent=now.toLocaleDateString(undefined,{month:'long',day:'numeric',year:'numeric'});
 const yStart=Date.UTC(now.getFullYear(),0,0), doy=DAYNUM-Math.floor(yStart/864e5);
 const yLen=(new Date(now.getFullYear(),1,29).getMonth()===1)?366:365;
-$('#chipDay').textContent='Day '+doy+' of '+yLen;
-$('#chipLeft').textContent=(yLen-doy)+' days left this year';
+function countUp(el,to,fmt){if(REDUCED){el.textContent=fmt(to);return}const t0=performance.now();
+ (function f(t){const k=Math.min(1,(t-t0)/900),e=1-Math.pow(1-k,3);el.textContent=fmt(Math.round(to*e));if(k<1)requestAnimationFrame(f)})(t0)}
+countUp($('#chipDay'),doy,n=>'Day '+n+' of '+yLen);
+countUp($('#chipLeft'),yLen-doy,n=>n+' days left this year');
 function tick(){
   const next=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1);
   const ms=next-new Date();
@@ -240,7 +315,8 @@ section('daily','Today','Changes at midnight, your local time.');
 
 // Word
 {const [w,d]=pick(WORDS,0);const b=card('Word of the day','Daily',()=>({title:'Word: '+w,text:d}));
- b.innerHTML='<div class="big"></div><p></p>';$('.big',b).textContent=w;$('p',b).textContent=d;}
+ b.parentNode._wide();b.innerHTML='<div class="word" aria-label=""></div><p class="def"></p>';const wd=$('.word',b);wd.setAttribute('aria-label',w);
+ [...w].forEach((ch,i)=>{const sp=document.createElement('span');sp.textContent=ch;sp.style.setProperty('--i',i);sp.setAttribute('aria-hidden','true');wd.appendChild(sp)});$('.def',b).textContent=d;}
 
 // Quote
 {const [q,a]=pick(QUOTES,3);const b=card('Quote of the day','Daily',()=>({title:'Quote',text:'\u201c'+q+'\u201d \u2014 '+a}));
@@ -257,7 +333,7 @@ section('daily','Today','Changes at midnight, your local time.');
  const fg=(R2*299+G*587+B*114)/1000>150?'#111':'#fff';
  const b=card('Colour of the day','Daily',()=>({title:'Colour '+hex,text:'rgb('+R2+', '+G+', '+B+')'}));
  b.innerHTML='<div class="swatch"></div><div class="row"><button class="btn">Copy hex</button><span class="muted"></span></div>';
- const sw=$('.swatch',b);sw.style.background=hex;sw.style.color=fg;sw.textContent=hex;
+ const sw=$('.swatch',b);sw.style.background=hex;sw.style.color=fg;sw.textContent=hex;b.parentNode.style.setProperty('--c',hex);
  $('span',b).textContent='rgb('+R2+', '+G+', '+B+')';$('button',b).onclick=e=>copy(hex,e.target);}
 
 // Riddle
@@ -276,9 +352,10 @@ section('games','Games','Three are new every day. The rest are always open.');
  b.innerHTML='<p>Pick a number from 1 to 100. You have '+MAX+' guesses. Everyone gets the same number today.</p><div class="row"><input type="number" min="1" max="100" class="grow" aria-label="Your guess" style="flex:1"><button class="btn">Guess</button></div><div class="guesses"></div><div class="msg" hidden></div>';
  const inp=$('input',b),gl=$('.guesses',b),msg=$('.msg',b);
  function draw(){
-  gl.innerHTML='';st.g.forEach(n=>{const s=document.createElement('span');s.className='g';s.textContent=n+(n<secret?' \u2191':n>secret?' \u2193':' \u2713');gl.appendChild(s)});
+  gl.innerHTML='';st.g.forEach((n,ix)=>{const s=document.createElement('span');s.className='g';s.style.animation=ix===st.g.length-1?'':'none';s.textContent=n+(n<secret?' \u2191':n>secret?' \u2193':' \u2713');gl.appendChild(s)});
   const won=st.g.includes(secret),over=won||st.g.length>=MAX;
   inp.disabled=$('button',b).disabled=over;
+  if(won&&!draw.won){draw.won=1;burst(msg)}
   if(won)show(msg,'Got it in '+st.g.length+' '+(st.g.length===1?'guess':'guesses')+'. Come back tomorrow for a new number.','ok');
   else if(over)show(msg,'Out of guesses. The number was '+secret+'.','bad');
   else show(msg,st.g.length?(MAX-st.g.length)+' left. The arrow shows where the number is.':'','');
@@ -295,6 +372,7 @@ section('games','Games','Three are new every day. The rest are always open.');
  b.innerHTML='<p>Rearrange these letters into a common English word.</p><div class="big" style="letter-spacing:6px;text-transform:uppercase"></div><div class="row"><input type="text" class="grow" aria-label="Your answer" autocomplete="off" style="flex:1"><button class="btn">Check</button><button class="btn alt">Give up</button></div><div class="msg" hidden></div>';
  $('.big',b).textContent=arr.join('');const inp=$('input',b),[chk,giv]=b.querySelectorAll('button'),msg=$('.msg',b);
  function draw(){inp.disabled=chk.disabled=giv.disabled=st.done;
+  if(st.done==='win'&&!draw.won){draw.won=1;burst(msg)}
   if(st.done==='win')show(msg,'Correct: '+word.toUpperCase()+' ('+st.tries+' '+(st.tries===1?'try':'tries')+')','ok');
   else if(st.done==='lose')show(msg,'The word was '+word.toUpperCase()+'.','bad');
   else show(msg,st.tries?st.tries+' wrong so far.':'','')}
@@ -316,7 +394,7 @@ section('games','Games','Three are new every day. The rest are always open.');
   if(inp.value==='')return;if(+inp.value!==qs[i].ans)pen+=5;i++;
   if(i<8)return ask();
   const t=(performance.now()-t0)/1000+pen;const best=store.get(key,null);if(best==null||t<best)store.set(key,t);
-  idle();show(msg,'Finished in '+t.toFixed(1)+' s'+(pen?' (includes '+pen+' s of penalties)':'')+'. Best today: '+store.get(key,t).toFixed(1)+' s','ok');go.textContent='Play again'};
+  idle();burst(go);show(msg,'Finished in '+t.toFixed(1)+' s'+(pen?' (includes '+pen+' s of penalties)':'')+'. Best today: '+store.get(key,t).toFixed(1)+' s','ok');go.textContent='Play again'};
  inp.onkeydown=e=>{if(e.key==='Enter')go.click()};idle();}
 
 // Reaction
@@ -336,16 +414,16 @@ section('games','Games','Three are new every day. The rest are always open.');
 {const L=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
  const win=(bd,p)=>L.some(l=>l.every(i=>bd[i]===p));
  const b=card('Tic-tac-toe','Game');
- b.innerHTML='<p>You are X. The computer is O.</p><div class="ttt"></div><div class="row"><button class="btn alt">New game</button><span class="muted"></span></div>';
- const grid=$('.ttt',b),info=$('.muted',b);let bd,over,score=store.get('ttt',{w:0,l:0,d:0});
+ b.parentNode._wide();b.innerHTML='<div class="split"><div class="ttt"></div><div><p>You are X. The computer is O. Get three in a row.</p><div class="row"><button class="btn alt">New game</button></div><p class="muted"></p></div></div>';
+ const grid=$('.ttt',b),info=$('.muted',b);let bd,over,fresh=[],score=store.get('ttt',{w:0,l:0,d:0});
  function ai(){const e=bd.map((v,i)=>v?null:i).filter(i=>i!==null);
   for(const p of ['O','X'])for(const i of e){const t=bd.slice();t[i]=p;if(win(t,p))return i}
   if(!bd[4])return 4;const c=[0,2,6,8].filter(i=>!bd[i]);if(c.length)return c[Math.floor(Math.random()*c.length)];return e[Math.floor(Math.random()*e.length)]}
- function end(m,k){over=true;if(k)score[k]++;store.set('ttt',score);info.textContent=m;draw()}
- function draw(){grid.innerHTML='';bd.forEach((v,i)=>{const c=document.createElement('button');c.textContent=v||'';c.disabled=!!v||over;c.setAttribute('aria-label','Square '+(i+1)+(v?', '+v:''));
-   c.onclick=()=>{bd[i]='X';if(win(bd,'X'))return end('You win!','w');if(bd.every(Boolean))return end('Draw.','d');
-    bd[ai()]='O';if(win(bd,'O'))return end('Computer wins.','l');if(bd.every(Boolean))return end('Draw.','d');draw()};grid.appendChild(c)});}
- function reset(){bd=Array(9).fill(null);over=false;info.textContent='Won '+score.w+' \u00b7 Lost '+score.l+' \u00b7 Drew '+score.d;draw()}
+ function end(m,k){over=true;if(k)score[k]++;store.set('ttt',score);info.textContent=m;draw();if(k==='w')burst(grid)}
+ function draw(){grid.innerHTML='';bd.forEach((v,i)=>{const c=document.createElement('button');c.textContent=v||'';if(v&&fresh.includes(i))c.classList.add('pop');c.disabled=!!v||over;c.setAttribute('aria-label','Square '+(i+1)+(v?', '+v:''));
+   c.onclick=()=>{fresh=[i];bd[i]='X';if(win(bd,'X'))return end('You win!','w');if(bd.every(Boolean))return end('Draw.','d');
+    {const m=ai();fresh.push(m);bd[m]='O';}if(win(bd,'O'))return end('Computer wins.','l');if(bd.every(Boolean))return end('Draw.','d');draw()};grid.appendChild(c)});}
+ function reset(){fresh=[];bd=Array(9).fill(null);over=false;info.textContent='Won '+score.w+' \u00b7 Lost '+score.l+' \u00b7 Drew '+score.d;draw()}
  $('.btn',b).onclick=reset;reset();}
 
 /* =================== TOOLS =================== */
@@ -357,7 +435,8 @@ section('tools','Tools','Small things you reach for all the time.');
  const ul=$('ul',b),inp=$('input',b),note=$('.muted',b);
  function draw(){ul.innerHTML='';items.forEach(it=>{const li=document.createElement('li');li.className='t'+(it.d?' done':'');
    const ck=document.createElement('button');ck.className='ck';ck.textContent=it.d?'\u2713':'';ck.setAttribute('aria-label','Toggle: '+it.t);
-   ck.onclick=()=>{it.d=!it.d;store.set(key,items);draw()};
+   ck.onclick=()=>{it.d=!it.d;it._f=it.d;store.set(key,items);draw()};
+   if(it._f){ck.classList.add('pop');it._f=false}
    const s=document.createElement('span');s.textContent=it.t;
    const x=document.createElement('button');x.className='x';x.textContent='\u00d7';x.setAttribute('aria-label','Delete: '+it.t);
    x.onclick=()=>{items=items.filter(o=>o!==it);store.set(key,items);draw()};
@@ -381,7 +460,9 @@ section('tools','Tools','Small things you reach for all the time.');
 {const b=card('Dice and coin','Tool');
  b.innerHTML='<div class="out big" style="text-align:center">?</div><div class="row"><button class="btn" data-n="coin">Coin</button><button class="btn" data-n="6">D6</button><button class="btn" data-n="20">D20</button><button class="btn" data-n="100">1\u2013100</button></div>';
  const o=$('.out',b);const rnd=n=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n};
- b.querySelectorAll('button').forEach(x=>x.onclick=()=>{const n=x.dataset.n;o.textContent=n==='coin'?(rnd(2)?'Heads':'Tails'):1+rnd(+n)});}
+ const roll=n=>n==='coin'?(rnd(2)?'Heads':'Tails'):1+rnd(+n);let busy=false;
+ b.querySelectorAll('button').forEach(x=>x.onclick=()=>{if(busy)return;busy=true;const n=x.dataset.n;o.classList.remove('roll');void o.offsetWidth;o.classList.add('roll');
+  let k=0;const iv=setInterval(()=>{o.textContent=roll(n);if(++k>=7){clearInterval(iv);o.textContent=roll(n);busy=false}},55)});}
 
 // Text counter
 {const b=card('Word counter','Tool');
@@ -431,7 +512,7 @@ section('tools','Tools','Small things you reach for all the time.');
 section('create','Create','Make your own daily and post a new entry each day. Past entries are kept.');
 let dailies=store.get('dailies',[]);           // {id,name,rule,entries:{date:text}}
 const saveDailies=()=>store.set('dailies',dailies);
-const mineBox=document.createElement('div');
+const mineBox=document.createElement('div');mineBox.id='mine';
 
 function renderMine(){
   mineBox.innerHTML='';target=mineBox;
@@ -476,6 +557,17 @@ feed.appendChild(mineBox);renderMine();
 /* =================== SAVED =================== */
 section('saved','Saved','Things you starred, kept on this device.');
 {const b=card('Your saved items','Saved');savedBox=b;renderSaved();}
+
+/* =================== MOTION: ticker, progress, active nav =================== */
+{const bits=['Today','Word: '+pick(WORDS,0)[0],'Colour '+$('.swatch').textContent,'Day '+doy+' of '+yLen,(yLen-doy)+' days left this year','Daily number: guess it in 7','New puzzles at midnight'];
+ const row=bits.map(t=>t+'<b>\u2605</b>').join('');$('#marq').innerHTML=row+row+row+row;}
+const prog=$('#prog'),links=[...document.querySelectorAll('.top a')],secs=['daily','games','tools','create','saved'].map(id=>document.getElementById(id));
+let tick2=false;
+function onScroll(){if(tick2)return;tick2=true;requestAnimationFrame(()=>{tick2=false;
+  const max=document.documentElement.scrollHeight-innerHeight;prog.style.transform='scaleX('+(max>0?scrollY/max:0)+')';
+  let cur=-1;secs.forEach((el,i)=>{if(el&&el.getBoundingClientRect().top<innerHeight*.4)cur=i});
+  links.forEach((a,i)=>a.classList.toggle('on',i===cur))})}
+addEventListener('scroll',onScroll,{passive:true});onScroll();
 
 })();
 </script>
