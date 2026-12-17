@@ -3,290 +3,393 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Daily</title>
+<title>Daily — a new scroll of puzzles, facts and tools every day</title>
 <style>
   :root {
-    --ink: #111;
-    --paper: #fff8e7;
-    --yellow: #ffdd33;
-    --pink: #ff6fb5;
-    --blue: #5ac8fa;
-    --green: #7be07b;
-    --b: 4px solid var(--ink);
-    --shadow: 6px 6px 0 var(--ink);
+    --ink:#111; --paper:#fff8e7;
+    --yellow:#ffdd33; --pink:#ff6fb5; --blue:#5ac8fa; --green:#7be07b; --orange:#ff9f43; --lilac:#c3a6ff;
+    --b:4px solid var(--ink);
   }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0;
-    background: var(--paper);
-    color: var(--ink);
-    font-family: "Helvetica Neue", Arial, system-ui, sans-serif;
-    font-weight: 700;
-    line-height: 1.3;
-  }
-  main { max-width: 640px; margin: 0 auto; padding: 20px 16px 60px; }
-  button, input { font: inherit; color: inherit; }
-  button { cursor: pointer; }
-  button:focus-visible, input:focus-visible { outline: 4px solid var(--blue); outline-offset: 2px; }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--paper);color:var(--ink);font:700 16px/1.35 "Helvetica Neue",Arial,system-ui,sans-serif}
+  button,input,select,textarea{font:inherit;color:inherit}
+  button{cursor:pointer}
+  :focus-visible{outline:4px solid var(--blue);outline-offset:2px}
+  main{max-width:640px;margin:0 auto;padding:16px 14px 80px}
 
-  .card {
-    background: #fff;
-    border: var(--b);
-    box-shadow: var(--shadow);
-    padding: 16px;
-    margin-bottom: 24px;
-  }
-  .btn {
-    background: var(--yellow);
-    border: var(--b);
-    box-shadow: 4px 4px 0 var(--ink);
-    padding: 8px 14px;
-    font-weight: 900;
-    text-transform: uppercase;
-    transition: transform .08s, box-shadow .08s;
-  }
-  .btn:hover { transform: translate(-2px,-2px); box-shadow: 6px 6px 0 var(--ink); }
-  .btn:active { transform: translate(4px,4px); box-shadow: 0 0 0 var(--ink); }
+  /* top */
+  .top{position:sticky;top:0;z-index:5;background:var(--ink);padding:8px 14px}
+  .top nav{max-width:640px;margin:0 auto;display:flex;gap:8px;align-items:center}
+  .top .logo{color:var(--yellow);font-weight:900;font-size:1.3rem;text-transform:uppercase;margin-right:auto}
+  .top a{color:var(--ink);background:var(--yellow);text-decoration:none;font-weight:900;text-transform:uppercase;font-size:.85rem;padding:6px 10px;border:3px solid var(--paper)}
+  .top a:hover{background:var(--pink)}
 
-  /* header */
-  .head { background: var(--pink); }
-  .head .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  .weekday { font-size: clamp(2.2rem, 11vw, 3.6rem); font-weight: 900; text-transform: uppercase; line-height: 1; margin: 12px 0 4px; letter-spacing: -1px; }
-  .date { font-size: 1.1rem; }
-  .today-btn[hidden] { display: none; }
-  .nav { width: 48px; height: 48px; padding: 0; font-size: 1.5rem; }
+  .hero{border:var(--b);background:var(--pink);box-shadow:6px 6px 0 var(--ink);padding:18px;margin:8px 0 30px}
+  .hero .wd{font-size:clamp(2.4rem,13vw,4rem);font-weight:900;text-transform:uppercase;line-height:.95;letter-spacing:-1px}
+  .hero p{margin:10px 0 0}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+  .chip{background:#fff;border:3px solid var(--ink);padding:4px 10px;font-size:.9rem;font-weight:900}
 
-  /* progress */
-  .bar { height: 32px; border: var(--b); background: #fff; margin-top: 14px; position: relative; }
-  .bar i { display: block; height: 100%; background: var(--green); border-right: var(--b); width: 0; transition: width .25s; }
-  .bar i[style*="width: 0%"] { border-right: 0; }
-  .bar-label { margin-top: 8px; font-size: .95rem; text-transform: uppercase; }
+  h1.sec{font-size:2rem;font-weight:900;text-transform:uppercase;margin:44px 0 4px;scroll-margin-top:60px}
+  p.sub{margin:0 0 18px}
 
-  h2 { font-size: 1.5rem; font-weight: 900; text-transform: uppercase; margin: 0 0 12px; display: inline-block; background: var(--blue); border: var(--b); padding: 2px 10px; box-shadow: 3px 3px 0 var(--ink); }
+  /* cards */
+  .card{border:var(--b);background:#fff;box-shadow:6px 6px 0 var(--ink);margin-bottom:26px;scroll-margin-top:60px}
+  .card>header{background:var(--c);border-bottom:var(--b);padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .card h2{margin:0;font-size:1.25rem;font-weight:900;text-transform:uppercase}
+  .tag{font-size:.75rem;text-transform:uppercase;background:#fff;border:3px solid var(--ink);padding:1px 7px;white-space:nowrap}
+  .body{padding:14px}
+  .body p{margin:0 0 10px}
+  .big{font-size:2rem;font-weight:900;line-height:1.1;word-break:break-word}
+  .muted{opacity:.65;font-weight:700}
 
-  /* add forms */
-  form { display: flex; gap: 8px; margin-bottom: 14px; }
-  input[type=text] { flex: 1; min-width: 0; border: var(--b); padding: 10px 12px; background: var(--paper); border-radius: 0; }
+  .btn{background:var(--yellow);border:var(--b);box-shadow:4px 4px 0 var(--ink);padding:8px 14px;font-weight:900;text-transform:uppercase;transition:transform .08s,box-shadow .08s}
+  .btn:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--ink)}
+  .btn:active{transform:translate(4px,4px);box-shadow:0 0 0 var(--ink)}
+  .btn.alt{background:#fff}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+  input[type=text],input[type=number],input[type=date],select,textarea{border:var(--b);background:var(--paper);padding:9px 10px;border-radius:0;min-width:0}
+  input.grow,textarea{flex:1;width:100%}
+  textarea{min-height:110px;resize:vertical;display:block}
+  label{display:flex;align-items:center;gap:6px}
+  input[type=checkbox]{width:22px;height:22px;accent-color:var(--ink)}
+  input[type=range]{accent-color:var(--ink);flex:1}
+  .out{border:var(--b);background:var(--paper);padding:10px;word-break:break-all;min-height:48px}
+  .msg{border:3px dashed var(--ink);padding:8px 10px;margin-top:10px}
+  .msg.ok{background:var(--green);border-style:solid}
+  .msg.bad{background:var(--pink);border-style:solid}
 
-  ul { list-style: none; margin: 0; padding: 0; }
-  li.task {
-    display: flex; align-items: center; gap: 12px;
-    border: var(--b); padding: 10px; margin-bottom: 10px; background: var(--paper);
-  }
-  .check {
-    flex: none; width: 36px; height: 36px; border: var(--b); background: #fff; padding: 0; font-size: 1.4rem; font-weight: 900; line-height: 1;
-  }
-  li.task.done .check { background: var(--green); }
-  li.task.done .txt { text-decoration: line-through; text-decoration-thickness: 4px; opacity: .55; }
-  .txt { flex: 1; word-break: break-word; }
-  .del { flex: none; border: 0; background: none; font-size: 1.4rem; font-weight: 900; padding: 4px 8px; }
-  .del:hover { background: var(--pink); }
+  .swatch{height:120px;border:var(--b);display:flex;align-items:center;justify-content:center;font-size:2rem;font-weight:900;letter-spacing:1px}
+  .guesses{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .g{border:3px solid var(--ink);padding:2px 8px;background:var(--paper)}
 
-  .empty { border: 4px dashed var(--ink); padding: 14px; text-align: center; }
+  .ttt{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:280px}
+  .ttt button{aspect-ratio:1;border:var(--b);background:var(--paper);font-size:2.2rem;font-weight:900;padding:0}
+  .ttt button:disabled{cursor:default}
+  .react{width:100%;min-height:150px;border:var(--b);background:var(--yellow);font-size:1.3rem;font-weight:900;padding:10px}
+  .react.wait{background:var(--pink)}
+  .react.go{background:var(--green)}
 
-  /* habits */
-  li.habit { display: flex; align-items: center; gap: 12px; border: var(--b); padding: 10px; margin-bottom: 10px; background: var(--paper); }
-  li.habit.done { background: var(--green); }
-  .streak { flex: none; border: var(--b); background: var(--yellow); padding: 2px 8px; font-weight: 900; font-size: .9rem; white-space: nowrap; }
-  .week { display: flex; gap: 4px; margin-top: 6px; }
-  .week span { width: 16px; height: 16px; border: 3px solid var(--ink); background: #fff; }
-  .week span.on { background: var(--ink); }
-  li.habit .check { background: #fff; }
-  li.habit .txt { min-width: 0; }
-  li.habit { flex-wrap: wrap; }
-  li.habit .txt { flex: 1 1 140px; }
+  li.t{list-style:none;display:flex;gap:10px;align-items:center;border:var(--b);padding:8px;margin-bottom:8px;background:var(--paper)}
+  ul.tl{padding:0;margin:10px 0 0}
+  li.t .ck{flex:none;width:32px;height:32px;border:var(--b);background:#fff;font-weight:900;padding:0}
+  li.t.done .ck{background:var(--green)}
+  li.t.done span{text-decoration:line-through;text-decoration-thickness:3px;opacity:.55}
+  li.t span{flex:1;word-break:break-word}
+  li.t .x{border:0;background:none;font-size:1.3rem;font-weight:900}
+  footer{text-align:center;margin-top:30px}
 </style>
 </head>
 <body>
+<div class="top"><nav>
+  <span class="logo">Daily</span>
+  <a href="#daily">Today</a><a href="#games">Games</a><a href="#tools">Tools</a>
+</nav></div>
+
 <main>
-  <header class="card head">
-    <div class="row">
-      <button class="btn nav" id="prev" aria-label="Previous day">&larr;</button>
-      <button class="btn today-btn" id="todayBtn" hidden>Back to today</button>
-      <button class="btn nav" id="next" aria-label="Next day">&rarr;</button>
-    </div>
-    <div class="weekday" id="weekday"></div>
-    <div class="date" id="date"></div>
-    <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="bar"><i id="barFill" style="width: 0%"></i></div>
-    <div class="bar-label" id="barLabel"></div>
-  </header>
-
-  <section class="card">
-    <h2>Tasks</h2>
-    <form id="taskForm">
-      <input type="text" id="taskInput" placeholder="What needs doing?" aria-label="New task" maxlength="120" autocomplete="off">
-      <button class="btn" type="submit">Add</button>
-    </form>
-    <ul id="tasks"></ul>
-  </section>
-
-  <section class="card">
-    <h2>Habits</h2>
-    <form id="habitForm">
-      <input type="text" id="habitInput" placeholder="Something to do every day" aria-label="New habit" maxlength="60" autocomplete="off">
-      <button class="btn" type="submit">Add</button>
-    </form>
-    <ul id="habits"></ul>
-  </section>
+  <div class="hero">
+    <div class="wd" id="wd"></div>
+    <div id="dt"></div>
+    <p>A fresh word, puzzle, riddle, fact and colour every day. Games and handy tools are below. Scroll.</p>
+    <div class="chips"><span class="chip" id="chipDay"></span><span class="chip" id="chipLeft"></span><span class="chip" id="chipDrop"></span></div>
+  </div>
+  <div id="feed"></div>
+  <footer class="muted">Everything runs in your browser. Your scores and lists stay on this device.</footer>
 </main>
 
 <script>
-(function () {
-  const KEY = 'daily-app-v1';
-  const $ = id => document.getElementById(id);
+(function(){
+'use strict';
+const $=(s,r=document)=>r.querySelector(s);
+const store={
+  get(k,d){try{const v=localStorage.getItem('daily2:'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},
+  set(k,v){try{localStorage.setItem('daily2:'+k,JSON.stringify(v))}catch(e){}}
+};
 
-  // state: { tasks: { 'YYYY-MM-DD': [{id,text,done}] }, habits: [{id,name,days:[dates]}] }
-  let state;
-  try { state = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { state = {}; }
-  state.tasks = state.tasks || {};
-  state.habits = state.habits || [];
-  const save = () => localStorage.setItem(KEY, JSON.stringify(state));
+/* ---------- date + seeded randomness: same for everyone on the same day ---------- */
+const now=new Date(), pad=n=>String(n).padStart(2,'0');
+const TODAY=now.getFullYear()+'-'+pad(now.getMonth()+1)+'-'+pad(now.getDate());
+const DAYNUM=Math.floor(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())/864e5);
+function hash(s){let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
+function rng(seed){let a=hash(seed);return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const R=salt=>rng(TODAY+'|'+salt);
+const pick=(list,off)=>list[(DAYNUM+off)%list.length];
 
-  const iso = d => {
-    const p = n => String(n).padStart(2, '0');
-    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
-  };
-  const parse = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
-  const shift = (s, n) => { const d = parse(s); d.setDate(d.getDate() + n); return iso(d); };
-  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+/* ---------- content that rotates daily ---------- */
+const WORDS=[
+ ['Ephemeral','Lasting for a very short time.'],['Serendipity','A happy discovery made by chance.'],['Ubiquitous','Found everywhere at once.'],
+ ['Laconic','Using very few words.'],['Petrichor','The smell of rain on dry ground.'],['Sonder','Realising everyone around you has a life as complex as yours.'],
+ ['Mellifluous','Sweet and smooth to hear.'],['Ineffable','Too great to be put into words.'],['Perspicacious','Quick to notice and understand things.'],
+ ['Halcyon','Calm and peaceful, often about a past time.'],['Quixotic','Idealistic in a way that is not practical.'],['Sagacious','Wise and good at judgement.'],
+ ['Tenacious','Holding firmly to something; not giving up.'],['Luminous','Giving off or reflecting light.'],['Verdant','Green with growing plants.'],
+ ['Cacophony','A harsh mix of loud sounds.'],['Eloquent','Fluent and persuasive in speech or writing.'],['Pragmatic','Dealing with things sensibly and realistically.'],
+ ['Obfuscate','To make something unclear or hard to understand.'],['Gregarious','Fond of company; sociable.'],['Nebulous','Vague, unclear or hazy.'],
+ ['Resilient','Able to recover quickly from difficulty.'],['Candor','Honesty and openness in what you say.'],['Meticulous','Showing great care about detail.'],
+ ['Ambivalent','Having mixed feelings about something.'],['Zenith','The highest point reached.'],['Benevolent','Kind and well-meaning.'],
+ ['Ostensibly','Apparently, but perhaps not in fact.'],['Wanderlust','A strong urge to travel.'],['Juxtapose','To place two things side by side to compare.']
+];
+const QUOTES=[
+ ['A journey of a thousand miles begins with a single step.','Lao Tzu'],['The only way out is through.','Robert Frost'],
+ ['Well begun is half done.','Proverb'],['Fall seven times, stand up eight.','Japanese proverb'],
+ ['It always seems impossible until it is done.','Nelson Mandela'],['What we think, we become.','Buddha (attributed)'],
+ ['The best time to plant a tree was twenty years ago. The second best time is now.','Proverb'],
+ ['Do what you can, with what you have, where you are.','Theodore Roosevelt'],['Done is better than perfect.','Common saying'],
+ ['You miss one hundred percent of the shots you don\u2019t take.','Wayne Gretzky'],['Energy flows where attention goes.','Common saying'],
+ ['Slow is smooth, smooth is fast.','Common saying'],['A smooth sea never made a skilled sailor.','Proverb'],
+ ['The secret of getting ahead is getting started.','Mark Twain (attributed)'],['Small steps every day.','Common saying']
+];
+const FACTS=[
+ 'Honey found in ancient Egyptian tombs was still edible. Honey barely spoils.','An octopus has three hearts.',
+ 'A day on Venus is longer than a year on Venus.','Botanically, a banana is a berry and a strawberry is not.',
+ 'Wombat droppings are cube-shaped.','The Eiffel Tower is up to about 15 cm taller in summer because the iron expands in heat.',
+ 'Sharks have existed for longer than trees have.','Lightning strikes the Earth roughly 100 times every second.',
+ 'The Moon moves about 3.8 cm farther from Earth every year.','Sunlight takes about 8 minutes 20 seconds to reach Earth.',
+ 'A group of flamingos is called a flamboyance.','Oxford University is older than the Aztec Empire.',
+ 'Cleopatra lived closer in time to the Moon landing than to the building of the Great Pyramid.',
+ 'Antarctica is the largest desert on Earth.','Butterflies taste with their feet.','Koalas have fingerprints very similar to humans\u2019.',
+ 'Venus spins backwards compared with most planets.','Saturn is less dense than water. It would float, in a big enough bath.',
+ 'Tardigrades have survived exposure to outer space.','Rabbits\u2019 teeth never stop growing.',
+ 'Scotland\u2019s national animal is the unicorn.','Crows can learn to recognise individual human faces.',
+ 'The Anglo-Zanzibar War of 1896 lasted under an hour.','Water is densest at about 4\u00b0C, which is why lakes freeze from the top.'
+];
+const RIDDLES=[
+ ['What has keys but can\u2019t open locks?','A piano.'],['What gets wetter the more it dries?','A towel.'],
+ ['What has hands but can\u2019t clap?','A clock.'],['What can you catch but not throw?','A cold.'],
+ ['What goes up but never comes down?','Your age.'],['I have cities but no houses, mountains but no trees, water but no fish. What am I?','A map.'],
+ ['What has a head and a tail but no body?','A coin.'],['What runs but never walks?','A river.'],
+ ['The more you take, the more you leave behind. What am I?','Footsteps.'],['What has one eye but can\u2019t see?','A needle.'],
+ ['What can travel around the world while staying in a corner?','A stamp.'],['What has teeth but can\u2019t bite?','A comb.'],
+ ['What belongs to you but is used more by others?','Your name.'],['What begins with T, ends with T, and has T in it?','A teapot.']
+];
+const SCRAMBLE=['planet','garden','bridge','window','rocket','thunder','pencil','castle','guitar','market','island','jungle','silver','pocket','spirit','canvas','harbor','lantern','mirror','orange','puzzle','ribbon','shadow','temple','valley','winter','yellow','basket','cookie','dragon'];
 
-  let today = iso(new Date());
-  let view = today;
+/* ---------- layout helpers ---------- */
+const feed=$('#feed'), accents=['--yellow','--pink','--blue','--green','--orange','--lilac']; let ci=0;
+function section(id,title,sub){
+  const h=document.createElement('h1');h.className='sec';h.id=id;h.textContent=title;
+  const p=document.createElement('p');p.className='sub';p.textContent=sub;feed.append(h,p);
+}
+function card(title,tag){
+  const c=document.createElement('section');c.className='card';
+  c.style.setProperty('--c','var('+accents[ci++%accents.length]+')');
+  c.innerHTML='<header><h2></h2><span class="tag"></span></header><div class="body"></div>';
+  $('h2',c).textContent=title;$('.tag',c).textContent=tag;feed.appendChild(c);return $('.body',c);
+}
+function copy(text,btn){
+  const done=()=>{const o=btn.textContent;btn.textContent='Copied';setTimeout(()=>btn.textContent=o,1200)};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(done,done);else done();
+}
+function show(el,text,kind){el.textContent=text;el.className='msg'+(kind?' '+kind:'');el.hidden=!text}
 
-  function streak(h) {
-    // consecutive days ending today (or yesterday if today not yet done)
-    let d = h.days.includes(today) ? today : shift(today, -1);
-    let n = 0;
-    while (h.days.includes(d)) { n++; d = shift(d, -1); }
-    return n;
-  }
+/* ---------- hero ---------- */
+$('#wd').textContent=now.toLocaleDateString(undefined,{weekday:'long'});
+$('#dt').textContent=now.toLocaleDateString(undefined,{month:'long',day:'numeric',year:'numeric'});
+const yStart=Date.UTC(now.getFullYear(),0,0), doy=DAYNUM-Math.floor(yStart/864e5);
+const yLen=(new Date(now.getFullYear(),1,29).getMonth()===1)?366:365;
+$('#chipDay').textContent='Day '+doy+' of '+yLen;
+$('#chipLeft').textContent=(yLen-doy)+' days left this year';
+function tick(){
+  const next=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1);
+  const ms=next-new Date();
+  if(ms<=0){location.reload();return}
+  const s=Math.floor(ms/1000);
+  $('#chipDrop').textContent='New day in '+pad(Math.floor(s/3600))+':'+pad(Math.floor(s%3600/60))+':'+pad(s%60);
+}
+tick();setInterval(tick,1000);
 
-  function render() {
-    const dt = parse(view);
-    $('weekday').textContent = dt.toLocaleDateString(undefined, { weekday: 'long' });
-    $('date').textContent = dt.toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' });
-    $('todayBtn').hidden = view === today;
+/* =================== DAILY =================== */
+section('daily','Today','Changes at midnight, your local time.');
 
-    const tasks = state.tasks[view] || [];
-    const habitsDone = state.habits.filter(h => h.days.includes(view)).length;
-    const tasksDone = tasks.filter(t => t.done).length;
-    const total = tasks.length + state.habits.length;
-    const done = tasksDone + habitsDone;
-    const pct = total ? Math.round(done / total * 100) : 0;
-    $('barFill').style.width = pct + '%';
-    $('bar').setAttribute('aria-valuenow', pct);
-    $('barLabel').textContent = total
-      ? done + ' of ' + total + ' done' + (done === total ? ' — day cleared' : '')
-      : 'Nothing planned yet';
+// Word
+{const [w,d]=pick(WORDS,0);const b=card('Word of the day','Daily');
+ b.innerHTML='<div class="big"></div><p></p>';$('.big',b).textContent=w;$('p',b).textContent=d;}
 
-    // tasks
-    const ul = $('tasks');
-    ul.innerHTML = '';
-    if (!tasks.length) {
-      const e = document.createElement('li');
-      e.className = 'empty';
-      e.textContent = 'No tasks for this day. Add the first one above.';
-      ul.appendChild(e);
-    }
-    tasks.forEach(t => {
-      const li = document.createElement('li');
-      li.className = 'task' + (t.done ? ' done' : '');
-      const c = document.createElement('button');
-      c.className = 'check';
-      c.textContent = t.done ? '✓' : '';
-      c.setAttribute('aria-label', (t.done ? 'Mark not done: ' : 'Mark done: ') + t.text);
-      c.onclick = () => { t.done = !t.done; save(); render(); };
-      const s = document.createElement('span');
-      s.className = 'txt';
-      s.textContent = t.text;
-      const x = document.createElement('button');
-      x.className = 'del';
-      x.textContent = '×';
-      x.setAttribute('aria-label', 'Delete task: ' + t.text);
-      x.onclick = () => { state.tasks[view] = tasks.filter(o => o !== t); save(); render(); };
-      li.append(c, s, x);
-      ul.appendChild(li);
-    });
+// Quote
+{const [q,a]=pick(QUOTES,3);const b=card('Quote of the day','Daily');
+ b.innerHTML='<div class="big" style="font-size:1.4rem"></div><p class="muted" style="margin-top:10px"></p>';
+ $('.big',b).textContent='\u201c'+q+'\u201d';$('p',b).textContent='\u2014 '+a;}
 
-    // habits
-    const hl = $('habits');
-    hl.innerHTML = '';
-    if (!state.habits.length) {
-      const e = document.createElement('li');
-      e.className = 'empty';
-      e.textContent = 'No habits yet. Add one you want to repeat daily.';
-      hl.appendChild(e);
-    }
-    state.habits.forEach(h => {
-      const on = h.days.includes(view);
-      const li = document.createElement('li');
-      li.className = 'habit' + (on ? ' done' : '');
-      const c = document.createElement('button');
-      c.className = 'check';
-      c.textContent = on ? '✓' : '';
-      c.setAttribute('aria-label', (on ? 'Unmark: ' : 'Mark done: ') + h.name);
-      c.onclick = () => {
-        h.days = on ? h.days.filter(d => d !== view) : h.days.concat(view);
-        save(); render();
-      };
-      const box = document.createElement('div');
-      box.className = 'txt';
-      const name = document.createElement('div');
-      name.textContent = h.name;
-      const wk = document.createElement('div');
-      wk.className = 'week';
-      for (let i = 6; i >= 0; i--) {
-        const sp = document.createElement('span');
-        const d = shift(view, -i);
-        if (h.days.includes(d)) sp.className = 'on';
-        sp.title = d;
-        wk.appendChild(sp);
-      }
-      box.append(name, wk);
-      const st = document.createElement('span');
-      st.className = 'streak';
-      st.textContent = streak(h) + ' day streak';
-      const x = document.createElement('button');
-      x.className = 'del';
-      x.textContent = '×';
-      x.setAttribute('aria-label', 'Delete habit: ' + h.name);
-      x.onclick = () => {
-        if (confirm('Delete "' + h.name + '" and its history?')) {
-          state.habits = state.habits.filter(o => o !== h); save(); render();
-        }
-      };
-      li.append(c, box, st, x);
-      hl.appendChild(li);
-    });
-  }
+// Fact
+{const b=card('Did you know?','Daily');b.innerHTML='<div class="big" style="font-size:1.35rem"></div>';$('.big',b).textContent=pick(FACTS,5);}
 
-  $('taskForm').onsubmit = e => {
-    e.preventDefault();
-    const v = $('taskInput').value.trim();
-    if (!v) return;
-    (state.tasks[view] = state.tasks[view] || []).push({ id: uid(), text: v, done: false });
-    $('taskInput').value = '';
-    save(); render();
-  };
-  $('habitForm').onsubmit = e => {
-    e.preventDefault();
-    const v = $('habitInput').value.trim();
-    if (!v) return;
-    state.habits.push({ id: uid(), name: v, days: [] });
-    $('habitInput').value = '';
-    save(); render();
-  };
-  $('prev').onclick = () => { view = shift(view, -1); render(); };
-  $('next').onclick = () => { view = shift(view, 1); render(); };
-  $('todayBtn').onclick = () => { view = today; render(); };
+// Colour
+{const r=R('color');const h=Math.floor(r()*360),s=70+Math.floor(r()*25),l=48+Math.floor(r()*14);
+ const a=s*Math.min(l,100-l)/100,f=n=>{const k=(n+h/30)%12;return Math.round(255*((l/100)-a/100*Math.max(-1,Math.min(k-3,9-k,1))))};
+ const R2=f(0),G=f(8),B=f(4),hex='#'+[R2,G,B].map(v=>pad(v.toString(16))).join('').toUpperCase();
+ const fg=(R2*299+G*587+B*114)/1000>150?'#111':'#fff';
+ const b=card('Colour of the day','Daily');
+ b.innerHTML='<div class="swatch"></div><div class="row"><button class="btn">Copy hex</button><span class="muted"></span></div>';
+ const sw=$('.swatch',b);sw.style.background=hex;sw.style.color=fg;sw.textContent=hex;
+ $('span',b).textContent='rgb('+R2+', '+G+', '+B+')';$('button',b).onclick=e=>copy(hex,e.target);}
 
-  // roll over at midnight if the page stays open
-  setInterval(() => {
-    const n = iso(new Date());
-    if (n !== today) { if (view === today) view = n; today = n; render(); }
-  }, 60000);
+// Riddle
+{const [q,a]=pick(RIDDLES,2);const b=card('Riddle of the day','Daily');
+ b.innerHTML='<p class="big" style="font-size:1.35rem"></p><button class="btn alt">Show answer</button><div class="msg ok" hidden></div>';
+ $('p',b).textContent=q;const m=$('.msg',b);
+ $('button',b).onclick=()=>{m.hidden=false;m.textContent=a};}
 
-  render();
+/* =================== GAMES =================== */
+section('games','Games','Three are new every day. The rest are always open.');
+
+// Number guess
+{const secret=1+Math.floor(R('guess')()*100),MAX=7,key='guess:'+TODAY;
+ let st=store.get(key,{g:[],done:false});
+ const b=card('Guess the number','Daily game');
+ b.innerHTML='<p>Pick a number from 1 to 100. You have '+MAX+' guesses. Everyone gets the same number today.</p><div class="row"><input type="number" min="1" max="100" class="grow" aria-label="Your guess" style="flex:1"><button class="btn">Guess</button></div><div class="guesses"></div><div class="msg" hidden></div>';
+ const inp=$('input',b),gl=$('.guesses',b),msg=$('.msg',b);
+ function draw(){
+  gl.innerHTML='';st.g.forEach(n=>{const s=document.createElement('span');s.className='g';s.textContent=n+(n<secret?' \u2191':n>secret?' \u2193':' \u2713');gl.appendChild(s)});
+  const won=st.g.includes(secret),over=won||st.g.length>=MAX;
+  inp.disabled=$('button',b).disabled=over;
+  if(won)show(msg,'Got it in '+st.g.length+' '+(st.g.length===1?'guess':'guesses')+'. Come back tomorrow for a new number.','ok');
+  else if(over)show(msg,'Out of guesses. The number was '+secret+'.','bad');
+  else show(msg,st.g.length?(MAX-st.g.length)+' left. The arrow shows where the number is.':'','');
+ }
+ $('button',b).onclick=()=>{const n=parseInt(inp.value,10);if(!(n>=1&&n<=100))return show(msg,'Enter a number from 1 to 100.','bad');
+  if(st.g.includes(n))return show(msg,'You already tried '+n+'.','bad');st.g.push(n);store.set(key,st);inp.value='';draw()};
+ inp.onkeydown=e=>{if(e.key==='Enter')$('button',b).click()};draw();}
+
+// Word scramble
+{const word=pick(SCRAMBLE,11),r=R('scr');let arr=word.split('');
+ for(let t=0;t<5;t++){for(let i=arr.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]]}if(arr.join('')!==word)break}
+ const key='scr:'+TODAY;let st=store.get(key,{tries:0,done:false});
+ const b=card('Unscramble the word','Daily game');
+ b.innerHTML='<p>Rearrange these letters into a common English word.</p><div class="big" style="letter-spacing:6px;text-transform:uppercase"></div><div class="row"><input type="text" class="grow" aria-label="Your answer" autocomplete="off" style="flex:1"><button class="btn">Check</button><button class="btn alt">Give up</button></div><div class="msg" hidden></div>';
+ $('.big',b).textContent=arr.join('');const inp=$('input',b),[chk,giv]=b.querySelectorAll('button'),msg=$('.msg',b);
+ function draw(){inp.disabled=chk.disabled=giv.disabled=st.done;
+  if(st.done==='win')show(msg,'Correct: '+word.toUpperCase()+' ('+st.tries+' '+(st.tries===1?'try':'tries')+')','ok');
+  else if(st.done==='lose')show(msg,'The word was '+word.toUpperCase()+'.','bad');
+  else show(msg,st.tries?st.tries+' wrong so far.':'','')}
+ chk.onclick=()=>{const v=inp.value.trim().toLowerCase();if(!v)return;st.tries++;if(v===word)st.done='win';store.set(key,st);inp.value='';draw()};
+ giv.onclick=()=>{st.done='lose';store.set(key,st);draw()};
+ inp.onkeydown=e=>{if(e.key==='Enter')chk.click()};draw();}
+
+// Math sprint
+{const r=R('math'),qs=[];for(let i=0;i<8;i++){const op=['+','-','\u00d7'][Math.floor(r()*3)];let a,c;
+  if(op==='\u00d7'){a=2+Math.floor(r()*11);c=2+Math.floor(r()*11)}else{a=10+Math.floor(r()*90);c=10+Math.floor(r()*90);if(op==='-'&&c>a)[a,c]=[c,a]}
+  qs.push({t:a+' '+op+' '+c,ans:op==='+'?a+c:op==='-'?a-c:a*c})}
+ const key='math:'+TODAY;const b=card('Math sprint','Daily game');
+ b.innerHTML='<p>8 sums, as fast as you can. Wrong answers add 5 seconds.</p><div class="big" id="mq"></div><div class="row"><input type="number" class="grow" aria-label="Answer" style="flex:1"><button class="btn">Go</button></div><div class="msg" hidden></div>';
+ const q=$('#mq',b),inp=$('input',b),go=$('button',b),msg=$('.msg',b);let i=0,t0=0,pen=0,run=false;
+ function idle(){const best=store.get(key,null);run=false;inp.value='';q.textContent='Ready?';go.textContent='Start';inp.disabled=true;
+  show(msg,best?'Your best today: '+best.toFixed(1)+' s':'','')}
+ function ask(){q.textContent=(i+1)+'/8   '+qs[i].t;inp.value='';inp.focus()}
+ go.onclick=()=>{if(!run){run=true;i=0;pen=0;t0=performance.now();inp.disabled=false;go.textContent='Go';show(msg,'','');ask();return}
+  if(inp.value==='')return;if(+inp.value!==qs[i].ans)pen+=5;i++;
+  if(i<8)return ask();
+  const t=(performance.now()-t0)/1000+pen;const best=store.get(key,null);if(best==null||t<best)store.set(key,t);
+  idle();show(msg,'Finished in '+t.toFixed(1)+' s'+(pen?' (includes '+pen+' s of penalties)':'')+'. Best today: '+store.get(key,t).toFixed(1)+' s','ok');go.textContent='Play again'};
+ inp.onkeydown=e=>{if(e.key==='Enter')go.click()};idle();}
+
+// Reaction
+{const b=card('Reaction test','Game');
+ b.innerHTML='<button class="react">Click to start</button><p class="muted" style="margin:10px 0 0"></p>';
+ const box=$('.react',b),best=$('p',b);let state='idle',t0,timer;
+ const bk='react:best';const show2=()=>{const v=store.get(bk,null);best.textContent=v?'Best ever on this device: '+v+' ms':'Click, wait for green, then click again as fast as you can.'};
+ box.onclick=()=>{
+  if(state==='idle'){state='wait';box.className='react wait';box.textContent='Wait for green\u2026';
+   timer=setTimeout(()=>{state='go';t0=performance.now();box.className='react go';box.textContent='CLICK!'},1000+Math.random()*3000)}
+  else if(state==='wait'){clearTimeout(timer);state='idle';box.className='react';box.textContent='Too soon. Click to try again.'}
+  else{const ms=Math.round(performance.now()-t0);state='idle';box.className='react';box.textContent=ms+' ms. Click to go again.';
+   const v=store.get(bk,null);if(v==null||ms<v)store.set(bk,ms);show2()}};
+ show2();}
+
+// Tic-tac-toe
+{const L=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+ const win=(bd,p)=>L.some(l=>l.every(i=>bd[i]===p));
+ const b=card('Tic-tac-toe','Game');
+ b.innerHTML='<p>You are X. The computer is O.</p><div class="ttt"></div><div class="row"><button class="btn alt">New game</button><span class="muted"></span></div>';
+ const grid=$('.ttt',b),info=$('.muted',b);let bd,over,score=store.get('ttt',{w:0,l:0,d:0});
+ function ai(){const e=bd.map((v,i)=>v?null:i).filter(i=>i!==null);
+  for(const p of ['O','X'])for(const i of e){const t=bd.slice();t[i]=p;if(win(t,p))return i}
+  if(!bd[4])return 4;const c=[0,2,6,8].filter(i=>!bd[i]);if(c.length)return c[Math.floor(Math.random()*c.length)];return e[Math.floor(Math.random()*e.length)]}
+ function end(m,k){over=true;if(k)score[k]++;store.set('ttt',score);info.textContent=m;draw()}
+ function draw(){grid.innerHTML='';bd.forEach((v,i)=>{const c=document.createElement('button');c.textContent=v||'';c.disabled=!!v||over;c.setAttribute('aria-label','Square '+(i+1)+(v?', '+v:''));
+   c.onclick=()=>{bd[i]='X';if(win(bd,'X'))return end('You win!','w');if(bd.every(Boolean))return end('Draw.','d');
+    bd[ai()]='O';if(win(bd,'O'))return end('Computer wins.','l');if(bd.every(Boolean))return end('Draw.','d');draw()};grid.appendChild(c)});}
+ function reset(){bd=Array(9).fill(null);over=false;info.textContent='Won '+score.w+' \u00b7 Lost '+score.l+' \u00b7 Drew '+score.d;draw()}
+ $('.btn',b).onclick=reset;reset();}
+
+/* =================== TOOLS =================== */
+section('tools','Tools','Small things you reach for all the time.');
+
+// Checklist
+{const key='list:'+TODAY;let items=store.get(key,[]);const b=card('Today\u2019s checklist','Tool');
+ b.innerHTML='<div class="row" style="margin-top:0"><input type="text" class="grow" placeholder="Add something to do today" aria-label="New item" maxlength="100" autocomplete="off" style="flex:1"><button class="btn">Add</button></div><ul class="tl"></ul><p class="muted" style="margin:8px 0 0"></p>';
+ const ul=$('ul',b),inp=$('input',b),note=$('.muted',b);
+ function draw(){ul.innerHTML='';items.forEach(it=>{const li=document.createElement('li');li.className='t'+(it.d?' done':'');
+   const ck=document.createElement('button');ck.className='ck';ck.textContent=it.d?'\u2713':'';ck.setAttribute('aria-label','Toggle: '+it.t);
+   ck.onclick=()=>{it.d=!it.d;store.set(key,items);draw()};
+   const s=document.createElement('span');s.textContent=it.t;
+   const x=document.createElement('button');x.className='x';x.textContent='\u00d7';x.setAttribute('aria-label','Delete: '+it.t);
+   x.onclick=()=>{items=items.filter(o=>o!==it);store.set(key,items);draw()};
+   li.append(ck,s,x);ul.appendChild(li)});
+  note.textContent=items.length?items.filter(i=>i.d).length+' of '+items.length+' done. This list starts fresh tomorrow.':'Nothing yet. The list starts fresh each day.'}
+ const add=()=>{const v=inp.value.trim();if(!v)return;items.push({t:v,d:false});inp.value='';store.set(key,items);draw()};
+ $('button',b).onclick=add;inp.onkeydown=e=>{if(e.key==='Enter')add()};draw();}
+
+// Focus timer
+{const b=card('Focus timer','Tool');
+ b.innerHTML='<div class="big" style="font-size:3.2rem">25:00</div><div class="row"><button class="btn" data-a="start">Start</button><button class="btn alt" data-a="reset">Reset</button><select aria-label="Length"><option value="25">25 min focus</option><option value="5">5 min break</option><option value="15">15 min</option><option value="50">50 min</option></select></div><div class="msg" hidden></div>';
+ const disp=$('.big',b),sel=$('select',b),msg=$('.msg',b),sb=$('[data-a=start]',b);let left=25*60,iv=null;
+ const fmt=()=>pad(Math.floor(left/60))+':'+pad(left%60);
+ const stop=()=>{clearInterval(iv);iv=null;sb.textContent='Start'};
+ sb.onclick=()=>{if(iv){stop();return}msg.hidden=true;sb.textContent='Pause';
+  iv=setInterval(()=>{left--;disp.textContent=fmt();if(left<=0){stop();show(msg,'Time\u2019s up.','ok')}},1000)};
+ $('[data-a=reset]',b).onclick=()=>{stop();left=+sel.value*60;disp.textContent=fmt();msg.hidden=true};
+ sel.onchange=()=>$('[data-a=reset]',b).click();}
+
+// Dice & coin
+{const b=card('Dice and coin','Tool');
+ b.innerHTML='<div class="out big" style="text-align:center">?</div><div class="row"><button class="btn" data-n="coin">Coin</button><button class="btn" data-n="6">D6</button><button class="btn" data-n="20">D20</button><button class="btn" data-n="100">1\u2013100</button></div>';
+ const o=$('.out',b);const rnd=n=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n};
+ b.querySelectorAll('button').forEach(x=>x.onclick=()=>{const n=x.dataset.n;o.textContent=n==='coin'?(rnd(2)?'Heads':'Tails'):1+rnd(+n)});}
+
+// Text counter
+{const b=card('Word counter','Tool');
+ b.innerHTML='<textarea placeholder="Paste or type text here" aria-label="Text"></textarea><div class="chips"><span class="chip"></span><span class="chip"></span><span class="chip"></span></div>';
+ const t=$('textarea',b),c=b.querySelectorAll('.chip');
+ const up=()=>{const v=t.value,w=(v.trim().match(/\S+/g)||[]).length;c[0].textContent=w+' words';c[1].textContent=v.length+' characters';c[2].textContent=Math.max(0,Math.ceil(w/230*60))+' sec to read'};
+ t.oninput=up;up();}
+
+// Password
+{const b=card('Password generator','Tool');
+ b.innerHTML='<div class="out"></div><div class="row"><label>Length <input type="range" min="8" max="32" value="16"><b>16</b></label></div><div class="row"><label><input type="checkbox" id="pn" checked> Numbers</label><label><input type="checkbox" id="ps" checked> Symbols</label></div><div class="row"><button class="btn" data-a="g">Generate</button><button class="btn alt" data-a="c">Copy</button></div>';
+ const o=$('.out',b),len=$('input[type=range]',b),lv=$('b',b);
+ function gen(){let set='abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';if($('#pn',b).checked)set+='0123456789';if($('#ps',b).checked)set+='!@#$%^&*-_=+?';
+  const a=new Uint32Array(+len.value);crypto.getRandomValues(a);o.textContent=Array.from(a,x=>set[x%set.length]).join('');lv.textContent=len.value}
+ b.querySelectorAll('input').forEach(i=>i.oninput=gen);$('[data-a=g]',b).onclick=gen;$('[data-a=c]',b).onclick=e=>copy(o.textContent,e.target);gen();}
+
+// Tip splitter
+{const b=card('Tip splitter','Tool');
+ b.innerHTML='<div class="row"><label>Bill <input type="number" min="0" step="0.01" value="60" style="width:100px"></label><label>Tip % <input type="number" min="0" value="15" style="width:80px"></label><label>People <input type="number" min="1" value="2" style="width:70px"></label></div><div class="out"></div>';
+ const [bill,tip,ppl]=b.querySelectorAll('input'),o=$('.out',b);
+ const up=()=>{const bl=+bill.value||0,tp=+tip.value||0,n=Math.max(1,Math.floor(+ppl.value||1)),total=bl*(1+tp/100);
+  o.textContent='Total '+total.toFixed(2)+' \u00b7 Each '+(total/n).toFixed(2)};
+ b.querySelectorAll('input').forEach(i=>i.oninput=up);up();}
+
+// Converter
+{const P={'km \u2194 mi':[1,0.621371],'kg \u2194 lb':[1,2.20462],'cm \u2194 in':[1,0.393701],'\u00b0C \u2194 \u00b0F':null};
+ const b=card('Unit converter','Tool');
+ b.innerHTML='<div class="row"><select aria-label="Conversion"></select></div><div class="row"><input type="number" value="10" style="width:110px" aria-label="Value"><span class="muted" id="u1"></span><span>=</span><b id="res"></b></div><div class="row"><button class="btn alt">Swap direction</button></div>';
+ const sel=$('select',b),inp=$('input',b),res=$('#res',b),u1=$('#u1',b);let rev=false;
+ Object.keys(P).forEach(k=>{const o=document.createElement('option');o.textContent=k;sel.appendChild(o)});
+ function up(){const k=sel.value,[a,c]=k.split(' \u2194 '),from=rev?c:a,to=rev?a:c,v=+inp.value;u1.textContent=from;let r;
+  if(k.startsWith('\u00b0C'))r=rev?(v-32)*5/9:v*9/5+32;else r=rev?v/P[k][1]:v*P[k][1];
+  res.textContent=(isFinite(r)?Math.round(r*1000)/1000:'?')+' '+to}
+ sel.onchange=inp.oninput=up;$('button',b).onclick=()=>{rev=!rev;up()};up();}
+
+// Countdown
+{const key='cd';const b=card('Days until\u2026','Tool');
+ b.innerHTML='<div class="row" style="margin-top:0"><input type="text" placeholder="Label (optional)" maxlength="40" aria-label="Label" style="flex:1"><input type="date" aria-label="Date"></div><div class="out big" style="font-size:1.5rem">Pick a date</div>';
+ const [lb,dt]=b.querySelectorAll('input'),o=$('.out',b);const st=store.get(key,{l:'',d:''});lb.value=st.l;dt.value=st.d;
+ function up(){store.set(key,{l:lb.value,d:dt.value});if(!dt.value){o.textContent='Pick a date';return}
+  const [y,m,d]=dt.value.split('-').map(Number),n=Math.round((Date.UTC(y,m-1,d)-DAYNUM*864e5)/864e5);
+  const name=lb.value.trim()||dt.value;
+  o.textContent=n===0?name+' is today':n>0?n+' '+(n===1?'day':'days')+' until '+name:Math.abs(n)+' '+(n===-1?'day':'days')+' since '+name}
+ lb.oninput=dt.oninput=up;up();}
+
 })();
 </script>
 </body>
