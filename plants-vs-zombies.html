@@ -194,8 +194,8 @@ var Net=(function(){
         var ct=r.headers.get('content-type')||'';
         if(/text\/html/i.test(ct)&&!o.allowHtml)throw new Error('Got a web page instead of game data (blocked network or captive portal?)');
         var len=+r.headers.get('content-length')||0,enc=r.headers.get('content-encoding');
-        if(len&&o.onLen)o.onLen(len);
-        if(o.minBytes&&len&&len<o.minBytes)throw new Error('File is only '+len+' bytes, not real game data');
+        if(len&&!enc&&o.onLen)o.onLen(len);
+        if(o.minBytes&&len&&!enc&&len<o.minBytes)throw new Error('File is only '+len+' bytes, not real game data');
         if(o.sink)return await sinkTo(r,len,enc,/(^|\.)jsdelivr\.net$/.test(new URL(url).hostname));
         var blob;
         if(r.body&&r.body.getReader){
