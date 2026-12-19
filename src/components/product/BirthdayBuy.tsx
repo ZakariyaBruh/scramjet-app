@@ -108,7 +108,7 @@ export function BirthdayBuy({
 					side="bottom"
 					yearRange={[1900, 2100]}
 				/>
-				<p className="t-small t-muted">A birthday, an anniversary, any day. We draw the moon as it was that day.</p>
+				<p className="t-small t-muted">A birthday, an anniversary, the day you met. We draw the moon as it was that day.</p>
 			</div>
 
 			{canMessage ? (
@@ -140,7 +140,7 @@ export function BirthdayBuy({
 					>
 						{preview ? <img src={preview} alt={`Preview of what will be made for ${isoOf(day)}`} className="size-full object-contain" /> : null}
 					</div>
-					<figcaption className="t-small t-muted">What will be made. Check the date{canMessage ? " and message" : ""}: they can't be changed once it's made.</figcaption>
+					<figcaption className="t-small t-muted">This is exactly what we'll make. Check the date{canMessage ? " and message" : ""}: they can't be changed once it's made.</figcaption>
 				</figure>
 			) : null}
 

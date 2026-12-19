@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { elongation, moonPhase, nextPhaseAt, phaseAt } from "#/lib/moon";
+import { previousPhaseAt } from "#/lib/moon-day";
 import { SITE } from "#/lib/site";
 import { AnimatedNumber } from "../ui/animated-number";
 import { Button } from "../ui/button";
@@ -39,6 +40,16 @@ const OTHERS = [
 // A date as the shop writes it ("1996-03-10"): the day the visitor sees, in their own time zone.
 const isoOf = (day: Date) => `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`;
 
+// How old the moon is on the day shown, counted from the last new moon, in the words a person would use for it. The day
+// pages (/moon/<date>) give the same figure to a tenth of a day.
+function ageText(days: number): string {
+	const whole = Math.round(days);
+	if (whole <= 0) return "Under a day old";
+	if (whole === 1) return "About a day old";
+	if (whole >= 30) return "Almost 30 days old";
+	return `About ${whole} days old`;
+}
+
 // A picked date means that day at noon; "now" is the current moment.
 function noonOf(day: Date): Date {
 	return new Date(day.getFullYear(), day.getMonth(), day.getDate(), 12);
@@ -64,6 +75,7 @@ export function MoonToday({ now, posterPrice }: { now: number; posterPrice: stri
 		() => ({ fresh: nextPhaseAt(0, date), full: nextPhaseAt(180, date) }),
 		[date],
 	);
+	const age = useMemo(() => (date.getTime() - previousPhaseAt(0, date).getTime()) / 86400000, [date]);
 
 	// The drawn angle follows the chosen date, taking the short way round the cycle.
 	const angle = useMotionValue(phase.angle);
@@ -166,6 +178,9 @@ export function MoonToday({ now, posterPrice }: { now: number; posterPrice: stri
 					<p className="t-lead">
 						<AnimatedNumber value={percent} suffix="%" /> lit
 					</p>
+					{/* A moon's age is a size a person can feel (a baby moon, a full month). Held until the arrival cycle has settled so it
+					    never counts through numbers that aren't the date's, and its line is kept (a non-breaking space) so nothing shifts. */}
+					<p className="t-small t-muted">{introDone ? ageText(age) : "\u00a0"}</p>
 				</div>
 
 				<div className="col-span-2 flex flex-wrap items-center gap-2 sm:col-span-1">
@@ -234,7 +249,7 @@ export function MoonToday({ now, posterPrice }: { now: number; posterPrice: stri
 								{poster ? <img key={poster.day} src={poster.src} alt="" width={3600} height={5400} className="poster-in" /> : null}
 							</Link>
 							<div className="flex min-w-0 flex-col items-start gap-1.5">
-								<p className="m-0 font-medium">{isToday ? "Tonight's moon, on a poster" : "Your moon, on a poster"}</p>
+								<p className="m-0 font-medium">{isToday ? "Tonight's moon, on a poster" : "Keep this moon on your wall"}</p>
 								<p className="t-small t-muted m-0">
 									12 × 18 in{posterPrice ? <> · <span className="font-medium text-[var(--moon)]">{posterPrice}</span></> : null} · US shipping included
 								</p>

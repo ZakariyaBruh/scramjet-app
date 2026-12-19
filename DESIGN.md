@@ -55,6 +55,22 @@ One container (`.wrap`, 80 rem, fluid gutter). The home page runs: the first scr
 
 The moon and its phase are free, so a visitor who has them has what they came for. The owner saw it in the traffic: people picked their date and left. A row of four equal samples under the answer did not hold them: the pictures were the same for every date, none had a price, and four equal choices are four reasons to decide later. What stands under the answer now is what the visitor has just made: their own poster, drawn by the same code as the print file (`birthdayArt("poster-12x18", date)`, loaded after the page is up), with its size, its price and the US shipping line, and one button to the poster page, which opens on the same poster. The mug, tee and candle are plain links under it, with the date filled in. Nothing on the card is there to hurry anyone: no countdown, no stock count, no "people are looking". When the date changes the poster is drawn again and settles in over 250 ms, so a new date reads as a new poster. The price is read from the shop's own listing and left out when it isn't there. Product grids are two across on a phone and three from the large breakpoint. Controls are 44 px or more, except the calendar (days and selects 36 px, month arrows 40 px) and two small text buttons (Size guide and the new and full moon dates, 32 px). All clear the 24 px minimum of WCAG 2.5.8.
 
+### Emotional design, and the tactics behind it
+
+The aim is that a visitor feels the thing is already theirs before they pay, and has nothing left to fear when they do. Each tactic below is a real, well-tested one, put at the place a visitor actually hesitates. None of them hurries anyone, and none of them changes the look: it is all in the words, the order and the promise, so the page stays as plain as before.
+
+| Where | What it says or does | The tactic |
+| --- | --- | --- |
+| The first lines ("Pick your birthday, or any day, to see the real moon.") | Asks for one small thing that is theirs | Self-reference, and a small first step that makes the next one easier |
+| The readout under the moon ("About 10 days old") | Gives the date a size a person can feel | A specific, checkable detail where an adjective would go |
+| The poster card ("Keep this moon on your wall", their own date on it, the price) | Shows what they just made, where it would hang | Psychological ownership; picturing it in use |
+| "Made for your date" ("Birthdays, anniversaries, the day you met") | Names the days people actually pick, and says it is for someone | Naming the occasion, which is also naming the gift |
+| A line at the top of a product page ("Hang the whole month.") | What it is for, before what it is made of; the same words the ads use | Benefit before feature; the page says what the ad said (message match) |
+| "This is exactly what we'll make." under a birthday preview | Takes away the fear of getting a date wrong on something that can't be returned | Removing uncertainty at the one step where it is real |
+| "If it arrives damaged or faulty, message us within 30 days and we'll replace it or refund you." beside the button | The refund policy's own promise, where the choice is made | Risk reversal |
+
+Left out on purpose: countdowns, "only N left", "people are looking", invented reviews or counts, a timer on an offer, extras ticked for the buyer, a discount that appears when the visitor goes to leave. The goods are made to order, so there is no stock to run out of, and a line that says otherwise would not be true. The product-page lines live in `src/lib/feelings.ts`, with the rules for writing one. The mugs have none, as asked.
+
 ## Motion
 
 The page is plain and the movement is where the life is. Two rules decide it. Anything the visitor causes (hover, press, open) stays under 300 ms: underlines 150, lifts 150, small state changes 250. And everything that moves on its own moves only `transform` and `opacity`, so it never repaints text, never takes room and never gets in the way of reading. There are no glows that wander, no particles, no craters on the moon: a moon is always a flat disc, a lit side, a shadow side and a thin ring. (A first animation pass added craters, an aurora, shooting stars and a frosted header; they made the page worse and were taken out.)

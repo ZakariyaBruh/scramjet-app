@@ -53,7 +53,7 @@ export const Route = createFileRoute("/collections/$label")({
 });
 
 const LEADS: Record<string, string> = {
-	birthday: "Pick a birthday, an anniversary, any day. We draw the moon as it looked that day and make it on the thing you choose.",
+	birthday: "Birthdays, anniversaries, the day you met: any day that matters to someone. We draw the moon as it looked that day and make it on the thing you choose.",
 };
 
 // What search results and shared links say about the two collections people arrive at.

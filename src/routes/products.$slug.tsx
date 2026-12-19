@@ -10,6 +10,7 @@ import { MorphingButton, type ButtonStatusState } from "../components/ui/morphin
 import { BirthdayBuy } from "../components/product/BirthdayBuy";
 import { ProductOffers } from "../components/product/ProductOffers";
 import { layoutFor } from "../lib/birthday-art.ts";
+import { feelingFor } from "../lib/feelings";
 import { UnfoldAccordion } from "../components/ui/unfold-accordion";
 import { ToggleGroup, ToggleGroupItem } from "../components/ui/toggle-group";
 import { breadcrumbNode, clip, pageHead, priceRange, productMeta, productNode } from "../lib/seo";
@@ -277,6 +278,7 @@ function ProductPage() {
 	const [added, setAdded] = useState<ButtonStatusState>("idle");
 	const [info, setInfo] = useState<string[]>(["details"]);
 	const slug = Route.useParams().slug;
+	const feeling = feelingFor(slug);
 	const opened = Route.useSearch() as Record<string, unknown>;
 	const sizeRows = SIZE_TABLES[slug];
 	// Opens the Sizing panel and brings it into view, for the Size guide link by the size options.
@@ -364,6 +366,8 @@ function ProductPage() {
 						<h1 id="product-title" className="t-title">
 							{product.title}
 						</h1>
+						{/* What it is for, in a few words, before what it is made of: the ad's own words when an ad sent the visitor here. */}
+						{feeling ? <p className="t-lead m-0 font-medium">{feeling}</p> : null}
 						{product.headline ? (
 							<p className="t-muted">{product.headline}</p>
 						) : null}
@@ -510,12 +514,19 @@ function ProductPage() {
 						)}
 					</BusyRegion>
 
-					<p className="t-small t-muted">
-						{sizeRows
-							? "Unisex fit. Made to order, so we can't take returns for size. "
-							: "Made to order. "}
-						Prices include shipping to the United States. To other countries the extra shipping is added at checkout.
-					</p>
+					{/* The promise that matters most to someone buying a made-to-order thing they can't send back for size, said
+					    beside the button where the choice is made, not only in the questions: it is the refund policy's own. */}
+					<div className="flex flex-col gap-2">
+						<p className="t-small m-0 font-medium">
+							If it arrives damaged or faulty, message us within 30 days and we'll replace it or refund you.
+						</p>
+						<p className="t-small t-muted m-0">
+							{sizeRows
+								? "Unisex fit. Made to order, so we can't take returns for size. "
+								: "Made to order. "}
+							Prices include shipping to the United States. To other countries the extra shipping is added at checkout.
+						</p>
+					</div>
 
 					<ProductOffers />
 

@@ -187,7 +187,7 @@ function HomePage() {
 							<SplitWords text="What did the moon look like the day you were born?" />
 						</h1>
 						<p className="t-lead t-muted max-w-[40ch]">
-							Pick any date and see the real moon from that day. We make it on a poster, a mug, a tee or a candle.
+							Pick your birthday, or any day, to see the real moon. We make it on a poster, a mug, a tee or a candle.
 						</p>
 					</div>
 					<div className="lg:col-span-6 lg:col-start-7 lg:row-span-2 lg:row-start-1 lg:self-center">
@@ -280,7 +280,7 @@ function HomePage() {
 					Made for your date
 				</h2>
 				<p className="t-lead t-muted mb-10 max-w-[48ch]">
-					Pick a birthday, an anniversary, any day. You see exactly what will be made before you order it, and it is made once you do.
+					Birthdays, anniversaries, the day you met: any day that matters to someone. You see exactly what will be made before you order it, and it is made once you do.
 				</p>
 				<Shelf items={forDate} />
 			</section>
