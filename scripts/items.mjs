@@ -55,13 +55,15 @@ const browser = await chromium.launch();
 const madeOnWhop = [];
 
 // Each visitor has an address of their own as far as the dev server can tell (the calls that make a dated item carry it), so
-// the twelve an hour a visitor may make do not run out; on the live site every visitor here is the one address this runs from.
+// the twelve an hour a visitor may make do not run out. On the live site every visitor here is the one address this runs
+// from: Cloudflare refuses a call that brings that header itself (error 1000, a 403 that never reaches the shop).
+const local = /^https?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(base);
 let visitors = 0;
 async function visitor() {
   const context = await browser.newContext(process.env.PHONE ? { ...devices['iPhone 13'], locale: 'en-US', timezoneId: 'America/New_York' } : { viewport: { width: 1280, height: 1000 }, locale: 'en-US', timezoneId: 'America/New_York' });
   await context.addInitScript(() => { window.whop = { track() {}, setScope() {}, scope: () => ({ track() {} }) }; });
   const ip = `198.51.100.${(visitors++ % 250) + 1}`;
-  await context.route('**/_serverFn/**', (route) => route.continue({ headers: { ...route.request().headers(), 'cf-connecting-ip': ip } }));
+  if (local) await context.route('**/_serverFn/**', (route) => route.continue({ headers: { ...route.request().headers(), 'cf-connecting-ip': ip } }));
   return { context, page: await context.newPage() };
 }
 

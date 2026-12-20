@@ -3,7 +3,9 @@
 // the same date with another message, two adds at the same moment) with a short reference after the date. Every add is
 // a variant of its own: the cart holds them all and each prices at the shelf price. It makes eight variants on Whop and
 // deletes them afterwards. A visitor may make twelve an hour, so on the dev server the shoppers are told apart by the
-// address they come from (cf-connecting-ip); on the live site they share the one limit of the address this runs from.
+// address they come from (cf-connecting-ip). On the live site Cloudflare refuses a call that brings that header itself
+// (error 1000, a 403 that never reaches the shop, which the page shows as "We couldn't make that just now"), so there the
+// shoppers share the one limit of the address this runs from.
 //   node scripts/repeat-date.mjs [baseUrl]
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
@@ -27,10 +29,12 @@ const browser = await chromium.launch();
 const made = [];
 const linesOf = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('storefront-cart') ?? '{"state":{"lines":[]}}').state.lines);
 
-// A shopper with an address of their own as far as the dev server can tell. Only the calls that make a variant carry it.
+// A shopper with an address of their own as far as the dev server can tell. Only the calls that make a variant carry it,
+// and only on the dev server: Cloudflare refuses the header on the live site.
+const local = /^https?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(base);
 async function shopper(ip) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 1000 } });
-  await context.route('**/_serverFn/**', (route) => route.continue({ headers: { ...route.request().headers(), 'cf-connecting-ip': ip } }));
+  if (local) await context.route('**/_serverFn/**', (route) => route.continue({ headers: { ...route.request().headers(), 'cf-connecting-ip': ip } }));
   return context.newPage();
 }
 
