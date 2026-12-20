@@ -1361,8 +1361,8 @@ function createLoader(cfg){
 var Engine=(function(){
   var FS_WAIT=25000,FS_WAIT_HUNG=12000,OOM=/out of memory|cannot enlarge memory|array buffer allocation failed|invalid (?:typed array|array buffer) length|could not allocate memory|\bOOM\b/i;
   var OOM_TEXT='The browser ran out of memory while starting the game. Close other tabs and apps, then try again.';
-  var t0=0,timer=0,over=false,deps=0,seenZero=false,fsPending=false,fsTimer=0,fsSince=0,hooked=false,shown='',more='',errs=[],freed=false,ce=null,wrapped=false,idb='pending',pend={},awakeOn=false;
-  /* Wake the browser's storage up now, while the page is still loading: on some iPads the first IndexedDB request hangs, and the engine would be that first request. */
+  var t0=0,timer=0,over=false,lastMove=0,errAt=0,errMsg='',deps=0,seenZero=false,fsPending=false,fsTimer=0,fsSince=0,hooked=false,shown='',more='',errs=[],freed=false,ce=null,wrapped=false,idb='pending',pend={},awakeOn=false;
+  /* Wake the browser's storage up now, while the page is still loading: on some Apple mobile devices the first IndexedDB request hangs, and the engine would be that first request. */
   try{var wr=indexedDB.open('gl-warm');wr.onsuccess=function(){idb='ok';try{wr.result.close();}catch(e){}};wr.onerror=function(){idb='error';};}catch(e){idb='error';}
   function box(){return document.getElementById('gl-loader');}
   function el(s){var b=box();return b&&b.querySelector(s);}
@@ -1377,7 +1377,16 @@ var Engine=(function(){
     if(over)return;
     var t=step()+' · '+elapsed()+' s';
     if(fsPending&&Date.now()-fsSince>6000)t+=' · the browser is slow to answer';
+    if(errAt&&Date.now()-Math.max(errAt,lastMove)>20000){halted();return;}
     say(t+(more?' · '+more:''));
+    diag();
+  }
+  /* the page caught an error from the engine and the engine has not moved for 20 s since: it has most likely
+     stopped, so the screen says that (with Retry) instead of "still starting" */
+  function halted(){
+    say('The engine reported an error and has not moved since: '+errMsg);
+    var s=el('.gl-stuck span');if(s)s.textContent='The engine reported an error while starting and has most likely stopped. Tap Retry to start again.';
+    var b=box();if(b)b.classList.add('gl-isstuck');
     diag();
   }
   /* what the engine is doing right now, shown inside the "still loading" box so a stall can be described exactly */
@@ -1394,7 +1403,7 @@ var Engine=(function(){
     var b=box();if(!b||!b.classList.contains('gl-isstuck'))return;
     var g=el('.gl-diag');if(g)g.textContent=report();
   }
-  /* keep the screen on while the page is open: a long download or a long look at the map would otherwise let the iPad lock and pause everything */
+  /* keep the screen on while the page is open: a long download or a long look at the map would otherwise let the device lock and pause everything */
   function keepAwake(){
     if(awakeOn)return;awakeOn=true;
     try{
@@ -1459,7 +1468,7 @@ var Engine=(function(){
   }
   function monitor(n){          /* called by the engine as a method of its Module, with the number of things it still waits for */
     try{hook(this);}catch(e){}
-    deps=n;if(!n&&!seenZero)seenZero=true;
+    lastMove=Date.now();deps=n;if(!n&&!seenZero)seenZero=true;
     beat();
   }
   function fail(msg){
@@ -1473,7 +1482,11 @@ var Engine=(function(){
     if(OOM.test(m)){fail(OOM_TEXT);return;}
     keep(m);
   }
-  function onWin(e){seen(e&&(e.message||(e.reason&&(e.reason.message||e.reason))));}
+  function onWin(e){
+    var m=e&&(e.message||(e.reason&&(e.reason.message||e.reason)));seen(m);
+    m=String(m&&m.message||m||'').replace(/\s+/g,' ').trim();
+    if(t0&&!over&&m){errAt=Date.now();errMsg=m.slice(0,140);}
+  }
   function banner(msg,type){
     var t=plain(msg);
     if(type==='error'){if(OOM.test(t))fail(OOM_TEXT);else fail(t||'The engine reported an error.');}
@@ -1510,6 +1523,7 @@ var Engine=(function(){
   }
   /* the engine reports 90% once it has read all the game data: from then on the copy kept for it can go */
   function progress(p,release){
+    lastMove=Date.now();
     if(p>=0.9&&!freed&&release){freed=true;setTimeout(function(){try{release();}catch(e){}},1500);}
   }
   /* the game started, but without its saved-game storage: say so, because progress would be lost when the page closes */
