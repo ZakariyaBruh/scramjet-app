@@ -33,6 +33,7 @@ import {
 	type PageQuote,
 } from "../../lib/checkout/order";
 import { quoteOrder } from "../../lib/checkout/order.functions";
+import { markCheckoutStart } from "../../lib/checkout/pixel";
 import type { HandedQuote } from "../../lib/checkout/quote-handover";
 import {
 	CHECKOUT_SETTINGS,
@@ -267,7 +268,12 @@ export function CartDrawer({ open, onClose }: CartDrawerProps) {
 										quantity: checkout.quantity,
 										items: checkout.items,
 									}}
-									onClick={onClose}
+									onClick={() => {
+										// One press is one started checkout; the checkout page
+										// sends it (pixel.ts).
+										markCheckoutStart();
+										onClose();
+									}}
 								>
 									Check out
 								</Link>

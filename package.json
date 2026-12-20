@@ -15,6 +15,7 @@
     "check:moon": "node scripts/check-moon.mjs",
     "a11y": "node scripts/a11y.mjs",
     "keyboard": "node scripts/keyboard.mjs",
+    "tracking": "node scripts/tracking.mjs",
     "console": "node scripts/console.mjs",
     "referral": "node scripts/referral.mjs",
     "motion": "node scripts/motion.mjs",

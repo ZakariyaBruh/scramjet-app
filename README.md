@@ -19,6 +19,7 @@ Checks. All but `check:moon` and `typecheck` need the dev server running. The ca
 bun run a11y        # axe-core over eleven pages at two widths, plus open states
 bun run keyboard    # 28 hands-on checks: keyboard, focus contrast, focus return, reflow, reduced motion
 bun run console     # every key page at two widths: fails on any console error or hydration mismatch
+bun run tracking    # what the Whop pixel receives (docs/TRACKING.md): add_to_cart from the product page, one initiate_checkout per press of the cart's Check out, none for a refresh (the pixel is a recorder in the page, so nothing reaches Whop; the birthday step makes one variant on Whop, NO_BIRTHDAY=1 skips it; pass a URL to test the live site)
 bun run motion      # the scroll-driven month, no sideways scroll on a phone, and that reduced motion stops the movement
 bun run shop        # the storefront against Whop: product count, prices, nothing at $0 (pass a URL to check the live site)
 bun run referral    # the referral page against Whop itself (needs the dev server started with REFERRAL_TEST_MODE=1; makes and archives one test code)

@@ -77,7 +77,7 @@ import {
 	withCartImages,
 } from "../lib/checkout/order";
 import { loadOrder } from "../lib/checkout/order.functions";
-import { trackCheckoutStart } from "../lib/checkout/pixel";
+import { takeCheckoutStart, trackCheckoutStart } from "../lib/checkout/pixel";
 import { payWaitsOnQuote } from "../lib/checkout/quote-requests";
 import {
 	CHECKOUT_SETTINGS,
@@ -603,13 +603,27 @@ function Checkout(props: {
 		onItemsRefused: () => void router.invalidate(),
 	});
 
+	// A started checkout is a press of the cart's Check out, which marks it
+	// (pixel.ts). The page takes the mark as it opens, so a refresh, a link
+	// opened cold or the page sending itself on after a line changed send
+	// nothing. The effect keeps what it took: a strict-mode remount runs it
+	// twice, and the mark can be taken once.
+	const checkoutStart = useRef<string | null | undefined>(undefined);
+	useEffect(() => {
+		if (checkoutStart.current === undefined) {
+			checkoutStart.current = takeCheckoutStart();
+		}
+	}, []);
+
 	// The opening quote is the first amount the page shows; a failed one leaves
-	// the order's own price.
+	// the order's own price. The event goes once, with the press's own id.
 	const checkoutStartTracked = useRef(false);
 	useEffect(() => {
 		if (!opening || checkoutStartTracked.current) return;
 		checkoutStartTracked.current = true;
-		trackCheckoutStart(order, opening.quote);
+		if (checkoutStart.current) {
+			trackCheckoutStart(order, opening.quote, checkoutStart.current);
+		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [opening]);
 
