@@ -32,6 +32,16 @@ function underLimit(visitor: string, now: number): boolean {
 	return true;
 }
 
+// What Whop says when the attribute values of a new variant are the ones of a variant that is already there.
+const taken = (failure: unknown): boolean => failure instanceof Error && /already has these attributes/i.test(failure.message);
+
+// Four letters and digits that are not easily misread, to tell a repeat of a date and size from the first. 32 characters, so
+// a byte modulo 32 is not biased.
+function reference(): string {
+	const letters = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+	return Array.from(crypto.getRandomValues(new Uint8Array(4)), (byte) => letters[byte % letters.length]).join("");
+}
+
 export type PersonalisedPlan =
 	| { ok: true; planId: string; title: string; lineTitle: string }
 	| { ok: false; reason: "date" | "product" | "busy" | "unavailable" };
@@ -59,11 +69,10 @@ export async function personalisedPlan(templateId: unknown, date: unknown, messa
 		const lineTitle = `${label}, ${shortDate(birthday)}`;
 		const numeric = `${birthday.month}/${birthday.day}/${birthday.year}`;
 		const title = lineTitle.length <= 30 ? lineTitle : `${label.slice(0, 28 - numeric.length)}, ${numeric}`;
-		const made = await client.variants.create({
+		const fields = {
 			account_id: storefrontAccountId(),
 			product_id: engine,
 			title,
-			attributes: { ...attributes, date: iso },
 			billing_type: "one_time",
 			initial_price: template.initial_price,
 			currency: "usd",
@@ -72,7 +81,20 @@ export async function personalisedPlan(templateId: unknown, date: unknown, messa
 			allow_multiple_quantity: true,
 			visibility: "hidden",
 			metadata: { ...meta, birthday: iso, ...(note ? { message: note } : {}), template_variant_id: templateId },
-		} as never);
+		};
+		// Whop allows one variant for a set of attribute values on a product. The first try is the plain date. When that
+		// date and size were added before (by this buyer again, by someone with the same date, or in an order made earlier,
+		// which stays as the receipt's record) Whop says so, and the variant is made again with a short reference after the
+		// date. The date an order is made from is the one in the metadata; nothing reads the attribute.
+		let made: { id: string } | null = null;
+		for (let attempt = 0; !made; attempt += 1) {
+			try {
+				made = await client.variants.create({ ...fields, attributes: { ...attributes, date: attempt === 0 ? iso : `${iso} ${reference()}` } } as never);
+			} catch (failure) {
+				if (!taken(failure) || attempt >= 3) throw failure;
+				if (attempt === 0) console.log("Personalised variant: that date and size were added before, made again with a reference");
+			}
+		}
 		return { ok: true, planId: made.id, title, lineTitle };
 	} catch (failure) {
 		console.error("Personalised variant not made", failure instanceof Error ? failure.message : failure);

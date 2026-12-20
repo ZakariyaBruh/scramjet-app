@@ -10,6 +10,9 @@ const base = process.argv[2] || 'http://localhost:3000';
 const results = [];
 const check = (name, ok, detail = '') => { results.push(ok); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  ' + detail : ''}`); };
 const whop = (...args) => JSON.parse(execFileSync('whop', [...args, '--format', 'json'], { encoding: 'utf8' }));
+// A date that was added before is made with a short reference after it (src/personalise.server.ts, scripts/repeat-date.mjs),
+// so a variant an earlier run left for this date does not fail this one.
+const sameDate = (value) => value === '1996-03-10' || /^1996-03-10 [A-HJ-NP-Z2-9]{4}$/.test(value ?? '');
 
 const browser = await chromium.launch();
 const page = await (await browser.newContext({ viewport: { width: 1280, height: 1000 } })).newPage();
@@ -45,7 +48,7 @@ try {
 
   const variant = whop('variants', 'get', line.planId);
   check('Whop made it on the hidden orders product, at the shelf price, with the date and the Printify ids',
-    variant.attributes?.date === '1996-03-10' && Number(variant.initial_price) === 32 && variant.metadata?.birthday === '1996-03-10' && variant.metadata?.printify_variant_id === '43138' && variant.metadata?.layout === 'poster-12x18',
+    sameDate(variant.attributes?.date) && Number(variant.initial_price) === 32 && variant.metadata?.birthday === '1996-03-10' && variant.metadata?.printify_variant_id === '43138' && variant.metadata?.layout === 'poster-12x18',
     JSON.stringify({ attributes: variant.attributes, price: variant.initial_price, layout: variant.metadata?.layout }));
   const quote = whop('payment-quotes', 'create', '--account_id', JSON.parse(readFileSync('catalog/catalog.json', 'utf8')).whop_account_id, '--line_items', JSON.stringify([{ variant_id: line.planId, quantity: 1 }]), '--shipping_address', JSON.stringify({ country: 'US', state: 'TX', postal_code: '78701', city: 'Austin', line1: '1 Test St', name: 'T B' }));
   check('the cart can quote it', quote.subtotal?.amount === '32.00', JSON.stringify(quote.subtotal));
@@ -68,7 +71,7 @@ try {
     const added = saved.state.lines.at(-1);
     made.push(added.planId);
     const v = whop('variants', 'get', added.planId);
-    check(`${product.slug}: a dated variant is made`, v.attributes?.date === '1996-03-10' && v.metadata?.birthday === '1996-03-10' && !!v.metadata?.layout && v.title.length <= 30 && /Mar 10, 1996/.test(added.title) && added.title.includes(Object.values(v.attributes).filter((x) => x !== '1996-03-10').join(' / ')), `${v.title} | ${v.metadata?.layout} | $${v.initial_price}`);
+    check(`${product.slug}: a dated variant is made`, sameDate(v.attributes?.date) && v.metadata?.birthday === '1996-03-10' && !!v.metadata?.layout && v.title.length <= 30 && /Mar 10, 1996/.test(added.title) && added.title.includes(Object.values(v.attributes).filter((x) => !sameDate(x)).join(' / ')), `${v.title} | ${v.metadata?.layout} | $${v.initial_price}`);
   }
 } finally {
   for (const id of made) { try { whop('variants', 'delete', id); } catch {} }

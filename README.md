@@ -26,6 +26,8 @@ bun run referral    # the referral page against Whop itself (needs the dev serve
 bun run fulfil      # the order webhook, signed events against the dev server (start it with FULFIL_TEST_MODE=1; the Printify orders it makes are not sent, cancel them)
 node scripts/message.mjs   # the optional message on birthday items: what is kept of it, which items carry one, the artwork and its signed link (no Whop needed)
 bun run birthday    # the birthday products: pick a date, the variant Whop makes for it, the cart and checkout (makes and deletes test variants on Whop)
+bun run repeat      # a date and size added again: six adds of one date (with and without messages) and two at once each make a variant of their own, then the cart and checkout (makes and deletes eight test variants on Whop; pass a URL for the live site)
+bun run items       # every item: Whop's variants (priced, in stock, Printify ids), then each product page: every variant can be picked and shows Whop's price, Add to cart, Check out (BIRTHDAY=1 also makes a dated item of each birthday product, PHONE=1 uses a phone's screen, ONLY=slug,slug limits it; pass a URL for the live site)
 bun run shipping    # the extra shipping outside the US against Printify's real rates and a Whop quote, and that every product earns as much abroad as in the US
 bun run contact     # the contact form: refusals, and ONE real test notification to the Whop team (only works on the deployed app, see docs/LAUNCH.md)
 bun run seo         # every page's title, description, canonical address, share tags and structured data; the sitemaps and robots file; the moon pages' facts; the share pictures (pass a URL to check the live site)
