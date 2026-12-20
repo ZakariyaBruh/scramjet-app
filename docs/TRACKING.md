@@ -29,7 +29,7 @@ The checkout page has no cart button, so a press cannot come from inside it. `bu
 
 ## Testing
 
-`bun run tracking` (the dev server running) replaces the pixel with a recorder in the page and walks the steps: add to cart, Check out, back and Check out again, refresh, a cold visit, a cart of two products, and a birthday item with its date picked. Nothing reaches Whop's ad data. The birthday step makes one variant on Whop, which the nightly cleanup removes; `NO_BIRTHDAY=1` leaves it out. Pass the live address to run it against the live site, where the recorder also keeps the real pixel from loading.
+`bun run tracking` (the dev server running) replaces the pixel with a recorder in the page and walks the steps: add to cart, Check out, back and Check out again, refresh, a cold visit, a cart of two products, and a birthday item with its date picked. Nothing reaches Whop's ad data. The birthday step makes one variant on Whop, for a date it picks at random each run (Whop refuses a second variant for the same item and date, see docs/LAUNCH.md), which the nightly cleanup removes once it is a week old; `NO_BIRTHDAY=1` leaves it out and `BIRTHDAY_DATE=YYYY-MM-DD` sets the date. Pass the live address to run it against the live site, where the recorder also keeps the real pixel from loading.
 
 ## The ads
 

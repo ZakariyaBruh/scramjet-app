@@ -2,7 +2,7 @@
 // Check out, with the cart's value and currency and the product and plan, and none for a refresh or a cold
 // visit; add_to_cart still goes out from the product page. The pixel is replaced by a recorder in the page, so
 // no test event reaches Whop's ad data. The birthday step makes one personalised variant on Whop, which the
-// nightly cleanup removes. Needs the dev server running.
+// nightly cleanup removes once it is a week old. Needs the dev server running, or pass the live address.
 //   node scripts/tracking.mjs [baseUrl]
 import { createRequire } from 'node:module';
 const require = createRequire('/opt/node-tools/node_modules/');
@@ -132,12 +132,17 @@ const addToCart = async (page, path) => {
 }
 
 // 3. A birthday product once a date is picked (the page opens with the date, as the home page sends it).
-// NO_BIRTHDAY=1 leaves this step out, as it makes a variant on Whop each time it runs.
+// NO_BIRTHDAY=1 leaves this step out, as it makes a variant on Whop each time it runs. Whop allows one variant
+// for an item and a date, so each run picks a date of its own (BIRTHDAY_DATE=YYYY-MM-DD sets one); a fixed
+// date would be refused on the second run, and on the live shop whenever a buyer had that date already.
+const pad = (n) => String(n).padStart(2, '0');
+const testDate = process.env.BIRTHDAY_DATE || `${1950 + Math.floor(Math.random() * 60)}-${pad(1 + Math.floor(Math.random() * 12))}-${pad(1 + Math.floor(Math.random() * 28))}`;
 if (process.env.NO_BIRTHDAY) {
   console.log('SKIP  birthday product (NO_BIRTHDAY is set)');
 } else {
+  console.log(`      birthday product: date ${testDate}`);
   const { context, page, events } = await visitor();
-  const dialog = await addToCart(page, '/products/birthday-moon-poster?date=1996-03-10');
+  const dialog = await addToCart(page, `/products/birthday-moon-poster?date=${testDate}`);
   check('birthday product: add_to_cart is sent once', named(events, 'add_to_cart').length === 1);
   await dialog.getByRole('link', { name: 'Check out' }).click();
   await page.waitForURL(/\/checkout\//, { timeout: 30000 });
