@@ -488,21 +488,58 @@ function LightWatcher:GetTimeInLight() return self.inlight and (E.time - self.si
 function LightWatcher:GetTimeInDark() return (not self.inlight) and (E.time - self.since) or 0 end
 function LightWatcher:GetLightAngle() return 0 end
 
+-- sounds are queued for the page: kind, event, entity, handle, value, distance
 local sounds = {}
 E.sounds = sounds
+local loopers = setmetatable({}, { __mode = "k" })
 local SoundEmitter = class("SoundEmitter")
 local function newSound(e) return setmetatable({ e = e, loops = {} }, SoundEmitter) end
-function SoundEmitter:PlaySound(path, name, vol)
-  if name then self.loops[name] = path end
-  if #sounds < 64 then sounds[#sounds + 1] = { "play", path, self.e.guid, name or "", vol or 1 } end
+local function hearing(self)
+  local tr = self.e.tr
+  if not tr then return 0 end
+  local x, _, z = tr:world()
+  local dx, dz = x - E.center[1], z - E.center[3]
+  return math.floor(math.sqrt(dx * dx + dz * dz))
 end
-function SoundEmitter:PlaySoundWithParams(path) self:PlaySound(path) end
+local function emit(self, kind, path, name, value)
+  if #sounds < 96 or kind == "stop" then sounds[#sounds + 1] = { kind, path, self.e.guid, name, value, hearing(self) } end
+end
+function SoundEmitter:PlaySound(path, name, vol)
+  if type(path) ~= "string" then return end
+  if name then self.loops[name] = path; loopers[self] = true end
+  -- far-off one-shots are not worth sending
+  if name or hearing(self) < 45 then emit(self, "play", path, name or "", vol or 1) end
+end
+function SoundEmitter:PlaySoundWithParams(path, params)
+  self:PlaySound(path)
+end
 function SoundEmitter:KillSound(name)
-  if self.loops[name] then self.loops[name] = nil; sounds[#sounds + 1] = { "stop", "", self.e.guid, name, 0 } end
+  if self.loops[name] then self.loops[name] = nil; emit(self, "stop", "", name, 0) end
 end
 function SoundEmitter:KillAllSounds() for n in pairs(self.loops) do self:KillSound(n) end end
 function SoundEmitter:PlayingSound(name) return self.loops[name] ~= nil end
-quiet(SoundEmitter, "SetParameter SetVolume OverrideVolumeMultiplier SetMute")
+function SoundEmitter:SetParameter(name, param, value)
+  if self.loops[name] then emit(self, "param", param, name, value or 0) end
+end
+function SoundEmitter:SetVolume(name, vol)
+  if self.loops[name] then emit(self, "volume", "", name, vol or 1) end
+end
+-- looping sounds get quieter as the player walks away from them
+function E.soundDistances()
+  for self in pairs(loopers) do
+    if self.e.gone then
+      self:KillAllSounds()
+      loopers[self] = nil
+    else
+      local d = hearing(self)
+      if d ~= self.heard then
+        self.heard = d
+        for name in pairs(self.loops) do sounds[#sounds + 1] = { "distance", "", self.e.guid, name, 0 , d } end
+      end
+    end
+  end
+end
+quiet(SoundEmitter, "OverrideVolumeMultiplier SetMute")
 
 local Label = class("Label")
 local function newLabel(e) return setmetatable({ e = e, text = "", on = false, pos = { 0, 0, 0 }, col = { 1, 1, 1 }, size = 20, font = "talkingfont" }, Label) end
@@ -1097,9 +1134,10 @@ function Sim:Reset() E.reset = true end
 function Sim:SetInstanceParameters(p) E.params = p end
 function Sim:Quit() E.quit = true end
 function Sim:RegisterPrefab() end
+function Sim:SetSoundVolume(bus, v) sounds[#sounds + 1] = { "bus", bus, 0, "", v, 0 } end
 function Sim:LoadFont(file, alias) E.fontNames[alias] = file end
 function Sim:LoadPrefabs() end
-quiet(Sim, "GetAgreementsSetting ProfilerPop ProfilerPush SetSetting SendJSMessage UnloadPrefabs UnLoadPrefabs SetReverbPreset SendProfileStats SetDebugRenderEnabled SetSoundVolume SetNetbookMode SetLowPassFilter SetHighPassFilter QueryServer ToggleFrameProfiler UpdateDebugTexture UnregisterAllPrefabs UnloadAllPrefabs ToggleDebugPause ToggleDebugCamera SetUseUnicode SetMemoryTracking SetDebugPhysicsRenderEnabled SetDLCEnabled SendUITrigger PrintTextureInfo PreloadFile OnAssetPathResolve LogBulkMetric UnloadFont SetupFontFallbacks SetUIRoot SetRenderPassDefaultEffect SetMemInfoTrackingInterval SetListener SetFilmScratchTexture SetErosionTexture SetDebugCameraTarget SetDebugCameraRotation SetAgreementsSetting SendHardwareStats SendGameStat RequestPlayerID RenderOneFrame RemapSoundEvent PurgeLuaFileCache Profile TogglePause ToggleDebugTexture StopMovie StopLuaMemTracking StartLuaMemTracking Step PlayMovie AdjustFontAdvance ForceAbort EnableUserDataCollection ClearDSP UpdateWorkshopMods UpdateDeviceCaps Hook FileBugReport DumpMemoryStats DebugPause DeleteSetting LoadKlumpFile SetDSP")
+quiet(Sim, "GetAgreementsSetting ProfilerPop ProfilerPush SetSetting SendJSMessage UnloadPrefabs UnLoadPrefabs SetReverbPreset SendProfileStats SetDebugRenderEnabled SetNetbookMode SetLowPassFilter SetHighPassFilter QueryServer ToggleFrameProfiler UpdateDebugTexture UnregisterAllPrefabs UnloadAllPrefabs ToggleDebugPause ToggleDebugCamera SetUseUnicode SetMemoryTracking SetDebugPhysicsRenderEnabled SetDLCEnabled SendUITrigger PrintTextureInfo PreloadFile OnAssetPathResolve LogBulkMetric UnloadFont SetupFontFallbacks SetUIRoot SetRenderPassDefaultEffect SetMemInfoTrackingInterval SetListener SetFilmScratchTexture SetErosionTexture SetDebugCameraTarget SetDebugCameraRotation SetAgreementsSetting SendHardwareStats SendGameStat RequestPlayerID RenderOneFrame RemapSoundEvent PurgeLuaFileCache Profile TogglePause ToggleDebugTexture StopMovie StopLuaMemTracking StartLuaMemTracking Step PlayMovie AdjustFontAdvance ForceAbort EnableUserDataCollection ClearDSP UpdateWorkshopMods UpdateDeviceCaps Hook FileBugReport DumpMemoryStats DebugPause DeleteSetting LoadKlumpFile SetDSP")
 E.sim = sim
 
 ------------------------------------------------------------------ per-tick work

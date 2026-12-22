@@ -8,6 +8,7 @@ publish a build, it contains the game.
 ## Build
 
     web/build.sh                      # needs emcc
+    pip install fsb5                  # for sound; ffmpeg is needed too
     python3 -I tools/build_web.py <game>/data <game>/mods . dist
     python3 -m http.server --bind 127.0.0.1 --directory dist
 
@@ -21,3 +22,6 @@ publish a build, it contains the game.
 
 Base game, survival mode, surface world. No caves, Adventure mode or DLC.
 World seeds do not match the PC version.
+
+Some sounds (about 8% of samples, mostly other characters' voices and a few
+creatures) use audio headers that cannot be reconstructed, and stay silent.

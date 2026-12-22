@@ -32,13 +32,13 @@ local function flushsound()
   if #s > 0 then
     for i = 1, #s do
       local m = s[i]
-      br_host("sound", m[1] .. "\n" .. m[2] .. "\n" .. m[3] .. "\n" .. m[4] .. "\n" .. m[5])
+      br_host("sound", concat(m, "\n"))
       s[i] = nil
     end
   end
 end
 
-local started = false
+local started, frames = false, 0
 function web_resize(w, h) E.screen.w, E.screen.h = w, h end
 function web_start()
   if params then SetInstanceParameters(params) end
@@ -51,6 +51,8 @@ function web_frame(steps)
     if E.reset or E.gen then break end
   end
   render()
+  frames = frames + 1
+  if frames % 8 == 0 then E.soundDistances() end
   flushsound()
   if E.reset then E.reset = false; br_host("reset", E.params or "") end
 end

@@ -16,10 +16,8 @@ def put(src, dst):
         shutil.copy(src, dst)
 
 
-for f in ('index.html', 'main.js', 'assets.js', 'render.js', 'mapview.js', 'lua.js', 'lua.wasm'):
+for f in ('index.html', 'main.js', 'assets.js', 'render.js', 'mapview.js', 'sound.js', 'lua.js', 'lua.wasm'):
     put(os.path.join(port, 'web', f), os.path.join(out, f))
-if os.path.exists(os.path.join(port, 'web', 'sound.js')):
-    put(os.path.join(port, 'web', 'sound.js'), os.path.join(out, 'sound.js'))
 
 # art, unchanged, apart from unpacking the zips so the page can fetch single files
 for d in ('images', 'levels', 'minimap', 'bigportraits'):
@@ -66,3 +64,8 @@ with open(os.path.join(out, 'scripts.bin'), 'wb') as h:
         off += len(b)
 json.dump(table, open(os.path.join(out, 'scripts.json'), 'w'))
 print('scripts', len(files), off)
+
+# sound needs the fsb5 package and ffmpeg; without them the game runs silent
+r = subprocess.run([os.environ.get('AUDIO_PYTHON', sys.executable), os.path.join(port, 'tools', 'build_audio.py'), os.path.join(data, 'sound'), os.path.join(out, 'data', 'sound')])
+if r.returncode:
+    print('sound was not built (pip install fsb5, and install ffmpeg)')

@@ -94,7 +94,7 @@
       case 'save': { const v = latin1(bPtr, blen); saves.set(a, v); persist(a, v); break; }
       case 'erase': saves.delete(a); persist(a, null); break;
       case 'time': M._br_return_number(state, Math.floor(performance.now())); break;
-      case 'sound': if (window.Sound) window.Sound.event(a.split('\n')); break;
+      case 'sound': Sound.event(a.split('\n')); break;
       case 'reset': resetTo = a; break;
       case 'info': info = a; break;
       case 'result': genResult = latin1(aPtr, alen); break;
@@ -145,6 +145,7 @@
     say('Loading…');
     setTimeout(() => {
       M._br_close(L);
+      Sound.stopAll();
       L = 0;
       Renderer.resetStrings();
       held.clear();
@@ -181,7 +182,7 @@
   canvas.addEventListener('pointerdown', e => {
     e.preventDefault();
     canvas.setPointerCapture(e.pointerId);
-    if (window.Sound) window.Sound.unlock();
+    Sound.unlock();
     const [x, y] = toGame(e);
     if (e.pointerType === 'mouse') {
       const b = e.button === 2 ? 1 : 0;
@@ -246,7 +247,7 @@
       if (!k) return;
       e.preventDefault();
       if (e.repeat) return;
-      if (window.Sound && down) window.Sound.unlock();
+      if (down) Sound.unlock();
       // Escape opens the pause menu in play and backs out of anything else
       const list = e.code === 'Escape' ? [info.startsWith('HUD|') && down || held.has(C.PAUSE) ? C.PAUSE : C.CANCEL] : k;
       for (const c of list) later(() => press(c, down));
@@ -263,7 +264,7 @@
   toggle.addEventListener('pointerdown', e => { e.preventDefault(); showPad = !showPad; localStorage.dsPad = showPad ? '1' : '0'; applyPad(); });
   for (const b of pad.querySelectorAll('[data-c]')) {
     const c = +b.dataset.c;
-    b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture(e.pointerId); b.classList.add('on'); if (window.Sound) window.Sound.unlock(); later(() => press(c, true)); });
+    b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture(e.pointerId); b.classList.add('on'); Sound.unlock(); later(() => press(c, true)); });
     for (const ev of ['pointerup', 'pointercancel']) b.addEventListener(ev, () => { b.classList.remove('on'); later(() => press(c, false)); });
   }
   const stick = document.getElementById('stick'), nub = document.getElementById('nub');
@@ -283,7 +284,7 @@
     if (m < 0.18) dx = dy = 0;
     stickMove(dx, dy);
   }
-  stick.addEventListener('pointerdown', e => { e.preventDefault(); stickId = e.pointerId; stick.setPointerCapture(e.pointerId); if (window.Sound) window.Sound.unlock(); stickAt(e); });
+  stick.addEventListener('pointerdown', e => { e.preventDefault(); stickId = e.pointerId; stick.setPointerCapture(e.pointerId); Sound.unlock(); stickAt(e); });
   stick.addEventListener('pointermove', e => { if (e.pointerId === stickId) stickAt(e); });
   for (const ev of ['pointerup', 'pointercancel']) stick.addEventListener(ev, e => { if (e.pointerId === stickId) { stickId = null; stickMove(0, 0); } });
 
@@ -319,7 +320,7 @@
   async function start() {
     say('Loading…');
     Renderer.init(canvas);
-    const [vm, index] = await Promise.all([LuaVM({ hostCall }), fetch('data/index.json').then(r => r.json()), openSaves()]);
+    const [vm, index] = await Promise.all([LuaVM({ hostCall }), fetch('data/index.json').then(r => r.json()), openSaves(), Sound.init()]);
     M = vm;
     Assets.init(canvas.getContext('webgl'), index);
     MapView.init(canvas.getContext('webgl'));
@@ -328,8 +329,10 @@
     boot();
     say('');
     window.addEventListener('resize', resizeGame);
-    document.addEventListener('visibilitychange', () => { if (document.hidden) call('web_save'); last = 0; });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) call('web_save'); Sound.pause(document.hidden); last = 0; });
+    for (const ev of ['touchend', 'mouseup', 'keydown']) window.addEventListener(ev, () => Sound.unlock(), { passive: true });
     window.__ds.call = call;
+    window.__ds.memory = () => ({ wasm: Math.round(M.HEAPU8.length / 1048576), textures: Math.round(Assets.textureBytes / 1048576) });
     window.__ds.lua = code => { run(L, code, 'eval'); return log.slice(-40).join(''); };
     requestAnimationFrame(frame);
   }
