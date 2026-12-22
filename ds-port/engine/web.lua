@@ -41,6 +41,9 @@ end
 local started, frames = false, 0
 function web_resize(w, h) E.screen.w, E.screen.h = w, h end
 function web_start()
+  -- collect early: the page's memory only ever grows, and an iPad has little of it
+  collectgarbage("setpause", 115)
+  collectgarbage("setstepmul", 300)
   if params then SetInstanceParameters(params) end
   Start()
   started = true
