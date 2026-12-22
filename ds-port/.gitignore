@@ -1,0 +1,12 @@
+# Build outputs and anything made from the game never go in the repository.
+build/
+dist/
+web/lua/
+web/lua.js
+web/lua.wasm
+__pycache__/
+*.tex
+*.zip
+*.ksh
+*.fsb
+*.fev

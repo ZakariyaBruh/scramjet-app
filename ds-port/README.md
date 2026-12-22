@@ -1,0 +1,23 @@
+# ds-port
+
+A from-scratch replacement engine that runs a copy of Don't Starve you own in a
+browser. It contains **no game files**: no art, sound or game scripts. You point
+the build at your own install, and the result stays on your own machine. Do not
+publish a build, it contains the game.
+
+## Build
+
+    web/build.sh                      # needs emcc
+    python3 -I tools/build_web.py <game>/data <game>/mods . dist
+    python3 -m http.server --bind 127.0.0.1 --directory dist
+
+## Layout
+
+- `engine/` Lua stand-in for the C++ engine, plus the world generator
+- `web/` WebGL renderer, input and touch controls, Lua-to-WebAssembly bridge
+- `tools/` asset indexer, build script, headless and browser tests
+
+## Scope
+
+Base game, survival mode, surface world. No caves, Adventure mode or DLC.
+World seeds do not match the PC version.

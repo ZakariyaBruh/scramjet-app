@@ -1,0 +1,534 @@
+-- Our own replacement for the engine's C++ map generator ("WorldSim").
+-- The game's Lua describes a graph of rooms; this lays it out, carves land and hands out tiles.
+local floor, sqrt, random, max, min, cos, sin, pi = math.floor, math.sqrt, math.random, math.max, math.min, math.cos, math.sin, math.pi
+
+local W = {}
+local S
+local ROOM_R, CHILD_R, CHILD_D = 12, 10, 14
+-- what each noise placeholder breaks up into (ground ids from constants.lua)
+local NOISE = { [124] = { 16, 13 }, [125] = { 8, 3, 4, 5, 6, 7 }, [126] = { 16, 17, 13 }, [127] = { 16, 14 } }
+
+function W:ResetAll()
+  S = { nodes = {}, order = {}, links = {}, w = 350, h = 350, tiles = {}, owner = {}, reserved = {},
+        ca = {}, roads = {}, impass = 1 }
+end
+W:ResetAll()
+
+local function add(parent, id, value, kind)
+  local n = { id = id, parent = parent, value = value, kind = kind, children = {}, bg = {}, flags = 0, x = 0, y = 0 }
+  S.nodes[id] = n
+  S.order[#S.order + 1] = id
+  local p = S.nodes[parent]
+  if p then p.children[#p.children + 1] = id end
+  return n
+end
+
+function W:AddChild(parent, id, value, r, g, b, a, kind, internal) add(parent, id, value, kind) end
+function W:AddLink(a, b) S.links[#S.links + 1] = { a, b } end
+function W:AddExternalLink(a, b) S.links[#S.links + 1] = { a, b, external = true } end
+function W:ClearNodeLinks(id)
+  for i = #S.links, 1, -1 do
+    local l = S.links[i]
+    if l[1] == id or l[2] == id then table.remove(S.links, i) end
+  end
+end
+function W:SetNodeType(id, t) local n = S.nodes[id]; if n then n.ntype = t end end
+function W:SetSiteFlags(id, f) local n = S.nodes[id]; if n then n.flags = f end end
+function W:SetImpassibleTileType(t) S.impass = t end
+function W:SetWorldSize(w, h) S.w, S.h = w, h end
+function W:GetWorldSize() return S.w, S.h end
+function W:LuaPrint(...) if os.getenv("WSLOG") then local t={...}; for i=1,select("#",...) do t[i]=tostring(t[i]) end; io.stderr:write(table.concat(t," "),"\n") end end
+function W:ShowDebugItems() end
+function W:SeparateIslands() end
+
+local function leaves()
+  local out = {}
+  for _, id in ipairs(S.order) do
+    local n = S.nodes[id]
+    if #n.children == 0 and not n.isbg then out[#out + 1] = n end
+  end
+  return out
+end
+
+-- force-directed layout of the room graph
+local function layout(rooms)
+  local N = #rooms
+  local index = {}
+  for i, n in ipairs(rooms) do index[n.id] = i end
+  local adj = {}
+  for i = 1, N do adj[i] = {} end
+  local edges = {}
+  for _, l in ipairs(S.links) do
+    local a, b = index[l[1]], index[l[2]]
+    if a and b then
+      edges[#edges + 1] = { a, b }
+      table.insert(adj[a], b); table.insert(adj[b], a)
+    end
+  end
+  -- radial start from a breadth-first tree keeps branches from tangling
+  local seen, depth, angle = {}, {}, {}
+  local function place(i, d, a0, a1)
+    seen[i] = true; depth[i] = d; angle[i] = (a0 + a1) / 2
+    local kids = {}
+    for _, j in ipairs(adj[i]) do if not seen[j] then seen[j] = true; kids[#kids + 1] = j end end
+    for k, j in ipairs(kids) do
+      local s = (a1 - a0) / #kids
+      place(j, d + 1, a0 + s * (k - 1), a0 + s * k)
+    end
+  end
+  place(1, 0, 0, 2 * pi)
+  for i = 1, N do
+    local d, a = depth[i] or random(2, 8), angle[i] or random() * 2 * pi
+    rooms[i].x = cos(a) * d * 30 + random() * 4
+    rooms[i].y = sin(a) * d * 30 + random() * 4
+  end
+  local k, temp = 32, 40
+  for it = 1, 400 do
+    local dx, dy = {}, {}
+    for i = 1, N do dx[i], dy[i] = -rooms[i].x * 0.012, -rooms[i].y * 0.012 end
+    for i = 1, N do
+      local a = rooms[i]
+      for j = i + 1, N do
+        local b = rooms[j]
+        local x, y = a.x - b.x, a.y - b.y
+        local d2 = x * x + y * y + 0.01
+        if d2 < 14400 then
+          local f = k * k / d2
+          dx[i], dy[i] = dx[i] + x * f, dy[i] + y * f
+          dx[j], dy[j] = dx[j] - x * f, dy[j] - y * f
+        end
+      end
+    end
+    for _, e in ipairs(edges) do
+      local a, b = rooms[e[1]], rooms[e[2]]
+      local x, y = a.x - b.x, a.y - b.y
+      local d = sqrt(x * x + y * y)
+      local f = d / k * 0.5
+      dx[e[1]], dy[e[1]] = dx[e[1]] - x * f, dy[e[1]] - y * f
+      dx[e[2]], dy[e[2]] = dx[e[2]] + x * f, dy[e[2]] + y * f
+    end
+    for i = 1, N do
+      local d = sqrt(dx[i] * dx[i] + dy[i] * dy[i]) + 0.001
+      local m = min(d, temp)
+      rooms[i].x = rooms[i].x + dx[i] / d * m
+      rooms[i].y = rooms[i].y + dy[i] / d * m
+    end
+    temp = max(1.5, temp * 0.99)
+  end
+  -- fit into the world
+  local x0, x1, y0, y1 = 1e9, -1e9, 1e9, -1e9
+  for _, n in ipairs(rooms) do
+    x0, x1, y0, y1 = min(x0, n.x), max(x1, n.x), min(y0, n.y), max(y1, n.y)
+  end
+  local margin = 36
+  local sx, sy = (S.w - 2 * margin) / max(1, x1 - x0), (S.h - 2 * margin) / max(1, y1 - y0)
+  sx, sy = min(sx, 1.4), min(sy, 1.4)
+  for _, n in ipairs(rooms) do
+    n.x = (n.x - (x0 + x1) / 2) * sx + S.w / 2
+    n.y = (n.y - (y0 + y1) / 2) * sy + S.h / 2
+  end
+  -- push apart rooms that ended up on top of each other
+  for it = 1, 60 do
+    for i = 1, N do
+      for j = i + 1, N do
+        local a, b = rooms[i], rooms[j]
+        local x, y = a.x - b.x, a.y - b.y
+        local d = sqrt(x * x + y * y) + 0.001
+        if d < 22 then
+          local p = (22 - d) / d * 0.5
+          a.x, a.y, b.x, b.y = a.x + x * p, a.y + y * p, b.x - x * p, b.y - y * p
+        end
+      end
+    end
+    for _, n in ipairs(rooms) do
+      n.x, n.y = max(16, min(S.w - 16, n.x)), max(16, min(S.h - 16, n.y))
+    end
+  end
+end
+
+function W:GenerateVoronoiMap(seed)
+  local rooms = leaves()
+  if #rooms == 0 then return false end
+  layout(rooms)
+  for _, n in ipairs(rooms) do
+    n.bg = {}
+    if n.value ~= S.impass and n.kind ~= "blank" then
+      local a0 = random() * 2 * pi
+      for c = 1, 6 do
+        local a = a0 + c * pi / 3 + random() * 0.5
+        local x, y = n.x + cos(a) * CHILD_D, n.y + sin(a) * CHILD_D
+        local free = x > 8 and y > 8 and x < S.w - 8 and y < S.h - 8
+        for _, o in ipairs(rooms) do
+          if o ~= n and (o.x - x) ^ 2 + (o.y - y) ^ 2 < 144 then free = false; break end
+        end
+        if free then
+          local id = n.id .. ":bg" .. c
+          local p = S.nodes[n.parent]
+          local child = { id = id, value = (p and p.value) or n.value, children = {}, bg = {}, x = x, y = y, isbg = true, room = n.id, flags = 0 }
+          S.nodes[id] = child
+          n.bg[#n.bg + 1] = id
+        end
+      end
+    end
+  end
+  return true
+end
+
+local function idx(x, y) return y * S.w + x + 1 end
+local function inside(x, y) return x >= 0 and y >= 0 and x < S.w and y < S.h end
+local function passable(t) return t and t > 1 and t < 128 and t ~= S.impass end
+
+-- smooth value noise, for ragged coastlines
+local function makeNoise()
+  local G, g = 9, {}
+  local function v(i, j)
+    local k = i * 1009 + j
+    if not g[k] then g[k] = random() * 2 - 1 end
+    return g[k]
+  end
+  return function(x, y)
+    local i, j = floor(x / G), floor(y / G)
+    local fx, fy = x / G - i, y / G - j
+    fx, fy = fx * fx * (3 - 2 * fx), fy * fy * (3 - 2 * fy)
+    local a = v(i, j) + (v(i + 1, j) - v(i, j)) * fx
+    local b = v(i, j + 1) + (v(i + 1, j + 1) - v(i, j + 1)) * fx
+    return a + (b - a) * fy
+  end
+end
+
+local function corridor(a, b, width, noise)
+  local x, y = b.x - a.x, b.y - a.y
+  local len = sqrt(x * x + y * y)
+  for s = 0, floor(len) do
+    local t = s / max(1, len)
+    local bend = noise and noise(a.x + x * t, a.y + y * t) * 4 or 0
+    local cx, cy = a.x + x * t - y / max(1, len) * bend, a.y + y * t + x / max(1, len) * bend
+    local own = t < 0.5 and a or b
+    for ox = -width, width do
+      for oy = -width, width do
+        if ox * ox + oy * oy <= width * width + 1 then
+          local px, py = floor(cx + ox + 0.5), floor(cy + oy + 0.5)
+          if inside(px, py) and not passable(S.tiles[idx(px, py)]) then
+            S.tiles[idx(px, py)] = own.value
+            S.owner[idx(px, py)] = own.id
+          end
+        end
+      end
+    end
+  end
+end
+
+local function invalidate() S.points, S.area = nil, nil end
+
+function W:ConvertToTileMap()
+  local sites = {}
+  for _, n in ipairs(leaves()) do
+    sites[#sites + 1] = { n = n, r = ROOM_R }
+    for _, c in ipairs(n.bg) do sites[#sites + 1] = { n = S.nodes[c], r = CHILD_R } end
+  end
+  local nx, ny = makeNoise(), makeNoise()
+  for i = 1, S.w * S.h do S.tiles[i] = S.impass; S.owner[i] = false end
+  local best = {}
+  for _, s in ipairs(sites) do
+    local n, reach = s.n, s.r + 7
+    for y = max(1, floor(n.y - reach)), min(S.h - 2, floor(n.y + reach)) do
+      for x = max(1, floor(n.x - reach)), min(S.w - 2, floor(n.x + reach)) do
+        local wx, wy = x + nx(x, y) * 5, y + ny(x, y) * 5
+        local d = sqrt((wx - n.x) ^ 2 + (wy - n.y) ^ 2)
+        local i = idx(x, y)
+        if d <= s.r and (not best[i] or d < best[i]) then
+          best[i] = d
+          S.tiles[i] = n.value
+          S.owner[i] = n.id
+        end
+      end
+    end
+  end
+  for _, l in ipairs(S.links) do
+    local a, b = S.nodes[l[1]], S.nodes[l[2]]
+    if a and b and a.value ~= S.impass and b.value ~= S.impass then corridor(a, b, 3, nx) end
+  end
+  -- "noise" tiles are placeholders the engine turns into a patchwork of real ground
+  local patch, detail = makeNoise(), makeNoise()
+  for y = 0, S.h - 1 do
+    for x = 0, S.w - 1 do
+      local i = idx(x, y)
+      local t = S.tiles[i]
+      if t >= 124 and t < 128 then
+        local v = patch(x * 1.3, y * 1.3) + detail(x * 3, y * 3) * 0.35
+        local set = NOISE[t]
+        local k = floor((v + 0.75) / 1.5 * #set) + 1
+        S.tiles[i] = set[max(1, min(#set, k))]
+      end
+    end
+  end
+  invalidate()
+end
+
+-- join separate land masses to the biggest one
+function W:ForceConnectivity()
+  for pass = 1, 40 do
+    local comp, comps = {}, {}
+    for i = 1, S.w * S.h do
+      if not comp[i] and passable(S.tiles[i]) then
+        local c, stack = { cells = { i } }, { i }
+        comp[i] = c
+        while #stack > 0 do
+          local p = table.remove(stack)
+          local x, y = (p - 1) % S.w, floor((p - 1) / S.w)
+          for d = 1, 4 do
+            local qx = x + (d == 1 and 1 or d == 2 and -1 or 0)
+            local qy = y + (d == 3 and 1 or d == 4 and -1 or 0)
+            if inside(qx, qy) then
+              local q = idx(qx, qy)
+              if not comp[q] and passable(S.tiles[q]) then
+                comp[q] = c; stack[#stack + 1] = q; c.cells[#c.cells + 1] = q
+              end
+            end
+          end
+        end
+        comps[#comps + 1] = c
+      end
+    end
+    table.sort(comps, function(a, b) return #a.cells > #b.cells end)
+    if #comps <= 1 then break end
+    local main, other = comps[1], comps[2]
+    local bd, ba, bb = 1e18
+    for i = 1, #other.cells, max(1, floor(#other.cells / 80)) do
+      local p = other.cells[i]
+      local x, y = (p - 1) % S.w, floor((p - 1) / S.w)
+      for j = 1, #main.cells, max(1, floor(#main.cells / 800)) do
+        local q = main.cells[j]
+        local u, v = (q - 1) % S.w, floor((q - 1) / S.w)
+        local d = (x - u) ^ 2 + (y - v) ^ 2
+        if d < bd then bd, ba, bb = d, { x = x, y = y, id = S.owner[p], value = S.tiles[p] }, { x = u, y = v, id = S.owner[q], value = S.tiles[q] } end
+      end
+    end
+    corridor(ba, bb, 2)
+  end
+  invalidate()
+end
+
+local function buildPoints()
+  if S.points then return end
+  S.points = {}
+  for i = 1, S.w * S.h do
+    local o = S.owner[i]
+    if o then
+      local t = S.points[o]
+      if not t then t = {}; S.points[o] = t end
+      t[#t + 1] = i
+    end
+  end
+end
+
+local function cellsOf(id, out)
+  buildPoints()
+  out = out or {}
+  local n = S.nodes[id]
+  if n and #n.children > 0 then
+    for _, c in ipairs(n.children) do
+      cellsOf(c, out)
+      for _, b in ipairs(S.nodes[c].bg) do cellsOf(b, out) end
+    end
+  else
+    for _, i in ipairs(S.points[id] or {}) do out[#out + 1] = i end
+  end
+  return out
+end
+
+function W:GetPointsForSite(id)
+  local cells = {}
+  for _, i in ipairs(cellsOf(id)) do
+    if not S.reserved[i] and passable(S.tiles[i]) then cells[#cells + 1] = i end
+  end
+  for i = #cells, 2, -1 do
+    local j = random(i)
+    cells[i], cells[j] = cells[j], cells[i]
+  end
+  local xs, ys, ts = {}, {}, {}
+  for k, i in ipairs(cells) do
+    xs[k], ys[k], ts[k] = (i - 1) % S.w, floor((i - 1) / S.w), S.ca[i] or S.tiles[i]
+  end
+  return xs, ys, ts
+end
+
+function W:GetChildrenForSite(id) return S.nodes[id] and S.nodes[id].bg or nil end
+function W:GetSiteArea(id) return #cellsOf(id) end
+function W:GetSite(id) local n = S.nodes[id]; return n and n.x or 0, n and n.y or 0 end
+function W:GetSiteCentroid(id)
+  local n = S.nodes[id]
+  return floor((n and n.x or 0) + 0.5), floor((n and n.y or 0) + 0.5)
+end
+function W:GetSitePolygon(id)
+  local n = S.nodes[id]
+  local xs, ys = {}, {}
+  for k = 1, 8 do
+    xs[k], ys[k] = n.x + cos(k * pi / 4) * ROOM_R, n.y + sin(k * pi / 4) * ROOM_R
+  end
+  return xs, ys
+end
+function W:PointInSite(id, x, y) local n = S.nodes[id]; return n ~= nil and (n.x - x) ^ 2 + (n.y - y) ^ 2 < ROOM_R * ROOM_R end
+
+function W:SetTile(x, y, t)
+  x, y = floor(x + 0.5), floor(y + 0.5)
+  if inside(x, y) and t then S.tiles[idx(x, y)] = t end
+end
+function W:GetVisualTileAtPosition(x, y)
+  x, y = floor(x + 0.5), floor(y + 0.5)
+  if not inside(x, y) then return S.impass end
+  return S.tiles[idx(x, y)]
+end
+function W:ReserveTile(x, y)
+  x, y = floor(x + 0.5), floor(y + 0.5)
+  if inside(x, y) then S.reserved[idx(x, y)] = true end
+end
+
+-- find a free square for a set piece; returns its bottom-left tile
+function W:ReserveSpace(id, half, start_mask, fill_mask, position, tiles)
+  local side = floor(half * 2 + 0.5)
+  if side < 1 then side = 1 end
+  local n = S.nodes[id]
+  if not n then return nil end
+  local own = {}
+  for _, i in ipairs(cellsOf(id)) do own[i] = true end
+  local overwrite = tiles ~= nil
+  local function fits(x0, y0, strict)
+    for u = 0, side - 1 do
+      for v = 0, side - 1 do
+        local x, y = x0 + u, y0 + v
+        if x < 1 or y < 1 or x >= S.w - 1 or y >= S.h - 1 then return false end
+        local i = idx(x, y)
+        if S.reserved[i] then return false end
+        if strict >= 1 and not passable(S.tiles[i]) then return false end
+        if strict >= 2 and not own[i] then return false end
+      end
+    end
+    return true
+  end
+  local bx, by
+  for _, strict in ipairs(overwrite and { 2, 1, 0 } or { 2, 1 }) do
+    local bestd = 1e18
+    for r = 0, 40, 2 do
+      for x = floor(n.x) - r, floor(n.x) + r, 2 do
+        for y = floor(n.y) - r, floor(n.y) + r, 2 do
+          if max(math.abs(x - floor(n.x)), math.abs(y - floor(n.y))) >= r - 1 then
+            local x0, y0 = x - floor(side / 2), y - floor(side / 2)
+            if fits(x0, y0, strict) then
+              local d = (x - n.x) ^ 2 + (y - n.y) ^ 2 + (position == 1 and 0 or random() * 40)
+              if d < bestd then bestd, bx, by = d, x0, y0 end
+            end
+          end
+        end
+      end
+      if bx then break end
+    end
+    if bx then break end
+  end
+  if not bx then return nil end
+  for row = 0, side - 1 do
+    for col = 0, side - 1 do
+      -- tile list runs x first, then y, both increasing (matches how object_layout.lua places the objects)
+      local x, y = bx + row, by + col
+      local i = idx(x, y)
+      S.reserved[i] = true
+      local t = tiles and tiles[row * side + col + 1]
+      if t and t ~= 0 then S.tiles[i] = t end
+    end
+  end
+  return bx, by
+end
+
+function W:DrawCellLine(a, b, kind, tile)
+  a, b = S.nodes[a], S.nodes[b]
+  if not a or not b then return end
+  local x, y = b.x - a.x, b.y - a.y
+  local len = sqrt(x * x + y * y)
+  for s = 0, floor(len) do
+    W:SetTile(a.x + x * s / max(1, len), a.y + y * s / max(1, len), tile)
+  end
+end
+
+function W:RunCA(id, iterations)
+  for _, i in ipairs(cellsOf(id)) do S.ca[i] = random() < 0.45 and 2 or 1 end
+end
+function W:RunMaze() return {}, {}, {} end
+function W:GetPointsForMetaMaze() return {}, {}, {} end
+function W:DetectDisconnect() return 0 end
+function W:GetWormholes() return nil end
+function W:GetWormholesExtra() return {}, {}, {}, {} end
+function W:SetRoadParameters() end
+
+-- roads: walk the room graph from the start to a few far-away rooms
+function W:DrawRoads()
+  S.roads = {}
+  local adj, start = {}, nil
+  local function ok(n) return n and n.value ~= S.impass and math.floor(n.flags / 4) % 2 == 0 end
+  for _, l in ipairs(S.links) do
+    local a, b = S.nodes[l[1]], S.nodes[l[2]]
+    if ok(a) and ok(b) then
+      adj[a] = adj[a] or {}; adj[b] = adj[b] or {}
+      table.insert(adj[a], b); table.insert(adj[b], a)
+    end
+  end
+  for _, id in ipairs(S.order) do
+    local n = S.nodes[id]
+    if adj[n] and (id == "START" or not start) then start = n end
+  end
+  if not start then return end
+  local prev, q, depth = { [start] = false }, { start }, { [start] = 0 }
+  local h = 1
+  while q[h] do
+    local n = q[h]; h = h + 1
+    for _, m in ipairs(adj[n]) do
+      if prev[m] == nil then prev[m] = n; depth[m] = depth[n] + 1; q[#q + 1] = m end
+    end
+  end
+  local used = {}
+  for k = #q, 1, -1 do
+    if #S.roads >= 4 then break end
+    local path, n, fresh = {}, q[k], 0
+    while n do
+      table.insert(path, 1, n)
+      if used[n] then break end
+      fresh = fresh + 1
+      n = prev[n] or nil
+    end
+    if fresh >= 4 then
+      for _, p in ipairs(path) do used[p] = true end
+      local xs, ys = {}, {}
+      for i = 1, #path - 1 do
+        local p0, p1, p2, p3 = path[max(1, i - 1)], path[i], path[i + 1], path[min(#path, i + 2)]
+        for s = 0, 7 do
+          local t = s / 8
+          local t2, t3 = t * t, t * t * t
+          local function cr(a, b, c, d) return 0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3) end
+          xs[#xs + 1] = cr(p0.x, p1.x, p2.x, p3.x)
+          ys[#ys + 1] = cr(p0.y, p1.y, p2.y, p3.y)
+        end
+      end
+      xs[#xs + 1], ys[#ys + 1] = path[#path].x, path[#path].y
+      S.roads[#S.roads + 1] = { xs, ys, #S.roads == 0 and 3 or 1 }
+    end
+  end
+end
+
+function W:GetRoad(i)
+  local r = S.roads[i + 1]
+  if not r then return #S.roads, 1, {}, {} end
+  return #S.roads, r[3], r[1], r[2]
+end
+
+-- one byte per tile; our engine reads the same format back
+function W:GetEncodedMap()
+  local out, chunk = {}, {}
+  for i = 1, S.w * S.h do
+    chunk[#chunk + 1] = string.char(S.tiles[i] % 256)
+    if #chunk == 4096 then out[#out + 1] = table.concat(chunk); chunk = {} end
+  end
+  out[#out + 1] = table.concat(chunk)
+  return table.concat(out), "", ""
+end
+
+W._state = function() return S end
+return W
