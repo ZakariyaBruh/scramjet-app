@@ -352,7 +352,10 @@ const Renderer = (() => {
     const ground = r.orient === 1 && !r.ui;
     let mr = r.m[0], mg = r.m[1], mb = r.m[2];
     const ma = r.m[3];
-    if (!r.ui) { const l = lightAt(r.wx, r.wz); mr *= l[0]; mg *= l[1]; mb *= l[2]; }
+    if (!r.ui) {
+      const l = lightAt(r.wx, r.wz), glow = Math.min(1, r.a[3]);
+      mr *= l[0] + Math.max(0, 1 - l[0]) * glow; mg *= l[1] + Math.max(0, 1 - l[1]) * glow; mb *= l[2] + Math.max(0, 1 - l[2]) * glow;
+    }
     const mult = pack(mr * ma, mg * ma, mb * ma, ma);
     const add = pack(r.a[0], r.a[1], r.a[2], 0);
     const unit = r.ui ? r.k / 150 : r.k / 150;

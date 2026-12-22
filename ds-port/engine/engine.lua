@@ -188,7 +188,11 @@ end
 function AnimState:GetCurrentFacing() return 0 end
 function AnimState:GetHasBloom() return false end
 function AnimState:GetDesaturation() return 0 end
-quiet(AnimState, "SetBloomEffectHandle ClearBloomEffectHandle SetRayTestOnBB SetErosionParams SetLightOverride SetDesaturation SetSepia SetFilmGrainStrength SetFilmGrainScale SetClickable Shake SetVAnchor SetHAnchor SetScaleMode MoveToBack MoveTo ScaleTo ForceStopWallUpdating ForceStartWallUpdating")
+-- flames and other glowing art are not darkened by the night
+function AnimState:SetBloomEffectHandle() self.bloom = true end
+function AnimState:ClearBloomEffectHandle() self.bloom = nil end
+function AnimState:SetLightOverride(v) self.glow = v end
+quiet(AnimState, "SetRayTestOnBB SetErosionParams SetDesaturation SetSepia SetFilmGrainStrength SetFilmGrainScale SetClickable Shake SetVAnchor SetHAnchor SetScaleMode MoveToBack MoveTo ScaleTo ForceStopWallUpdating ForceStartWallUpdating")
 
 local function updateAnims(dt)
   local fired = {}
@@ -985,6 +989,15 @@ local function pickUI(e, x, y, out)
       local x0 = px - (ha == 1 and 0 or ha == 2 and w or w / 2)
       local y0 = py - (va == 2 and 0 or va == 1 and h or h / 2)
       if x >= x0 and x <= x0 + w and y >= y0 and y <= y0 + h then out[#out + 1] = Ents[e.guid] end
+    elseif e.anim then
+      -- some widgets (save slots among them) are drawn as animations
+      local i = e.anim:info()
+      if i and i[6] then
+        local px, py, sx, sy = ui:resolve()
+        if abs(x - (px + i[4] * sx)) <= i[6] * abs(sx) / 2 and abs(y - (py - i[5] * sy)) <= i[7] * abs(sy) / 2 then
+          out[#out + 1] = Ents[e.guid]
+        end
+      end
     end
   end
 end

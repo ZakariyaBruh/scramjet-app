@@ -18,7 +18,7 @@
   .btn svg { width: 52%; height: 52%; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
   #pad { position: absolute; inset: 0; pointer-events: none; }
   #pad > * { pointer-events: auto; }
-  #stick { position: absolute; left: max(56px, env(safe-area-inset-left)); bottom: calc(62px + env(safe-area-inset-bottom)); width: 150px; height: 150px; border-radius: 50%;
+  #stick { position: absolute; left: max(140px, env(safe-area-inset-left)); bottom: calc(62px + env(safe-area-inset-bottom)); width: 150px; height: 150px; border-radius: 50%;
            background: rgba(20, 16, 12, .25); border: 2px solid rgba(240, 228, 200, .35); touch-action: none; }
   #nub { position: absolute; left: 45px; top: 45px; width: 60px; height: 60px; border-radius: 50%; background: rgba(240, 228, 200, .45); pointer-events: none; }
   #toggle { position: absolute; left: max(12px, env(safe-area-inset-left)); top: max(12px, env(safe-area-inset-top)); width: 56px; height: 56px; }
@@ -38,7 +38,7 @@
   <div class="btn small" data-c="9" aria-label="Zoom in" style="right:92px;top:42%"><svg viewBox="0 0 24 24"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M20 20l-4.800-4.800M10.500 7.500v6M7.500 10.500h6"/></svg></div>
   <div class="btn small" data-c="10" aria-label="Zoom out" style="right:164px;top:42%"><svg viewBox="0 0 24 24"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M20 20l-4.800-4.800M7.500 10.500h6"/></svg></div>
 </div>
-<div id="toggle" class="btn" aria-label="Show or hide touch controls"><svg viewBox="0 0 24 24"><path d="M7 8h10a5 5 0 0 1 4.800 6.500c-.8 2.800-3.300 3.200-5 1L15.500 14h-7l-1.300 1.500c-1.700 2.200-4.2 1.800-5-1A5 5 0 0 1 7 8zM7.500 10v3M6 11.500h3M16 11h.1M17.500 12.500h.1"/></svg></div>
+<div id="toggle" style="display:none" class="btn" aria-label="Show or hide touch controls"><svg viewBox="0 0 24 24"><path d="M7 8h10a5 5 0 0 1 4.800 6.500c-.8 2.800-3.300 3.200-5 1L15.500 14h-7l-1.300 1.500c-1.700 2.200-4.2 1.800-5-1A5 5 0 0 1 7 8zM7.500 10v3M6 11.500h3M16 11h.1M17.500 12.500h.1"/></svg></div>
 <div id="overlay">Loading…</div>
 <script src="lua.js"></script>
 <script src="assets.js"></script>

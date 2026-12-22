@@ -40,7 +40,7 @@ local function anim(e, a, ui, sx, sy, k, depth, wx, wy, wz, rel, scalex, scaley,
   local f = e.follow and e.follow.sym
   push(1, ui, sx, sy, k, depth, id(a.bank), id(a.anim), t, a.loop and 1 or 0, specOf(a),
     scalex * (a.sx or 1), scaley * (a.sy or 1), rel, e.tr and e.tr.faces or 1, a.orient or 0,
-    a.layer, a.sort, a.final, m[1] or 1, m[2] or 1, m[3] or 1, m[4] or 1, ad[1] or 0, ad[2] or 0, ad[3] or 0, ad[4] or 0,
+    a.layer, a.sort, a.final, m[1] or 1, m[2] or 1, m[3] or 1, m[4] or 1, ad[1] or 0, ad[2] or 0, ad[3] or 0, a.bloom and 1 or a.glow or 0,
     wx, wy, wz, rot, e.guid, f and f[1] or 0, f and id(tostring(f[2]):lower()) or 0, f and f[3] or 0, f and f[4] or 0)
 end
 

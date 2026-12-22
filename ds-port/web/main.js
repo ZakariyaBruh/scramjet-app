@@ -176,7 +176,8 @@
   const later = (...fns) => queue.push(fns);
   const toGame = e => { const r = canvas.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (r.bottom - e.clientY) * H / r.height]; };
   const pointer = (x, y) => () => call('web_pointer', x, y);
-  const button = (b, control, down) => () => { call('web_button', b, down ? 1 : 0); press(control, down); if (control === C.PRIMARY) press(C.ACCEPT, down); };
+  // the game itself treats PRIMARY as "accept" in its menus, so one control per button
+  const button = (b, control, down) => () => { call('web_button', b, down ? 1 : 0); press(control, down); };
 
   const touches = new Map();
   canvas.addEventListener('pointerdown', e => {
@@ -259,7 +260,13 @@
   const toggle = document.getElementById('toggle');
   const touchDevice = matchMedia('(pointer: coarse)').matches;
   let showPad = localStorage.dsPad ? localStorage.dsPad === '1' : touchDevice;
-  const applyPad = () => { pad.style.display = showPad ? 'block' : 'none'; toggle.classList.toggle('off', !showPad); };
+  let inPlay = false;
+  // the game buttons only belong on screens where Wilson can be controlled
+  const applyPad = () => {
+    pad.style.display = showPad && inPlay ? 'block' : 'none';
+    toggle.style.display = inPlay ? 'flex' : 'none';
+    toggle.classList.toggle('off', !showPad);
+  };
   applyPad();
   toggle.addEventListener('pointerdown', e => { e.preventDefault(); showPad = !showPad; localStorage.dsPad = showPad ? '1' : '0'; applyPad(); });
   for (const b of pad.querySelectorAll('[data-c]')) {
@@ -313,7 +320,12 @@
     if (window.__ds.capture) { window.__ds.capture = false; window.__ds.dump = Array.from(M.HEAPF32.subarray(p, p + Math.min(n, 400))).map(v => +v.toFixed(2)).join(' ') + ' | n=' + n + ' pending=' + Assets.pending; }
     const s = window.__ds.stats;
     s.frames++; s.lua += t1 - t0; s.ms += performance.now() - t0;
-    if ((ticks += steps) >= 15) { ticks = 0; call('web_info'); }
+    if ((ticks += steps) >= 8) {
+      ticks = 0;
+      call('web_info');
+      const play = info.startsWith('HUD|1') || info.startsWith('MapScreen|1');
+      if (play !== inPlay) { inPlay = play; applyPad(); if (!play) stickMove(0, 0); }
+    }
     if (resetTo !== null) reboot();
   }
 
