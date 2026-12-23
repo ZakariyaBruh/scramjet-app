@@ -23,13 +23,15 @@ instead of 16, which cuts a world's memory by about a third. Unpack Lua into
 ### Small build
 
     OPUS_DIR=<unpacked libopus source> web/build.sh   # adds the Opus and LZMA decoders
-    pip install numpy pillow                          # pillow 11.3 or newer, for AVIF; ffmpeg with libopus too
+    pip install numpy scipy pillow                          # pillow 13 or newer, for AVIF; ffmpeg with libopus too
     python3 tools/shrink.py dist dist-small
 
-This makes a copy about a third of the size. Animations, scripts, tables, colour cubes and
-lookup art stay exact (LZMA). Pictures become AVIF and sound becomes Opus, so those
-two lose a little; `ART` and `SOUND` set how much. Sounds no script can name and the two
-fallback fonts (letters the page never draws) are left out. Compare the two builds with
+This makes a copy about a sixth of the size (it also needs a C compiler). Scripts, tables,
+sprite layouts, colour cubes and lookup art stay exact. The rest loses a little: where animated
+parts are drawn is rounded to under half an art pixel, pictures become AVIF, sound becomes Opus,
+and long ambience loops are cut to 28 seconds with a blended seam. `ART` and `SOUND` set the
+quality. Sounds no script can name, animations no script loads and the two fallback fonts
+(letters the page never draws) are left out. Compare the two builds with
 `tools/checksmall.py dist dist-small` and decode every sound in a browser with
 `tools/soundweb_small.cjs`.
 
@@ -64,10 +66,10 @@ active at a time, chosen on the new game screen.
 
 | | full build | small build |
 |---|---|---|
-| sound | 546 MB (the game's own Vorbis data) | 162 MB (Opus) |
-| art | 295 MB (exact) | 81 MB (AVIF) |
-| animations, scripts, tables | 92 MB | 49 MB (exact) |
-| total, with all three expansions | about 930 MB | 292 MB |
+| sound | 546 MB (the game's own Vorbis data) | 74 MB (Opus) |
+| art | 295 MB (exact) | 50 MB (AVIF) |
+| animations, scripts, tables | 92 MB | 24 MB |
+| total, with all three expansions | about 930 MB | 149 MB |
 
 The full build re-encodes nothing: art and scripts are gzipped and identical art is stored
 once. It needs `DecompressionStream` (Safari and iPadOS 16.4 or newer). The small build

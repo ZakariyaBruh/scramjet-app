@@ -115,10 +115,91 @@ static int columns(const u8 *s, u32 n, u8 *d) {
   return at == all && (u32)(o - d) == n - 4;
 }
 
+/* ---- animations whose positions animpack.c wrote */
+#include "animmodel.h"
+static int abit(Bit *p) {
+  u32 bound; int b;
+  norm();
+  bound = (range >> 12) * chance(p);
+  if (code < bound) { range = bound; b = 0; } else { range -= bound; code -= bound; b = 1; }
+  learn(p, b);
+  return b;
+}
+static int number(Model *m, int ctx) {
+  int n = 0, i, t = 1, neg; u32 a = 1;
+  for (i = 0; i < 5; i++) t = t * 2 + abit(&m->size[ctx][t]);
+  n = t - 32;
+  if (!n) return 0;
+  neg = abit(&m->sign[ctx]);
+  for (i = n - 2, t = 1; i >= 0; i--) {
+    int b;
+    if (n - 2 - i < 3) { b = abit(&m->top[n][t]); t = t * 2 + b; }
+    else { norm(); range >>= 1; b = code >= range; if (b) code -= range; }
+    a = a << 1 | b;
+  }
+  return neg ? -(int)a : (int)a;
+}
+/* s: the exact parts (records, then four columns: art, its frame, layer, depth); moves: the coded positions */
+static int motion(const u8 *s, u32 n, const u8 *moves, u32 size, u8 *d) {
+  u32 heads = word(s), all = (n - 4 - heads) / 16, at = 0, anims, a, frame = 0, i;
+  const u8 *h = s + 4, *c = h + heads; u8 *o = d;
+  reset();
+  in = moves + 1; in_end = moves + size; bad = 0; range = 0xffffffffu; code = 0;
+  for (i = 0; i < 4; i++) code = code << 8 | *in++;
+  anims = word(h + 20); COPY(24);
+  for (a = 0; a < anims; a++) {
+    u32 nf, f; COPY(4 + word(h) + 9); nf = word(h); COPY(4);
+    for (f = 0; f < nf; f++) {
+      u32 ne, e; frame++; COPY(16); COPY(4 + 4 * word(h)); ne = word(h); COPY(4);
+      if (at + ne > all || bad) return 0;
+      for (e = 0; e < ne; e++, at++, o += 40) {
+        u32 *w = (u32 *)o; int k, v[6], big = 0; Part *t;      /* wasm allows unaligned words */
+        for (k = 0; k < 4; k++) w[k < 3 ? k : 9] = word(c + 4 * (all * k + at));
+        t = find(w[0], w[2], frame);
+        for (k = 0; k < 6; k++) { int r = number(&model[k], context(t, k, big)); v[k] = guess(t, frame, k, v) + r; big = carry(big, r); ((float *)o)[3 + k] = (float)v[k] / (k < 4 ? STEP_M : STEP_T); }
+        store(t, frame, v);
+      }
+    }
+  }
+  COPY((u32)(s + 4 + heads - h));
+  return at == all && used != PARTS ? (int)(o - d) : 0;
+}
+
+/* records of so many words that were pulled apart word by word */
+static u8 *zip(u8 *o, const u8 *s, u32 n, u32 words) {
+  u32 i, k;
+  for (i = 0; i < n; i++) for (k = 0; k < words; k++) { *(u32 *)o = word(s + 4 * (n * k + i)); o += 4; }
+  return o;
+}
+/* build.bin: names, all symbols, their frames by column, then the art's six-cornered pieces by column */
+static int pieces(const u8 *s, u32 size, u8 *d) {
+  const u8 *h = s, *end = s + size, *sym, *fr; u8 *o = d; u32 ns, i, k, n, all = 0, at = 0, nv;
+  ns = word(h + 8); COPY(16); COPY(4 + word(h)); n = word(h); COPY(4);
+  for (i = 0; i < n; i++) COPY(4 + word(h));
+  sym = h; fr = h + 8 * ns;
+  for (i = 0; i < ns; i++) all += word(sym + 8 * i + 4);
+  if (fr + 32 * all + 4 > end) return 0;
+  for (i = 0; i < ns; i++) {
+    h = sym + 8 * i; n = word(h + 4); COPY(8);
+    for (; n--; at++) for (k = 0; k < 8; k++) { *(u32 *)o = word(fr + 4 * (all * k + at)); o += 4; }
+  }
+  h = fr + 32 * all; nv = word(h); COPY(4);
+  if (h + 24 * nv > end) return 0;
+  o = zip(o, h, nv / 6, 36); h += 24 * nv;
+  COPY((u32)(end - h));
+  return (u32)(o - d) == size;
+}
+
 EXPORT("base") u8 *base(void) { return &__heap_base; }
 /* src: the packed file; tmp: room for the raw size + 4; out: likewise. Returns the result's place, or 0. */
 EXPORT("run") u8 *run(const u8 *src, u32 size, u8 *tmp, u8 *out) {
-  u32 n = word(src + 4); int kind = src[3], p = src[8];
+  u32 n = word(src + 4), body, packed; int kind = src[3], p = src[8];
+  if (kind == 2) {
+    body = word(src + 9); packed = word(src + 13);
+    if (body > n + 4 || packed > size - 17 || !lzma(src + 17, packed, tmp, body, p % 9, p / 9 % 5, p / 45)) return 0;
+    return (u32)motion(tmp, body, src + 17 + packed, size - 17 - packed, out) == n ? out : 0;
+  }
+  if (kind == 3) return lzma(src + 9, size - 9, tmp, n, p % 9, p / 9 % 5, p / 45) && pieces(tmp, n, out) ? out : 0;
   if (!lzma(src + 9, size - 9, tmp, kind ? n + 4 : n, p % 9, p / 9 % 5, p / 45)) return 0;
   if (!kind) return tmp;
   return columns(tmp, n + 4, out) ? out : 0;

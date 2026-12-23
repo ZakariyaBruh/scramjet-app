@@ -12,7 +12,7 @@ emcc -O2 -I"${STB_DIR:-/usr/include/stb}" vorbisdec.c -o "${1:-.}/vorbis.js" \
   -sEXPORTED_FUNCTIONS=_vorbis_decode,_malloc,_free -sEXPORTED_RUNTIME_METHODS=HEAPU8,HEAP16,HEAP32
 
 # for the small build (tools/shrink.py): LZMA, and Opus from an unpacked libopus source tree in OPUS_DIR
-emcc -O3 --no-entry -s STANDALONE_WASM=1 -s ALLOW_MEMORY_GROWTH=1 -s TOTAL_STACK=16KB -s INITIAL_MEMORY=1MB unpack.c -o "${1:-.}/unpack.wasm"
+emcc -O3 --no-entry -s STANDALONE_WASM=1 -s ALLOW_MEMORY_GROWTH=1 -s TOTAL_STACK=16KB -s INITIAL_MEMORY=2MB unpack.c -o "${1:-.}/unpack.wasm"
 if [ -n "$OPUS_DIR" ]; then
   O=$(cat "$OPUS_DIR"/celt_sources.mk "$OPUS_DIR"/silk_sources.mk "$OPUS_DIR"/opus_sources.mk | tr -d '\\' | awk '/^[A-Z]/{want=/^(CELT_SOURCES|SILK_SOURCES|SILK_SOURCES_FLOAT|OPUS_SOURCES|OPUS_SOURCES_FLOAT) /} want' | grep -oE '[a-zA-Z0-9_/]+\.c' | sed "s#^#$OPUS_DIR/#")
   emcc -O3 -w -DOPUS_BUILD -DVAR_ARRAYS -DHAVE_LRINT -DHAVE_LRINTF '-DPACKAGE_VERSION="opus"' -I"$OPUS_DIR/include" -I"$OPUS_DIR/celt" -I"$OPUS_DIR/silk" -I"$OPUS_DIR/silk/float" -I"$OPUS_DIR" \
