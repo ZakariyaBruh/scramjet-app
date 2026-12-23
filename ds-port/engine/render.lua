@@ -231,7 +231,7 @@ return function()
     for e, l in pairs(E.lights) do
       if e.tr and not e.gone then
         local x, _, z = e.tr:world()
-        if abs(x - cx) < 80 and abs(z - cz) < 80 then local i, k, reach = l:Shape()
+        if not e.asleep and abs(x - cx) < 48 and abs(z - cz) < 48 then local i, k, reach = l:Shape()
           push(6, x, z, l.r, i, l.col[1], l.col[2], l.col[3], k, reach) end
       end
     end

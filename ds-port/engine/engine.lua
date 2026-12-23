@@ -455,21 +455,26 @@ local function newLight(e)   -- a new light starts switched on, as in the real e
   lights[e] = l
   return l
 end
-function Light:Enable(v) self.on = v and true or false; lights[self.e] = self.on and self or nil end
+function Light:Enable(v) self.on = v and true or false; lights[self.e] = self.on and self or nil; if E.lightsChanged then E.lightsChanged() end end
 function Light:IsEnabled() return self.on end
-function Light:SetRadius(r) self.r = r end
+function Light:SetRadius(r) self.r = r; self.si = nil end
 function Light:GetRadius() return self.r end
 -- Brightness at distance d is intensity^((d/radius)^(1/falloff)), the shape of the
 -- game's lighting shader; the light is dropped once that falls below CUT.
 local CUT = 0.05
-function Light:Shape()
-  local i, f = max(0.01, min(0.97, self.i)), max(0.1, self.f)
-  return i, 1 / f, self.r * (math.log(CUT) / math.log(i)) ^ f
+function Light:Shape()   -- kept until a setting changes: this is asked for constantly
+  local i = self.si
+  if not i then
+    local f = max(0.1, self.f)
+    i = max(0.01, min(0.97, self.i))
+    self.si, self.sk, self.reach = i, 1 / f, self.r * (math.log(CUT) / math.log(i)) ^ f
+  end
+  return i, self.sk, self.reach
 end
 function Light:GetCalculatedRadius() local _, _, reach = self:Shape(); return reach end
-function Light:SetIntensity(i) self.i = i end
+function Light:SetIntensity(i) self.i = i; self.si = nil end
 function Light:GetIntensity() return self.i end
-function Light:SetFalloff(f) self.f = f end
+function Light:SetFalloff(f) self.f = f; self.si = nil end
 function Light:GetFalloff() return self.f end
 function Light:SetColour(r, g, b) self.col = { r, g, b } end
 function Light:GetColour() return self.col[1], self.col[2], self.col[3] end
@@ -478,14 +483,33 @@ function Light:GetDisableOnSceneRemoval() return self.dis ~= false end
 
 local ambient = { 1, 1, 1 }
 E.ambient = ambient
+-- Thousands of lights can be on at once (the Darkness chapter fills the map with
+-- fireflies), so each frame the awake ones are gathered once, with their reach.
+local near_lights, near_n, near_time = {}, 0, -1
+local function gather()
+  near_time, near_n = E.time, 0
+  for e, l in pairs(lights) do
+    if e.tr and not e.asleep and not e.gone then
+      local i, k, reach = l:Shape()
+      local lx, _, lz = e.tr:world()
+      local n = near_n
+      near_lights[n + 1], near_lights[n + 2], near_lights[n + 3] = lx, lz, reach * reach
+      near_lights[n + 4], near_lights[n + 5], near_lights[n + 6] = i, k, l.r
+      near_n = n + 6
+    end
+  end
+end
+function E.lightsChanged() near_time = -1 end
 local function lightAt(x, z)
   local v = 0.299 * ambient[1] + 0.587 * ambient[2] + 0.114 * ambient[3]
-  for e, l in pairs(lights) do
-    if e.tr and not e.asleep then    -- hundreds of far-off fireflies glow at night
-      local lx, _, lz = e.tr:world()
-      local d = sqrt((x - lx) ^ 2 + (z - lz) ^ 2)
-      local i, k, reach = l:Shape()
-      if d < reach and not e.gone then v = v + (i ^ ((d / l.r) ^ k) - CUT) / (1 - CUT) end
+  if near_time ~= E.time then gather() end
+  local t = near_lights
+  for n = 1, near_n, 6 do
+    local dx, dz = x - t[n], z - t[n + 1]
+    local d2 = dx * dx + dz * dz
+    if d2 < t[n + 2] then
+      v = v + (t[n + 3] ^ ((sqrt(d2) / t[n + 5]) ^ t[n + 4]) - CUT) / (1 - CUT)
+      if v >= 1 then break end   -- already as bright as it gets
     end
   end
   return v
