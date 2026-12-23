@@ -38,6 +38,8 @@ local function anim(e, a, ui, sx, sy, k, depth, wx, wy, wz, rel, scalex, scaley,
   if a.loop and not a.paused then t = (E.time - (a.t0 or 0)) * a.speed else t = a.t end
   local m, ad = a.mult or white, a.add or black
   local f = e.follow and e.follow.sym
+  local sh = a.shade
+  if sh and sh < 1 then m = { (m[1] or 1) * sh, (m[2] or 1) * sh, (m[3] or 1) * sh, m[4] } end
   push(1, ui, sx, sy, k, depth, id(a.bank), id(a.anim), t, a.loop and 1 or 0, specOf(a),
     scalex * (a.sx or 1), scaley * (a.sy or 1), rel, e.tr and e.tr.faces or 1, a.orient or 0,
     a.layer, a.sort, a.final, m[1] or 1, m[2] or 1, m[3] or 1, m[4] or 1, ad[1] or 0, ad[2] or 0, ad[3] or 0, a.bloom and 1 or a.glow or 0,
@@ -102,9 +104,19 @@ local function world()
 end
 
 -- the map screen: explored tiles and icons, resent only when something changed
-local sentrev, lasticons = -1, -10
+local sentrev, lasticons, sentplan, sentlayers = -1, -10, nil, nil
 local function minimap(mm)
   local m = E.map
+  if host.mapplan then
+    local plan = mm.plan
+    if (plan and plan.rev) ~= (sentplan and sentplan.rev) then sentplan = plan; host.mapplan(plan and mm:PlanText() or "") end
+  end
+  if host.maplayers and mm.layers and sentlayers ~= mm.layers then
+    sentlayers, sentrev = mm.layers, -1
+    local out = {}
+    for _, l in ipairs(mm.layers) do out[#out + 1] = l.tile .. "," .. l.noise end
+    host.maplayers(table.concat(out, ";"))
+  end
   if m.seenrev ~= sentrev then
     sentrev = m.seenrev
     local out, chunk = {}, {}
@@ -129,6 +141,7 @@ local function minimap(mm)
     host.mapicons(table.concat(icons, ";"))
   end
   local p = E.center
+  if m.room and mm.outside and mm.outside[1] then p = { mm.outside[1], 0, mm.outside[2] } end   -- indoors: where we came in
   host.mapview(string.format("%f %f %f %f %f %f", p[1], p[3], TheCamera.heading, mm.zoom or 1, mm.ox or 0, mm.oy or 0))
 end
 
@@ -216,6 +229,35 @@ local function ground()
   end
 end
 
+-- standing water (Shipwrecked), resent when it changes or the view moves on
+local floodrev, floodx, floodz, floodat = -1, 0, 0, 0
+local function flood()
+  local f = E.flooding
+  if not (f and f.layer and host.flood) or f.e.gone then return end
+  local x, z = E.center[1], E.center[3]
+  if f.rev == floodrev and abs(x - floodx) < 16 and abs(z - floodz) < 16 or abs(E.time - floodat) < 0.1 then return end
+  floodrev, floodx, floodz, floodat = f.rev, x, z, E.time
+  local x0, y0, n, cells = f:Window(x, z, 48)
+  host.flood(string.format("%d %d %d\n%s\n%s", x0, y0, n, f.layer.atlas, f.layer.noise), cells)
+end
+
+-- what lies round the ground: a room's shell, or the waves, clouds and leaf shade outside
+local function scene(cx, cz)
+  local I = E.interior
+  local room, rx, rz = I.room()
+  if room then
+    push(11, id(room.walls), id(room.floor), rx, rz, room.width, room.height, room.depth)
+    return
+  end
+  local b = I.band
+  if b and b.tex and b.e and not b.e.gone then push(9, id(b.tex), b.u or 13.5, b.step or 2.5, b.w or 80, b.h or 3.5) end
+  local c = I.canopy
+  if c.on and c.tex then
+    push(12, id(c.tex))
+    I.leaves(function(...) push(10, ...) end, cx, cz)
+  end
+end
+
 return function()
   host.begin()
   local cam = E.cam
@@ -231,6 +273,7 @@ return function()
     c1[1], c1[2], c1[3], c1[4], c2[1], c2[2], c2[3], c2[4], c3[1], c3[2], c3[3], c3[4])
   if ingame then
     ground()
+    flood()
     local cx, cz = E.center[1], E.center[3]
     for e, l in pairs(E.lights) do
       if e.tr and not e.gone then
@@ -239,6 +282,7 @@ return function()
           push(6, x, z, l.r, i, l.col[1], l.col[2], l.col[3], k, reach) end
       end
     end
+    scene(cx, cz)
     world()
     particles()
   end

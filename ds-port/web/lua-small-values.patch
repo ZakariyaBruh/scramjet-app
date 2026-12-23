@@ -1,0 +1,239 @@
+diff -ru a/src/lobject.c b/src/lobject.c
+--- a/src/lobject.c	2026-12-23 09:29:18.072577410 +0000
++++ b/src/lobject.c	2026-12-23 09:29:51.641319966 +0000
+@@ -24,7 +24,7 @@
+ 
+ 
+ 
+-const TValue luaO_nilobject_ = {{NULL}, LUA_TNIL};
++const TValue luaO_nilobject_ = {.i = {{NULL}, mktag(LUA_TNIL)}};
+ 
+ 
+ /*
+diff -ru a/src/lobject.h b/src/lobject.h
+--- a/src/lobject.h	2026-12-23 09:29:18.071964128 +0000
++++ b/src/lobject.h	2026-12-23 09:29:18.094329549 +0000
+@@ -54,51 +54,50 @@
+ 
+ 
+ /*
+-** Union of all Lua values
++** Tagged values, eight bytes each. A number is stored as it is; everything else hides
++** in the bit patterns of a NaN that arithmetic never produces: the high word holds a
++** mark and the type, the low word the pointer or boolean. (Lua 5.2 has the same option.)
++** 32-bit little-endian targets only, which WebAssembly is.
+ */
+ typedef union {
+   GCObject *gc;
+   void *p;
+-  lua_Number n;
+   int b;
+ } Value;
+ 
+-
+-/*
+-** Tagged Values
+-*/
+-
+-#define TValuefields	Value value; int tt
+-
+-typedef struct lua_TValue {
+-  TValuefields;
++typedef union __attribute__((packed, aligned(4))) lua_TValue {
++  lua_Number n;
++  struct { Value v; int tag; } i;
+ } TValue;
+ 
++#define NANMARK		0x7FF7A500
++#define mktag(t)	(NANMARK | (t))
++#define tagis(o,t)	((o)->i.tag == mktag(t))
+ 
+ /* Macros to test type */
+-#define ttisnil(o)	(ttype(o) == LUA_TNIL)
+-#define ttisnumber(o)	(ttype(o) == LUA_TNUMBER)
+-#define ttisstring(o)	(ttype(o) == LUA_TSTRING)
+-#define ttistable(o)	(ttype(o) == LUA_TTABLE)
+-#define ttisfunction(o)	(ttype(o) == LUA_TFUNCTION)
+-#define ttisboolean(o)	(ttype(o) == LUA_TBOOLEAN)
+-#define ttisuserdata(o)	(ttype(o) == LUA_TUSERDATA)
+-#define ttisthread(o)	(ttype(o) == LUA_TTHREAD)
+-#define ttislightuserdata(o)	(ttype(o) == LUA_TLIGHTUSERDATA)
++#define ttisnil(o)	tagis(o, LUA_TNIL)
++#define ttisnumber(o)	(((o)->i.tag & 0xffffff00) != NANMARK)
++#define ttisstring(o)	tagis(o, LUA_TSTRING)
++#define ttistable(o)	tagis(o, LUA_TTABLE)
++#define ttisfunction(o)	tagis(o, LUA_TFUNCTION)
++#define ttisboolean(o)	tagis(o, LUA_TBOOLEAN)
++#define ttisuserdata(o)	tagis(o, LUA_TUSERDATA)
++#define ttisthread(o)	tagis(o, LUA_TTHREAD)
++#define ttislightuserdata(o)	tagis(o, LUA_TLIGHTUSERDATA)
+ 
+ /* Macros to access values */
+-#define ttype(o)	((o)->tt)
+-#define gcvalue(o)	check_exp(iscollectable(o), (o)->value.gc)
+-#define pvalue(o)	check_exp(ttislightuserdata(o), (o)->value.p)
+-#define nvalue(o)	check_exp(ttisnumber(o), (o)->value.n)
+-#define rawtsvalue(o)	check_exp(ttisstring(o), &(o)->value.gc->ts)
++#define ttype(o)	(ttisnumber(o) ? LUA_TNUMBER : ((o)->i.tag & 0xff))
++#define gcvalue(o)	check_exp(iscollectable(o), (o)->i.v.gc)
++#define pvalue(o)	check_exp(ttislightuserdata(o), (o)->i.v.p)
++#define nvalue(o)	check_exp(ttisnumber(o), (o)->n)
++#define rawtsvalue(o)	check_exp(ttisstring(o), &(o)->i.v.gc->ts)
+ #define tsvalue(o)	(&rawtsvalue(o)->tsv)
+-#define rawuvalue(o)	check_exp(ttisuserdata(o), &(o)->value.gc->u)
++#define rawuvalue(o)	check_exp(ttisuserdata(o), &(o)->i.v.gc->u)
+ #define uvalue(o)	(&rawuvalue(o)->uv)
+-#define clvalue(o)	check_exp(ttisfunction(o), &(o)->value.gc->cl)
+-#define hvalue(o)	check_exp(ttistable(o), &(o)->value.gc->h)
+-#define bvalue(o)	check_exp(ttisboolean(o), (o)->value.b)
+-#define thvalue(o)	check_exp(ttisthread(o), &(o)->value.gc->th)
++#define clvalue(o)	check_exp(ttisfunction(o), &(o)->i.v.gc->cl)
++#define hvalue(o)	check_exp(ttistable(o), &(o)->i.v.gc->h)
++#define bvalue(o)	check_exp(ttisboolean(o), (o)->i.v.b)
++#define thvalue(o)	check_exp(ttisthread(o), &(o)->i.v.gc->th)
+ 
+ #define l_isfalse(o)	(ttisnil(o) || (ttisboolean(o) && bvalue(o) == 0))
+ 
+@@ -106,53 +105,53 @@
+ ** for internal debug only
+ */
+ #define checkconsistency(obj) \
+-  lua_assert(!iscollectable(obj) || (ttype(obj) == (obj)->value.gc->gch.tt))
++  lua_assert(!iscollectable(obj) || (ttype(obj) == (obj)->i.v.gc->gch.tt))
+ 
+ #define checkliveness(g,obj) \
+   lua_assert(!iscollectable(obj) || \
+-  ((ttype(obj) == (obj)->value.gc->gch.tt) && !isdead(g, (obj)->value.gc)))
++  ((ttype(obj) == (obj)->i.v.gc->gch.tt) && !isdead(g, (obj)->i.v.gc)))
+ 
+ 
+ /* Macros to set values */
+-#define setnilvalue(obj) ((obj)->tt=LUA_TNIL)
++#define setnilvalue(obj) ((obj)->i.tag=mktag(LUA_TNIL))
+ 
+ #define setnvalue(obj,x) \
+-  { TValue *i_o=(obj); i_o->value.n=(x); i_o->tt=LUA_TNUMBER; }
++  { TValue *i_o=(obj); i_o->n=(x); }
+ 
+ #define setpvalue(obj,x) \
+-  { TValue *i_o=(obj); i_o->value.p=(x); i_o->tt=LUA_TLIGHTUSERDATA; }
++  { TValue *i_o=(obj); i_o->i.v.p=(x); i_o->i.tag=mktag(LUA_TLIGHTUSERDATA); }
+ 
+ #define setbvalue(obj,x) \
+-  { TValue *i_o=(obj); i_o->value.b=(x); i_o->tt=LUA_TBOOLEAN; }
++  { TValue *i_o=(obj); i_o->i.v.b=(x); i_o->i.tag=mktag(LUA_TBOOLEAN); }
+ 
+ #define setsvalue(L,obj,x) \
+   { TValue *i_o=(obj); \
+-    i_o->value.gc=cast(GCObject *, (x)); i_o->tt=LUA_TSTRING; \
++    i_o->i.v.gc=cast(GCObject *, (x)); i_o->i.tag=mktag(LUA_TSTRING); \
+     checkliveness(G(L),i_o); }
+ 
+ #define setuvalue(L,obj,x) \
+   { TValue *i_o=(obj); \
+-    i_o->value.gc=cast(GCObject *, (x)); i_o->tt=LUA_TUSERDATA; \
++    i_o->i.v.gc=cast(GCObject *, (x)); i_o->i.tag=mktag(LUA_TUSERDATA); \
+     checkliveness(G(L),i_o); }
+ 
+ #define setthvalue(L,obj,x) \
+   { TValue *i_o=(obj); \
+-    i_o->value.gc=cast(GCObject *, (x)); i_o->tt=LUA_TTHREAD; \
++    i_o->i.v.gc=cast(GCObject *, (x)); i_o->i.tag=mktag(LUA_TTHREAD); \
+     checkliveness(G(L),i_o); }
+ 
+ #define setclvalue(L,obj,x) \
+   { TValue *i_o=(obj); \
+-    i_o->value.gc=cast(GCObject *, (x)); i_o->tt=LUA_TFUNCTION; \
++    i_o->i.v.gc=cast(GCObject *, (x)); i_o->i.tag=mktag(LUA_TFUNCTION); \
+     checkliveness(G(L),i_o); }
+ 
+ #define sethvalue(L,obj,x) \
+   { TValue *i_o=(obj); \
+-    i_o->value.gc=cast(GCObject *, (x)); i_o->tt=LUA_TTABLE; \
++    i_o->i.v.gc=cast(GCObject *, (x)); i_o->i.tag=mktag(LUA_TTABLE); \
+     checkliveness(G(L),i_o); }
+ 
+ #define setptvalue(L,obj,x) \
+   { TValue *i_o=(obj); \
+-    i_o->value.gc=cast(GCObject *, (x)); i_o->tt=LUA_TPROTO; \
++    i_o->i.v.gc=cast(GCObject *, (x)); i_o->i.tag=mktag(LUA_TPROTO); \
+     checkliveness(G(L),i_o); }
+ 
+ 
+@@ -160,7 +159,7 @@
+ 
+ #define setobj(L,obj1,obj2) \
+   { const TValue *o2=(obj2); TValue *o1=(obj1); \
+-    o1->value = o2->value; o1->tt=o2->tt; \
++    *o1 = *o2; \
+     checkliveness(G(L),o1); }
+ 
+ 
+@@ -183,10 +182,10 @@
+ #define setobj2n	setobj
+ #define setsvalue2n	setsvalue
+ 
+-#define setttype(obj, tt) (ttype(obj) = (tt))
++#define setttype(obj, tt) ((obj)->i.tag = mktag(tt))
+ 
+ 
+-#define iscollectable(o)	(ttype(o) >= LUA_TSTRING)
++#define iscollectable(o)	((unsigned)((o)->i.tag - mktag(LUA_TSTRING)) < 0x40u)
+ 
+ 
+ 
+@@ -312,8 +311,8 @@
+ } Closure;
+ 
+ 
+-#define iscfunction(o)	(ttype(o) == LUA_TFUNCTION && clvalue(o)->c.isC)
+-#define isLfunction(o)	(ttype(o) == LUA_TFUNCTION && !clvalue(o)->c.isC)
++#define iscfunction(o)	(ttisfunction(o) && clvalue(o)->c.isC)
++#define isLfunction(o)	(ttisfunction(o) && !clvalue(o)->c.isC)
+ 
+ 
+ /*
+@@ -322,7 +321,7 @@
+ 
+ typedef union TKey {
+   struct {
+-    TValuefields;
++    TValue key;
+     struct Node *next;  /* for chaining */
+   } nk;
+   TValue tvk;
+diff -ru a/src/ltable.c b/src/ltable.c
+--- a/src/ltable.c	2026-12-23 09:29:18.071916744 +0000
++++ b/src/ltable.c	2026-12-23 09:29:51.640574940 +0000
+@@ -73,8 +73,8 @@
+ #define dummynode		(&dummynode_)
+ 
+ static const Node dummynode_ = {
+-  {{NULL}, LUA_TNIL},  /* value */
+-  {{{NULL}, LUA_TNIL, NULL}}  /* key */
++  {.i = {{NULL}, mktag(LUA_TNIL)}},  /* value */
++  {{{.i = {{NULL}, mktag(LUA_TNIL)}}, NULL}}  /* key */
+ };
+ 
+ 
+@@ -422,7 +422,7 @@
+       mp = n;
+     }
+   }
+-  gkey(mp)->value = key->value; gkey(mp)->tt = key->tt;
++  *key2tval(mp) = *key;
+   luaC_barriert(L, t, key);
+   lua_assert(ttisnil(gval(mp)));
+   return gval(mp);
+diff -ru a/src/ltable.h b/src/ltable.h
+--- a/src/ltable.h	2026-12-23 09:29:18.071979444 +0000
++++ b/src/ltable.h	2026-12-23 09:29:51.639915006 +0000
+@@ -11,7 +11,7 @@
+ 
+ 
+ #define gnode(t,i)	(&(t)->node[i])
+-#define gkey(n)		(&(n)->i_key.nk)
++#define gkey(n)		(&(n)->i_key.tvk)
+ #define gval(n)		(&(n)->i_val)
+ #define gnext(n)	((n)->i_key.nk.next)
+ 

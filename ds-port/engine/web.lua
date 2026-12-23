@@ -18,8 +18,12 @@ local host = {
   begin = br_begin,
   str = function(i, s) br_host("str", tostring(i), s) end,
   text = function(s) return br_host("text", s) end,
+  flood = function(head, cells) br_host("flood", head, cells) end,
   mapfog = function(w, h, tiles) br_host("mapfog", w .. " " .. h, tiles) end,
   mapicons = function(list) br_host("mapicons", list) end,
+  visit = function(url) br_host("visit", url) end,
+  maplayers = function(t) br_host("maplayers", t) end,
+  mapplan = function(t) br_host("mapplan", t) end,
   mapview = function(v) br_host("mapview", v) end,
   map = function(w, h, tiles, layers, roads) br_host("map", w .. " " .. h .. "\n" .. layers .. "\n" .. roads, tiles) end,
 }

@@ -3,7 +3,7 @@ const { chromium } = require('playwright');
 const fs = require('fs');
 const S = (process.env.DSPORT_WORK || '.') + '/';
 (async () => {
-  const ctx = await chromium.launchPersistentContext(S + 'build/profile', {
+  const ctx = await chromium.launchPersistentContext(S + 'build/' + (process.env.DSPROFILE || 'profile'), {
     viewport: { width: 1080, height: 810 }, deviceScaleFactor: 1,
     args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'],
   });

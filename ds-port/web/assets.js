@@ -108,7 +108,7 @@ const Assets = (() => {
     const { comp, mips } = ktexInfo(b);
     let level = 0;
     // world sprites are drawn well below native size, so the second mip is plenty and costs a quarter
-    if (opts.half && mips.length > 1 && Math.max(mips[0].w, mips[0].h) >= 512) level = 1;
+    if (opts.half && !opts.sharp && mips.length > 1 && Math.max(mips[0].w, mips[0].h) >= 512) level = 1;
     const m = mips[level];
     const data = b.subarray(m.off, m.off + m.size);
     let px = data;
@@ -129,7 +129,7 @@ const Assets = (() => {
     if (mip) gl.generateMipmap(gl.TEXTURE_2D);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mip ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    return { tex: t, w: mips[0].w, h: mips[0].h, bytes: m.w * m.h * 4 * (mip ? 1.34 : 1) };
+    return { tex: t, soft: level === 1, w: mips[0].w, h: mips[0].h, bytes: m.w * m.h * 4 * (mip ? 1.34 : 1) };
   }
 
   // returns the texture if it is ready, otherwise starts loading it and returns null
@@ -137,6 +137,17 @@ const Assets = (() => {
     let e = textures.get(url);
     if (e) {
       e.used = frameNo;
+      if (e.soft && opts.sharp && !e.busy) {   // seen from close by: swap in the full-size picture
+        e.busy = true;
+        pending++;
+        fetchBytes(url).then(b => {
+          if (textures.get(url) !== e) return;
+          gl.deleteTexture(e.tex);
+          texBytes -= e.bytes;
+          Object.assign(e, upload(b, opts));
+          texBytes += e.bytes;
+        }).catch(() => {}).finally(() => { pending--; e.busy = false; });
+      }
       return e.tex ? e : null;
     }
     e = { used: frameNo };

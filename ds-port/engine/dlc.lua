@@ -12,10 +12,10 @@ local function folder(i) return string.format("DLC%04d/", i) end
 for i = 1, 3 do M.installed[i] = exists(folder(i) .. "scripts/DLC" .. string.format("%04d", i) .. ".lua") end
 
 -- list: the enabled DLC numbers as a string such as "1". nil, before anything has been
--- chosen, means the first installed one: the expansions cannot all share one world.
+-- chosen, means the newest installed one: the expansions cannot all share one world.
 function M.set(list)
   if list == nil then
-    for i = 3, 1, -1 do if M.installed[i] then list = tostring(i) end end
+    for i = 1, 3 do if M.installed[i] then list = tostring(i) end end
   end
   for i = 1, 3 do M.on[i] = M.installed[i] and list ~= nil and list:find(tostring(i), 1, true) ~= nil or false end
 end

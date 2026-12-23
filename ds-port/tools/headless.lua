@@ -6,7 +6,9 @@ local BUILD = os.getenv("DSPORT_BUILD") or (ROOT .. "/build")
 local stage, worldfile, seconds = arg[1] or "new", arg[2], tonumber(arg[3]) or 10
 local rawprint, rawos, rawio = print, os, io
 local rawloadfile = loadfile
-local STATE = BUILD .. "/headless_state.lua"
+loadfile_raw, PLAYDIR = loadfile, ROOT .. "/tools"
+local STATE = os.getenv("STATE") or BUILD .. "/headless_state.lua"
+local TMP = os.getenv("STATE") and STATE .. ".gen" or BUILD .. "/genparam"
 local store, params = {}, nil
 if stage ~= "new" then
   local t = assert(rawloadfile(STATE))()
@@ -24,16 +26,16 @@ local host = {
   end,
   generate = function(genparam)
     if os.getenv("GEN") then   -- generate for real (caves, adventure), from the game data folder
-      local pf, wf = BUILD .. "/genparam.json", BUILD .. "/genworld_out.lua"
+      local pf, wf = TMP .. ".json", TMP .. "_out.lua"
       local h = assert(rawio.open(pf, "wb")); h:write(genparam); h:close()
       rawio.write("generating " .. genparam:sub(1, 200) .. "\n")
       for try = 1, 4 do
-        if rawos.execute(string.format("lua5.1 %s/tools/gen.lua %d %s %s > %s/gen.log 2>&1", ROOT, os.time() % 100000 + try, wf, pf, BUILD)) == 0 then
+        if rawos.execute(string.format("lua5.1 %s/tools/gen.lua %d %s %s > %s.log 2>&1", ROOT, os.time() % 100000 + try, wf, pf, TMP)) == 0 then
           local h = assert(rawio.open(wf, "rb")); local w = h:read("*a"); h:close()
           return w
         end
       end
-      error("world generation failed, see gen.log in the build folder")
+      error("world generation failed, see the .log beside the saved state")
     end
     local h = assert(rawio.open(worldfile, "rb"))
     local world = h:read("*a"); h:close()

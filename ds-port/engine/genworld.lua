@@ -2,7 +2,7 @@
 local br_host = br_host
 local genparam, seed = ...
 PLATFORM, BRANCH, CONFIGURATION, APP_REGION = "WIN32_STEAM", "release", "PRODUCTION", "SCEA"
-APP_VERSION, APP_BUILD_DATE, APP_BUILD_TIME = "port", "", ""
+APP_VERSION, APP_BUILD_DATE, APP_BUILD_TIME = "999999", "", ""
 local W = assert(loadfile("/engine/worldsim.lua"))()
 WorldSim = setmetatable({}, { __index = function(t, k) local f = W[k]; assert(f, "WorldSim missing: " .. tostring(k)); t[k] = f; return f end })
 function getrealtime() return seed end

@@ -1,5 +1,6 @@
 // Page glue: boots Lua, keeps saves, runs the loop and turns input into game controls.
 'use strict';
+const BUILD = window.BUILD || '';   // set by the build: changes whenever the code does
 
 (() => {
   const canvas = document.getElementById('game');
@@ -95,13 +96,17 @@
       case 'erase': saves.delete(a); persist(a, null); break;
       case 'time': M._br_return_number(state, Math.floor(performance.now())); break;
       case 'sound': Sound.event(a.split('\n')); break;
+      case 'visit': if (/^https?:\/\//.test(a)) window.open(a, '_blank', 'noopener'); break;
       case 'reset': resetTo = a; break;
       case 'dlc': Assets.use(indexes[a] || indexes['']); break;
       case 'info': info = a; break;
       case 'result': genResult = latin1(aPtr, alen); break;
       case 'generate': retString(state, generate(a)); break;
+      case 'flood': Renderer.setFlood(a, M.HEAPU8.slice(bPtr, bPtr + blen)); break;
       case 'mapfog': { const [w, h] = a.split(' ').map(Number); MapView.fog(w, h, M.HEAPU8.slice(bPtr, bPtr + blen)); break; }
+      case 'maplayers': MapView.layers(a); break;
       case 'mapicons': MapView.icons(a); break;
+      case 'mapplan': MapView.plan(a); break;
       case 'mapview': MapView.view(a); break;
     }
   }
@@ -122,8 +127,8 @@
 
   // ---------------------------------------------------------------- boot
   async function loadScripts() {
-    const list = await (await fetch('scripts.json')).json();
-    const bin = await Assets.unpack(await fetch('scripts.bin'));
+    const list = await (await fetch('scripts.json' + BUILD)).json();
+    const bin = await Assets.unpack(await fetch('scripts.bin' + BUILD));
     const made = new Set();
     for (const [path, off, len] of list) {
       const dir = path.slice(0, path.lastIndexOf('/'));
@@ -333,16 +338,21 @@
   async function start() {
     if (!window.DecompressionStream) { say('This needs iPadOS / Safari 16.4 or newer.'); return; }
     say('Loading…');
+    // Browsers may keep an old copy of this page. Asking afresh also replaces that copy, so one reload is enough.
+    const fresh = await fetch('index.html', { cache: 'no-cache' }).then(r => r.ok ? r.text() : '').catch(() => '');
+    const now = (fresh.match(/BUILD = "([^"]*)"/) || [])[1];
+    if (now && now !== BUILD && sessionStorage.getItem('reloaded') !== now) { sessionStorage.setItem('reloaded', now); location.reload(); return; }
     Renderer.init(canvas);
-    const getIndex = name => fetch(name).then(r => r.ok ? r.json() : null).catch(() => null);
-    const [vm, index, rog, sw, copies] = await Promise.all([LuaVM({ hostCall }), getIndex('data/index.json'), getIndex('data/index1.json'), getIndex('data/index2.json'), getIndex('data/alias.json'), openSaves(), Sound.init()])
-      .then(v => v.slice(0, 5));
-    indexes = { '': index, 1: rog, 2: sw };
+    const getIndex = name => fetch(name, { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null);
+    const [vm, index, rog, sw, ham, copies] = await Promise.all([LuaVM({ hostCall, locateFile: f => f + BUILD }), getIndex('data/index.json'), getIndex('data/index1.json'), getIndex('data/index2.json'), getIndex('data/index3.json'), getIndex('data/alias.json'), openSaves(), Sound.init()])
+      .then(v => v.slice(0, 6));
+    indexes = { '': index, 1: rog, 2: sw, 3: ham };
     M = vm;
     Assets.init(canvas.getContext('webgl'), index, copies);
     MapView.init(canvas.getContext('webgl'));
     await loadScripts();
     resizeGame();
+    saves.delete('engine_dlc');   // a fresh page opens on the newest expansion's menu; the save slots remember their own
     boot();
     say('');
     window.addEventListener('resize', resizeGame);

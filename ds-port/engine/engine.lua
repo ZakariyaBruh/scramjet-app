@@ -1,6 +1,6 @@
 -- Our own implementation of the Don't Starve engine layer (the parts the game's Lua calls).
 -- Original code: it contains nothing from the game. "host" supplies storage, sound, input and worldgen.
-local host, INDEX = ...
+local host, INDEX, ROOT = ...
 local floor, sqrt, min, max, abs, cos, sin, atan2, pi, tan = math.floor, math.sqrt, math.min, math.max, math.abs, math.cos, math.sin, math.atan2, math.pi, math.tan
 local unpack = unpack
 
@@ -62,7 +62,12 @@ end
 
 ------------------------------------------------------------------ Transform
 local Transform = class("Transform")
-local function newTransform(e) return setmetatable({ e = e, x = 0, y = 0, z = 0, rot = 0, sx = 1, sy = 1, sz = 1, faces = 1 }, Transform) end
+-- A world holds tens of thousands of these, so usual values live in the class and an
+-- object only stores what differs; NONE stands in for lists nobody has filled yet.
+local NONE = {}
+local function defaults(c, t) for k, v in pairs(t) do rawset(c, k, v) end end
+defaults(Transform, { x = 0, y = 0, z = 0, rot = 0, sx = 1, sy = 1, sz = 1, faces = 1 })
+local function newTransform(e) return setmetatable({ e = e }, Transform) end
 function Transform:world()
   local p = self.e.parent
   if p and p.tr then
@@ -83,6 +88,7 @@ function Transform:SetRotation(r) self.rot = r or 0 end
 function Transform:GetRotation() return self.rot end
 function Transform:SetScale(x, y, z) self.sx, self.sy, self.sz = x or 1, y or x or 1, z or x or 1 end
 function Transform:GetScale() return self.sx, self.sy, self.sz end
+function Transform:SetNoFaced() self.faces = 1 end
 function Transform:SetTwoFaced() self.faces = 2 end
 function Transform:SetFourFaced() self.faces = 4 end
 function Transform:SetSixFaced() self.faces = 6 end
@@ -93,7 +99,9 @@ quiet(Transform, "SetVAnchor SetHAnchor SetScaleMode SetMaxPropUpscale")
 ------------------------------------------------------------------ AnimState
 local animating = {}       -- entities whose one-shot animation has not finished yet
 local AnimState = class("AnimState")
-local function newAnimState(e) return setmetatable({ e = e, t = 0, speed = 1, loop = false, queue = {}, hidden = {}, override = {}, mult = nil, add = nil, sort = 0, layer = 3, final = 0 }, AnimState) end
+defaults(AnimState, { t = 0, speed = 1, loop = false, paused = false, queue = NONE, hidden = NONE, override = NONE, sort = 0, layer = 3, final = 0 })
+local function newAnimState(e) return setmetatable({ e = e }, AnimState) end
+local function own(self, list) if self[list] == NONE then self[list] = {} end return self[list] end
 local banks = {}
 local function bankData(name)
   if not name then return nil end
@@ -122,15 +130,18 @@ function AnimState:SetBank(b) self.bank = b end
 function AnimState:SetBuild(b) self.build, self.spec = b, nil end
 function AnimState:GetBuild() return self.build end
 function AnimState:PlayAnimation(name, loop)
-  self.anim, self.loop, self.t, self.queue, self.paused = name, loop and true or false, 0, {}, false
+  if type(name) == "number" then name = tostring(name) end   -- Lua's C side takes either
+  self.anim, self.loop, self.t, self.queue, self.paused = name, loop and true or false, 0, NONE, false
   self.done = false
   self.t0 = E.time
   if self.loop then animating[self.e] = nil else watch(self) end
 end
 function AnimState:PushAnimation(name, loop)
+  if type(name) == "number" then name = tostring(name) end
   if loop == nil then loop = true end
   if not self.anim then return self:PlayAnimation(name, loop) end
-  self.queue[#self.queue + 1] = { name, loop }
+  local q = own(self, "queue")
+  q[#q + 1] = { name, loop }
   if self.loop then
     -- a queued clip takes over when the current loop comes round
     self.loop = false
@@ -144,22 +155,37 @@ function AnimState:PushAnimation(name, loop)
 end
 function AnimState:IsCurrentAnimation(n) return self.anim == n end
 function AnimState:AnimDone() return not self.loop and self.t >= self:length() end
+-- length of any clip of this bank, playing or not
+function AnimState:GetTotalTime(name)
+  local b = bankData(self.bank)
+  local i = b and name and b[name:lower()] or not name and self:info()
+  return i and i[2] > 0 and i[1] / i[2] or 0
+end
+function AnimState:GetPercent()
+  if self.loop and not self.paused then return self:GetCurrentAnimationTime() % self:length() / self:length() end
+  return min(self.t / self:length(), 1)
+end
 function AnimState:GetCurrentAnimationLength() return self:length() end
 function AnimState:GetCurrentAnimationTime() if self.loop and not self.paused then return (E.time - (self.t0 or 0)) * self.speed end return self.t end
 function AnimState:SetTime(t) self.t = t; self.t0 = E.time - t; if not self.loop and t < self:length() then watch(self) end end
 function AnimState:SetPercent(name, p)
-  self.anim, self.loop, self.queue, self.paused = name, false, {}, true
+  self.anim, self.loop, self.queue, self.paused = name, false, NONE, true
   self.t = self:length() * (p or 0)
   animating[self.e] = nil
 end
 function AnimState:Pause() self.paused = true end
 function AnimState:Resume() self.paused = false; watch(self) end
 function AnimState:SetDeltaTimeMultiplier(m) self.speed = m end
-function AnimState:Show(s) self.hidden[hsh(s)] = nil; self.spec = nil end
-function AnimState:Hide(s) self.hidden[hsh(s)] = true; self.spec = nil end
-function AnimState:OverrideSymbol(sym, build, src) self.override[hsh(sym)] = { build, hsh(src) }; self.spec = nil end
-function AnimState:ClearOverrideSymbol(sym) self.override[hsh(sym)] = nil; self.spec = nil end
-function AnimState:ClearAllOverrideSymbols() self.override = {}; self.spec = nil end
+function AnimState:Show(s) if self.hidden ~= NONE then self.hidden[hsh(s)] = nil end self.spec = nil end
+function AnimState:Hide(s) own(self, "hidden")[hsh(s)] = true; self.spec = nil end
+function AnimState:OverrideSymbol(sym, build, src)
+  -- a picture sheet instead of a build: the picture itself goes where the symbol was
+  if type(build) == "string" and build:find("%.xml$") then src = tostring(src) else src = hsh(src) end
+  own(self, "override")[hsh(sym)] = { build, src }
+  self.spec = nil
+end
+function AnimState:ClearOverrideSymbol(sym) if self.override ~= NONE then self.override[hsh(sym)] = nil end self.spec = nil end
+function AnimState:ClearAllOverrideSymbols() self.override = NONE; self.spec = nil end
 function AnimState:AddOverrideBuild(b) self.spec = nil; self.extra = self.extra or {}; self.extra[#self.extra + 1] = b end
 function AnimState:ClearOverrideBuild(b)
   self.spec = nil
@@ -169,6 +195,9 @@ end
 function AnimState:SetMultColour(r, g, b, a) self.mult = { r, g, b, a } end
 function AnimState:GetMultColour() local m = self.mult; if m then return m[1], m[2], m[3], m[4] end return 1, 1, 1, 1 end
 AnimState.GetMultColourRaw = AnimState.GetMultColour
+function AnimState:OverrideMultColour(r, g, b, a) self.mult = r and { r, g, b, a } or nil end
+function AnimState:OverrideShade(s) self.shade = s end   -- under a tree or an umbrella
+function AnimState:SetHighlightColour(r, g, b, a) self.add = r and { r, g, b, a } or nil end
 function AnimState:SetAddColour(r, g, b, a) self.add = { r, g, b, a } end
 function AnimState:GetAddColour() local m = self.add; if m then return m[1], m[2], m[3], m[4] end return 0, 0, 0, 0 end
 function AnimState:SetSortOrder(n) self.sort = n end
@@ -185,14 +214,22 @@ function AnimState:GetSymbolPosition(sym, ox, oy)
   local side = (ox or 0) / 150
   return x + (r and r.x * side or 0), y - (oy or 0) / 150, z + (r and r.z * side or 0)
 end
-function AnimState:GetCurrentFacing() return 0 end
+-- 0 right, 1 up, 2 left, 3 down, as seen on the screen (matches how the page picks a side to draw)
+function AnimState:GetCurrentFacing()
+  local tr = self.e.tr
+  if not tr then return 0 end
+  local fx, _, fz, rx, _, rz = E.basis()
+  local r, l = tr.rot * pi / 180, sqrt(fx * fx + fz * fz)
+  local dx, dz = cos(r), -sin(r)
+  return floor(atan2((dx * fx + dz * fz) / l, dx * rx + dz * rz) / pi * 2 + 0.5) % 4
+end
 function AnimState:GetHasBloom() return false end
 function AnimState:GetDesaturation() return 0 end
 -- flames and other glowing art are not darkened by the night
 function AnimState:SetBloomEffectHandle() self.bloom = true end
 function AnimState:ClearBloomEffectHandle() self.bloom = nil end
 function AnimState:SetLightOverride(v) self.glow = v end
-quiet(AnimState, "SetRayTestOnBB SetErosionParams SetDesaturation SetSepia SetFilmGrainStrength SetFilmGrainScale SetClickable Shake SetVAnchor SetHAnchor SetScaleMode MoveToBack MoveTo ScaleTo ForceStopWallUpdating ForceStartWallUpdating")
+quiet(AnimState, "SetRayTestOnBB SetErosionParams SetDesaturation SetSepia SetFilmGrainStrength SetFilmGrainScale SetErosionTexture SetClickable Shake SetVAnchor SetHAnchor SetScaleMode MoveToBack MoveTo ScaleTo ForceStopWallUpdating ForceStartWallUpdating")
 
 local function updateAnims(dt)
   local fired = {}
@@ -229,8 +266,10 @@ end
 
 ------------------------------------------------------------------ Physics
 local moving = {}
+local wide = {}       -- things too big for the neighbour search below
 local Physics = class("Physics")
-local function newPhysics(e) return setmetatable({ e = e, mass = 0, r = 0.5, h = 1, group = 0, mask = 0, vx = 0, vy = 0, vz = 0, active = true, collides = true, damping = 0, friction = 0.5, rest = 0 }, Physics) end
+defaults(Physics, { mass = 0, r = 0.5, h = 1, group = 0, mask = 0, vx = 0, vy = 0, vz = 0, active = true, collides = true, damping = 0, friction = 0.5, rest = 0 })
+local function newPhysics(e) return setmetatable({ e = e }, Physics) end
 local function stir(p) if p.active then moving[p.e] = true end end
 function Physics:SetMass(m) self.mass = m end
 function Physics:GetMass() return self.mass end
@@ -238,6 +277,12 @@ function Physics:SetRadius(r) self.r = r end
 function Physics:SetCylinder(r, h) self.r, self.h = r, h end
 function Physics:SetCapsule(r, h) self.r, self.h = r, h end
 function Physics:SetSphere(r) self.r = r end
+-- half sizes along x and z (the middle number is the height)
+function Physics:SetRectangle(a, h, c)
+  self.box = { a, c or 1 }
+  self.r = sqrt(a * a + (c or 1) ^ 2)
+  if self.r > 2.5 then wide[self.e] = true end
+end
 function Physics:GetRadius() return self.r end
 function Physics:SetCollisionGroup(g) self.group = g end
 function Physics:GetCollisionGroup() return self.group end
@@ -269,6 +314,7 @@ local map = setmetatable({ w = 0, h = 0, t = {}, walls = {}, rev = 0, seen = {},
 E.map = map
 function Map:SetSize(w, h) self.w, self.h = w, h end
 function Map:GetSize() return self.w, self.h end
+Map.GetWorldSize = Map.GetSize
 function Map:SetFromString(s)
   local t = self.t
   for i = 1, #s do t[i] = s:byte(i) end
@@ -300,11 +346,11 @@ function Map:GetTileCenterPoint(x, y, z)
   if z then tx, ty = self:GetTileCoordsAtPoint(x, y, z) end
   return (tx - self.w / 2) * 4, 0, (ty - self.h / 2) * 4
 end
-local function iswater(t) return t == 52 or (t >= 55 and t <= 63) end
+local function iswater(t) return t == 48 or t == 52 or (t >= 55 and t <= 64) end
 -- wet: nil for anywhere with ground or sea; true or false to stay on that side of the shore
 local function walkable(tx, ty, wet)
   local t = map:GetTile(tx, ty)
-  if t <= 1 or t >= 128 then return false end
+  if t <= 1 or t >= 128 or (t == 50 and map.ctype == 3) then return false end   -- 50 is lava
   return wet == nil or iswater(t) == wet
 end
 -- Shipwrecked walls off the shore in both directions for whatever collides with the ground
@@ -313,7 +359,7 @@ local function side(x, z)
   return iswater(map:GetTile(map:GetTileCoordsAtPoint(x, 0, z)))
 end
 function Map:IsWater(t) return iswater(t or 1) end
-function Map:IsLand(t) return t ~= nil and t > 1 and t < 128 and not iswater(t) end
+function Map:IsLand(t) return t ~= nil and t > 1 and t < 128 and t ~= 50 and not iswater(t) end
 function Map:IsShore(t) return t == 58 or t == 60 or t == 61 or t == 63 end
 function Map:IsBuildableWater(t) return t ~= nil and iswater(t) and t ~= 58 and t ~= 60 and t ~= 61 and t ~= 63 and t ~= 52 end
 function Map:Finalize(mode, ctype) self.ctype = ctype end
@@ -329,6 +375,7 @@ function Map:GetClosestTileDist(tx, ty, kind, range)
   end
   return math.min(math.sqrt(best), range)
 end
+function Map:SetFlooringType(t) self.flooring = self.flooring or {}; self.flooring[t] = true end
 function Map:AddRenderLayer(h) self.layers = self.layers or {}; self.layers[#self.layers + 1] = h end
 function Map:GetNumVisitedTiles() return self.nvisited or 0 end
 -- explored area for the map screen
@@ -566,7 +613,8 @@ local sounds = {}
 E.sounds = sounds
 local loopers = setmetatable({}, { __mode = "k" })
 local SoundEmitter = class("SoundEmitter")
-local function newSound(e) return setmetatable({ e = e, loops = {} }, SoundEmitter) end
+defaults(SoundEmitter, { loops = NONE })
+local function newSound(e) return setmetatable({ e = e }, SoundEmitter) end
 local function hearing(self)
   local tr = self.e.tr
   if not tr then return 0 end
@@ -579,7 +627,7 @@ local function emit(self, kind, path, name, value)
 end
 function SoundEmitter:PlaySound(path, name, vol)
   if type(path) ~= "string" then return end
-  if name then self.loops[name] = path; loopers[self] = true end
+  if name then own(self, "loops")[name] = path; loopers[self] = true end
   -- far-off one-shots are not worth sending
   if name or hearing(self) < 45 then emit(self, "play", path, name or "", vol or 1) end
 end
@@ -643,6 +691,7 @@ function Follower:FollowSymbol(guid, symbol, x, y, z)
 end
 
 local MiniMap = class("MiniMap")
+function MiniMap:AddRenderLayer(h) self.layers = self.layers or {}; self.layers[#self.layers + 1] = h end
 function MiniMap:IsVisible() return self.vis == true end
 function MiniMap:ToggleVisibility() self.vis = not self.vis end
 function MiniMap:GetTextureHandle() return "minimap" end
@@ -779,6 +828,7 @@ local function elementSize(path, tex)
   if not el then return 0, 0 end
   return (el[2] - el[1]) * a.w, (el[4] - el[3]) * a.h
 end
+E.elementSize = elementSize
 local ImageWidget = class("ImageWidget")
 local function newImage(e) return setmetatable({ e = e, va = 0, ha = 0, tint = nil }, ImageWidget) end
 function ImageWidget:SetTexture(a, t) self.atlas, self.tex, self.handle = a, t, nil end
@@ -871,6 +921,7 @@ function VideoWidget:IsDone() return true end
 
 ------------------------------------------------------------------ Entity
 local Entity = class("Entity")
+defaults(Entity, { cansleep = true, hidden = false })
 -- fields that are read constantly; false keeps the reads from falling through to the method stubber
 for f in ("parent gone asleep tr anim phys ui image text children shadow follow label light noclick"):gmatch("%S+") do Entity[f] = false end
 local tagsets = {}
@@ -916,25 +967,17 @@ Entity.AddPathfinder = adder("Pathfinder", "pf", function() return pathfinder en
 Entity.AddMiniMap = adder("MiniMap", "minimap", function() E.minimap = setmetatable({}, MiniMap); return E.minimap end)
 Entity.AddGroundCreep = adder("GroundCreep", "creep", plain(GroundCreep))
 Entity.AddRoadManager = adder("RoadManager", "roadm", plain(RoadManager))
-for _, n in ipairs({ "ShadowManager", "SplatManager", "EnvelopeManager", "PostProcessor", "FontManager", "MapLayerManager", "InteriorManager", "WaveComponent", "FloodingBlockerEntity", "DebugRender", "GraphicsOptions", "BroadcastingOptions" }) do
+for _, n in ipairs({ "ShadowManager", "SplatManager", "EnvelopeManager", "PostProcessor", "FontManager", "MapLayerManager", "FloodingBlockerEntity", "DebugRender", "GraphicsOptions", "BroadcastingOptions" }) do
   Entity["Add" .. n] = adder(n, "g_" .. n, plain(Generic))
 end
 
--- Shipwrecked tides and monsoon puddles are not simulated: the ground stays dry
-local Flooding = class("Flooding")
-function Flooding:AddRenderLayer() end
-function Flooding:GetTargetDepth() return self.depth or 0 end
-function Flooding:SetTargetDepth(d) self.depth = d end
-function Flooding:GetTideHeight() return 0 end
-function Flooding:GetModeData() return self.next or 1, self.current or 1 end
-function Flooding:SetModeData(n, c) self.next, self.current = n, c end
-function Flooding:GetSpawnerFrequency() return self.frequency or 0 end
-function Flooding:SetSpawnerFrequency(f) self.frequency = f end
-function Flooding:GetAsString() return "" end
-function Flooding:GetIsFloodSeason() return false end
-function Flooding:OnFlood() return false end
-quiet(Flooding, "SetFromString SetFloodSettings SetMaxTideModifier SetIsPositionBlocked SetPositionPuddleSource ChangeToFloodMode ChangeToTideMode BroadcastFloodChange")
-Entity.AddFlooding = adder("Flooding", "flood", plain(Flooding))
+local newFlooding = assert(loadfile(ROOT .. "/flood.lua"))(E, class).new
+Entity.AddFlooding = adder("Flooding", "flood", newFlooding)
+local interior = assert(loadfile(ROOT .. "/interior.lua"))(E, class, map, Map, MiniMap)
+E.interior = interior
+Entity.AddWaveComponent = adder("WaveComponent", "wave", interior.newBand)
+Entity.AddInteriorManager = adder("InteriorManager", "rooms", function() return interior.manager end)
+Entity.AddCloudComponent = adder("CloudComponent", "wave", interior.newBand)
 
 function Entity:GetGUID() return self.guid end
 function Entity:IsValid() return not self.gone end
@@ -1035,7 +1078,7 @@ end
 
 local function createEntity()
   nextguid = nextguid + 1
-  local e = setmetatable({ guid = nextguid, tags = {}, cansleep = true, hidden = false }, Entity)
+  local e = setmetatable({ guid = nextguid, tags = {} }, Entity)
   ents[nextguid] = e
   awake[e] = true
   return e
@@ -1081,10 +1124,10 @@ end
 ------------------------------------------------------------------ picking
 -- UI widgets (front to back), then world entities under the point
 local function pickUI(e, x, y, out)
-  if e.hidden then return end
+  if e.hidden or e.noclick and e.ui then return end   -- not clickable covers everything inside it too
   if e.children then for i = #e.children, 1, -1 do pickUI(e.children[i], x, y, out) end end
   local ui = e.ui
-  if ui and not e.noclick then
+  if ui then
     local w, h = 0, 0
     local img = e.image
     if img and (img.tex or img.handle) then w, h = img:GetSize() end
@@ -1143,6 +1186,7 @@ E.center = { 0, 0, 0 }
 E.input = { mx = 640, my = 360, digital = {}, analog = {}, mouse = {}, keys = {} }
 function Sim:CreateEntity() return createEntity() end
 function Sim:SpawnPrefab(name) return SpawnPrefabFromSim(name) end
+interior.install(Sim)
 function Sim:GetTick() return E.tick end
 function Sim:GetStaticTick() return E.tick end
 function Sim:GetTickTime() return E.dt end
@@ -1199,16 +1243,19 @@ function Sim:GetMouseButtonState(b) return E.input.mouse[b] == true end
 function Sim:GetDigitalControl(c) return E.input.digital[c] == true end
 function Sim:GetAnalogControl(c) return E.input.analog[c] or (E.input.digital[c] and 1 or 0) end
 function Sim:SetCameraPos(x, y, z) cam.px, cam.py, cam.pz = x, y, z end
+function Sim:GetCameraPos() return cam.px, cam.py, cam.pz end
 function Sim:SetCameraDir(x, y, z) cam.dx, cam.dy, cam.dz = x, y, z end
 function Sim:SetCameraUp(x, y, z) cam.ux, cam.uy, cam.uz = x, y, z end
 function Sim:SetCameraFOV(f) cam.fov = f end
 function Sim:LuaPrint(...) if host.log then host.log(...) end end
+local WORLDS = { survival = true, adventure = true, cave = true, shipwrecked = true, volcano = true, porkland = true }
+local function isworld(name) return WORLDS[name:match("^(%a+)_%d") or ""] end
 function Sim:GetPersistentString(name, cb)
+  if E.scenery.hook then E.scenery.hook() end
   local s = host.load(name)
-  if s and (name:match("^survival_") or name:match("^adventure_")) then E.explored = host.load("explored:" .. name) end
+  if s and isworld(name) then E.explored = host.load("explored:" .. name) end
   if cb then cb(s ~= nil, s or "") end
 end
-local function isworld(name) return name:match("^survival_") or name:match("^adventure_") end
 function Sim:SetPersistentString(name, data, encode, cb)
   host.save(name, data)
   if isworld(name) and map.w > 0 then host.save("explored:" .. name, map:PackSeen()) end
@@ -1287,7 +1334,10 @@ local function sleeping(dt)
   local list = pending
   pending = {}
   for _, e in ipairs(list) do
-    if not e.gone and e.cansleep and dist2(e) > SLEEP * SLEEP then setSleep(e, true) end
+    if not e.gone then
+      if e.cansleep and dist2(e) > SLEEP * SLEEP then setSleep(e, true)
+      elseif not e.asleep then OnEntityWake(e.guid) end   -- creatures get their brains from the first wake
+    end
   end
   sleepclock = sleepclock + dt
   if sleepclock < 0.5 then return end
@@ -1307,7 +1357,12 @@ E.wakeAll = sleeping
 local function collide(e, p)
   local x, _, z = e.tr:world()
   if not p.collides then return end
-  for _, o in ipairs(near(x, z, 4, {})) do
+  local around = near(x, z, 4, {})
+  for o in pairs(wide) do
+    if o.gone or not o.phys then wide[o] = nil
+    elseif not o.asleep then around[#around + 1] = o end
+  end
+  for _, o in ipairs(around) do
     local q = o.phys
     if q and o ~= e and q.active and q.collides and not o.gone then
       local iHit = floor(p.mask / max(1, q.group)) % 2 == 1
@@ -1316,6 +1371,21 @@ local function collide(e, p)
         local dx, dz = x - ox, z - oz
         local d = sqrt(dx * dx + dz * dz)
         local need = p.r + q.r
+        if q.box and d < need then
+          -- nearest point of the box, in the box's own axes
+          local a = o.tr.rot * pi / 180
+          local c, s = cos(a), sin(a)
+          local u, v = dx * c - dz * s, dx * s + dz * c
+          local bu, bv = max(-q.box[1], min(q.box[1], u)), max(-q.box[2], min(q.box[2], v))
+          local du, dv = u - bu, v - bv
+          d = sqrt(du * du + dv * dv)
+          need = p.r
+          if d < 0.001 then   -- inside: leave by the nearer side
+            if q.box[1] - abs(u) < q.box[2] - abs(v) then du, dv, need = u < 0 and -1 or 1, 0, p.r + q.box[1] - abs(u)
+            else du, dv, need = 0, v < 0 and -1 or 1, p.r + q.box[2] - abs(v) end
+            dx, dz, need, d = du * c + dv * s, -du * s + dv * c, need + 1, 1
+          else dx, dz = du * c + dv * s, -du * s + dv * c end
+        end
         if d < need and abs(e.tr.y - o.tr.y) < 2 then
           if d < 0.001 then dx, dz, d = 1, 0, 1 end
           local push = need - d
@@ -1392,9 +1462,12 @@ local function watch()
   end
 end
 
+local scenery = assert(loadfile(ROOT .. "/scenery.lua"))(E, map)
+E.scenery = scenery
 -- one simulation step plus the per-frame updates
 function E.step()
   local dt = E.dt
+  if scenery.hook then scenery.hook() end
   if E.gen then
     local g = E.gen
     E.gen = nil
@@ -1408,11 +1481,13 @@ function E.step()
   if TheCamera then E.heading = TheCamera.heading end
   WallUpdate(dt)
   if not paused and inGamePlay then
+    scenery.tick()
     sleeping(dt)
     Update(dt)
     physics(dt)
     updateAnims(dt)
     watch()
+    if E.flooding and not E.flooding.e.gone then E.flooding:Tick() end
     if E.tick % 15 == 0 and map.w > 0 and (E.center[1] ~= 0 or E.center[3] ~= 0) then
       map:Visit(E.center[1], E.center[3])
       map:Reveal(E.center[1], E.center[3], 9)

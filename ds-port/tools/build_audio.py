@@ -36,10 +36,15 @@ def events_from_binary(L, names, stop):
         name, props, subs, n = struct.unpack_from('<IIII', L, o)
         if not (0 < name < len(names) and names[name] and props == 0 and subs < 200 and n < 600):
             return False
-        return is_group(o + 16, depth + 1) if subs else (n > 0 and is_event(o + 16))
+        if subs or n:
+            return is_group(o + 16, depth + 1) if subs else is_event(o + 16)
+        # an empty group: tell it by the record right behind it
+        return is_event(o + 16) or is_group(o + 16, depth + 1)
 
     marks = [(o, is_group(o)) for o in range(min(stop, len(L) - 16))]
-    marks = [(o, g) for o, g in marks if g or is_event(o)]
+    heads = {o for o, g in marks if g}
+    # a group's own event count (8 or 16) can pass for an event's type word
+    marks = [(o, g) for o, g in marks if g or (o - 12 not in heads and is_event(o))]
     found, stack = [], []
     for k, (o, group) in enumerate(marks):
         while stack and stack[-1][1] == 0 and stack[-1][2] == 0:
@@ -108,36 +113,37 @@ def read_project(folder, stem):
             break
         banks.append(name)
 
-    # sound definitions: a count, then (name, properties, waves). The count is found
-    # by looking for the place where that many definitions read back cleanly.
-    def reads_as_definitions(at):
+    # sound definitions: a count, then (name, properties, waves). The table is the
+    # longest one that reads back cleanly; a stray single entry can look like one too.
+    def definitions_at(at):
         n, o = u32(at), at + 4
         if not 0 < n < 20000:
-            return False
+            return 0
         for _ in range(n):
             if o + 12 > len(L) or u32(o) >= len(names) or not names[u32(o)].startswith('/'):
-                return False
+                return 0
             count = u32(o + 8)
             o += 12
             if count > 500:
-                return False
+                return 0
             for _ in range(count):
                 if o + 8 > len(L):
-                    return False
+                    return 0
                 kind = u32(o)
                 o += 8
                 if kind == 0:
                     if o + 4 > len(L):
-                        return False
+                        return 0
                     o += 4 + u32(o) + 12
-        return True
+        return n
 
 
-    start = None
+    start, most = None, 0
     for o in range(pos, len(L) - 24):
-        if u32(o + 4) < len(names) and names[u32(o + 4)].startswith('/') and u32(o + 12) < 500 and reads_as_definitions(o):
-            start = o
-            break
+        if u32(o) > most and u32(o + 4) < len(names) and names[u32(o + 4)].startswith('/') and u32(o + 12) < 500:
+            n = definitions_at(o)
+            if n:
+                start, most = o, n
     if start is None:
         sys.exit('unrecognised sound project: ' + stem)
     defs, o = [], start + 4
@@ -165,6 +171,15 @@ def read_project(folder, stem):
         at = L.find(uuid.UUID(m.group(1)).bytes_le)
         if at >= 0:
             events.append((at, name.lstrip('/'), block))
+    if txt is not None:
+        # Hamlet's listing is older than its project: names moved and events were added.
+        # The project itself has the last word; the listing still knows the parameters best.
+        listed = {at: (name, block) for at, name, block in events}
+        own = events_from_binary(L, names, start)
+        same = sum(at in listed and listed[at][0] == name for at, name, _ in own)
+        print(stem, 'listed', len(events), 'in the project', len(own), 'same place and name', same)
+        if len(own) >= len(events):
+            events = [(at, name, listed[at][1] if at in listed and listed[at][0] == name else text) for at, name, text in own]
     events.sort()
 
     table, used_defs, used = {}, {}, set()

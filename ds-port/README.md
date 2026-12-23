@@ -7,6 +7,12 @@ publish a build, it contains the game.
 
 ## Build
 
+The page runs Lua 5.1.5 (lua.org) with one change of ours: a value takes 8 bytes
+instead of 16, which cuts a world's memory by about a third. Unpack Lua into
+`web/lua` and apply it once:
+
+    (cd web/lua && patch -p1 < ../lua-small-values.patch)
+
     web/build.sh                      # needs emcc and stb_vorbis.h (libstb-dev)
     pip install fsb5                  # for sound; libvorbis is needed too
     git clone https://github.com/vgmstream/vgmstream ../vgmstream
@@ -31,13 +37,12 @@ with `DSPORT_WORK` set to a scratch folder that has `shots/` and `build/` in it.
 
 ## Scope
 
-Base game (surface, caves, Adventure mode), Reign of Giants and Shipwrecked.
-Hamlet is not supported. World seeds do not match the PC version.
+Base game (surface, caves, Adventure mode), Reign of Giants, Shipwrecked
+(tides, monsoon flooding and the volcano included) and Hamlet. World seeds do not match the PC version.
 
 The original engine is closed, so some things are approximations: world layout
 (Shipwrecked's islands especially), the shape of light falloff and the mix of
-ground types in noisy areas. Shipwrecked tides and monsoon flooding are not
-simulated. FMOD's random pitch and volume variation is not reproduced.
+ground types in noisy areas. FMOD's random pitch and volume variation is not reproduced.
 
 The DLC folders are used if they are in your install. One expansion's files are
 active at a time, chosen on the new game screen.

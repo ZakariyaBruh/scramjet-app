@@ -8,8 +8,8 @@ os.makedirs(out, exist_ok=True)
 
 index = os.path.join(out, '.index')
 os.makedirs(index, exist_ok=True)
-# the DLC this port handles; Reign of Giants is DLC0001
-dlcs = [d for d in ('DLC0001', 'DLC0002') if os.path.isdir(os.path.join(data, d, 'scripts'))]
+# the DLC this port handles: Reign of Giants, Shipwrecked, Hamlet
+dlcs = [d for d in ('DLC0001', 'DLC0002', 'DLC0003') if os.path.isdir(os.path.join(data, d, 'scripts'))]
 indexes = [('', [])] + [('dlc' + d[-1], [d]) for d in dlcs]
 for sub_, extra in indexes:
     subprocess.run([sys.executable, '-I', os.path.join(port, 'tools', 'build_index.py'), data, os.path.join(index, sub_),
@@ -118,7 +118,7 @@ for top in ['scripts'] + [os.path.join(d, 'scripts') for d in dlcs]:
                 p = os.path.join(root, n)
                 files.append(('/game/data/' + os.path.relpath(p, data).replace(os.sep, '/'), p))
 files.append(('/game/mods/modsettings.lua', os.path.join(mods, 'modsettings.lua')))
-for n in ('engine.lua', 'boot.lua', 'dlc.lua', 'render.lua', 'web.lua', 'genworld.lua', 'worldsim.lua'):
+for n in ('engine.lua', 'flood.lua', 'interior.lua', 'scenery.lua', 'boot.lua', 'dlc.lua', 'render.lua', 'web.lua', 'genworld.lua', 'worldsim.lua'):
     files.append(('/engine/' + n, os.path.join(port, 'engine', n)))
 for sub_, _ in indexes:
     for n in ('anims.lua', 'atlases.lua', 'fontmetrics.lua', 'files.lua'):
@@ -133,10 +133,20 @@ with io.BytesIO() as h:
     pack(h.getvalue(), os.path.join(out, 'scripts.bin'))
 json.dump(table, open(os.path.join(out, 'scripts.json'), 'w'))
 print('scripts', len(files), off)
+# Code is addressed by content, so a browser never mixes an old copy it kept with a new build.
+import hashlib, re
+mark = hashlib.sha1()
+for n in sorted(os.listdir(out)):
+    if n != 'index.html' and os.path.isfile(os.path.join(out, n)):
+        mark.update(open(os.path.join(out, n), 'rb').read())
+mark = mark.hexdigest()[:10]
+page = open(os.path.join(port, 'web', 'index.html')).read()
+page = re.sub(r'<script src="(\w+\.js)"', r'<script src="\1?v=%s"' % mark, page).replace('<script src=', '<script>window.BUILD = "?v=%s";</script>\n<script src=' % mark, 1)
+open(os.path.join(out, 'index.html'), 'w').write(page)
 
 # sound needs the fsb5 package and a vgmstream checkout; without them the game runs silent
 r = subprocess.run([os.environ.get('AUDIO_PYTHON', sys.executable), os.path.join(port, 'tools', 'build_audio.py'), os.path.join(data, 'sound'), os.path.join(out, 'data', 'sound'),
                     # Shipwrecked repeats the base and Reign of Giants sound files byte for byte
-                    *[os.path.join(data, d, 'sound') for d in dlcs if d == 'DLC0001']])
+                    *[os.path.join(data, d, 'sound') for d in dlcs if d != 'DLC0002']])
 if r.returncode:
     print('sound was not built (pip install fsb5, and set VGMSTREAM_DIR)')

@@ -4,6 +4,7 @@ return function(host, enginedir, indexdir)
   local LF, assert = loadfile, assert
   local DLC = assert(LF(enginedir .. "/dlc.lua"))()
   DLC.set(host.load("engine_dlc"))
+  VisitURL = function(url) if host.visit then host.visit(tostring(url)) end end
   local active = DLC.active()
   if active ~= "" then indexdir = indexdir .. "/dlc" .. active end
   if host.dlc then host.dlc(active) end
@@ -13,16 +14,17 @@ return function(host, enginedir, indexdir)
     fonts = assert(LF(indexdir .. "/fontmetrics.lua"))(),
     files = assert(LF(indexdir .. "/files.lua"))(),
   }
-  local E = assert(LF(enginedir .. "/engine.lua"))(host, INDEX)
+  local E = assert(LF(enginedir .. "/engine.lua"))(host, INDEX, enginedir)
   E.dlc = DLC
   E.index = INDEX
 
   PLATFORM, BRANCH, CONFIGURATION, APP_REGION = "WIN32_STEAM", "release", "PRODUCTION", "SCEA"
-  APP_VERSION, APP_BUILD_DATE, APP_BUILD_TIME = "port", "", ""
+  APP_VERSION, APP_BUILD_DATE, APP_BUILD_TIME = "999999", "", ""
   RUN_GLOBAL_INIT, MAIN_LUA = true, true
   PRINT_TEXTURE_INFO, LOAD_UPFRONT_MODE, DEBUGGER_ENABLED, SOUNDDEBUG_ENABLED = false, false, false, false
   TheSim = E.sim
   Sim = getmetatable(E.sim)   -- the class table the engine also exposes
+  WorldSim = E.map   -- a few creatures ask the generator about tiles while the game runs
 
   local function obj(t)
     return setmetatable(t, { __index = function(self, k)
@@ -47,7 +49,12 @@ return function(host, enginedir, indexdir)
     LoadControls = no, SaveControls = function() return nil end, ApplyControlMapping = function() end,
     HasMappingChanged = no, AddVibration = function() end, RemoveVibration = function() end,
     EnableVibration = function() end,
-    GetLocalizedControl = function(_, dev, control) return E.controlName and E.controlName(control) or "" end,
+    -- device, number of inputs, input: our own names sit past the real keys in the game's own table
+    GetLocalizedControl = function(_, dev, control)
+      local names = STRINGS.UI.CONTROLSSCREEN.INPUTS[1]
+      names[5000 + control] = E.controlName and E.controlName(control) or ""
+      return 1, 1, 5000 + control
+    end,
   })
   TheGameService = obj({})
   TheConfig = obj({ IsEnabled = no })

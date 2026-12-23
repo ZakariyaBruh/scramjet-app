@@ -3,7 +3,7 @@
 
 const Renderer = (() => {
   let gl, canvas, W = 1, H = 1;
-  let spriteProg, groundProg, cubeProg;
+  let spriteProg, groundProg, cubeProg, roomProg, mapProg;
   const strings = [null];
   let texts = [];
 
@@ -85,6 +85,7 @@ const Renderer = (() => {
   const tints = new Float32Array(12);
   function lightAt(x, z) {
     let r = cam.amb[0], g = cam.amb[1], b = cam.amb[2];
+    if (shade) { const k = daylightAt(x, z); r *= k; g *= k; b *= k; }
     for (const l of lights) {
       const dx = x - l[0], dz = z - l[1], d2 = dx * dx + dz * dz, rr = l[2] * l[2];
       if (d2 < rr) {
@@ -172,9 +173,10 @@ const Renderer = (() => {
     };
   }
 
-  function groundUniforms() {
-    use(groundProg);
-    const u = groundProg.u;
+  // camera and lights, for a program that lights the world itself
+  function lit(prog) {
+    use(prog);
+    const u = prog.u;
     gl.uniform3fv(u.eye, cam.eye);
     gl.uniform3fv(u.fwd, cam.f);
     gl.uniform3fv(u.rgt, cam.r);
@@ -187,6 +189,17 @@ const Renderer = (() => {
     near.forEach((l, i) => { L.set([l[0], l[1], l[7], l[3]], i * 4); C.set([l[4], l[5], l[6], l[8]], i * 4); });
     gl.uniform4fv(u.lpos, L);
     gl.uniform4fv(u.lcol, C);
+    if (u.shade) {
+      gl.activeTexture(gl.TEXTURE3);
+      gl.bindTexture(gl.TEXTURE_2D, shade ? shadeTex : null);
+      gl.uniform1i(u.shade, 3);
+      gl.uniform4f(u.under, shade ? shade.cx : 0, shade ? shade.cz : 0, 1 / SHADE_SPAN, shade ? 1 : 0);
+      gl.activeTexture(gl.TEXTURE0);
+    }
+  }
+  function groundUniforms() {
+    lit(groundProg);
+    const u = groundProg.u;
     gl.uniform1i(u.atlas, 0);
     gl.uniform1i(u.noise, 1);
     const over = snow > 0 && snowTex && Assets.texture('data/' + Assets.norm(strings[snowTex]), { repeat: true, mipmap: true });
@@ -195,12 +208,13 @@ const Renderer = (() => {
       gl.bindTexture(gl.TEXTURE_2D, over.tex);
       gl.activeTexture(gl.TEXTURE0);
     }
+    gl.uniform1f(u.cover, 1);
     gl.uniform1i(u.over, 2);
     gl.uniform1f(u.snow, over ? snow : 0);
     gl.uniform4fv(u.tint, tints);
   }
 
-  function drawGround() {
+  function drawGround(band, time) {
     if (!map) return;
     const pts = [groundHit(0, 0), groundHit(W, 0), groundHit(W, H), groundHit(0, H)];
     const tx = v => (v / 4 + map.w / 2), ty = v => (v / 4 + map.h / 2);
@@ -208,13 +222,14 @@ const Renderer = (() => {
     const x1 = Math.min(Math.ceil(map.w / CH) - 1, Math.floor((tx(Math.max(...pts.map(p => p[0]))) + 1) / CH));
     const y0 = Math.max(0, Math.floor((ty(Math.min(...pts.map(p => p[1]))) - 1) / CH));
     const y1 = Math.min(Math.ceil(map.h / CH) - 1, Math.floor((ty(Math.max(...pts.map(p => p[1]))) + 1) / CH));
-    const visible = [];
+    const visible = [], keys = [];
     for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) {
       const key = cy * 1000 + cx;
       let c = map.chunks.get(key);
       if (!c) { c = buildChunk(cx, cy); if (c) map.chunks.set(key, c); }
-      if (c) visible.push(c);
+      if (c) { visible.push(c); keys.push([key, c]); }
     }
+    drawBelow(keys, band, time);
     groundUniforms();
     map.layers.forEach((layer, li) => {
       if (!visible.some(c => c.layers[li])) return;
@@ -237,6 +252,57 @@ const Renderer = (() => {
       }
     });
     drawRoads();
+    drawFlood();
+  }
+
+  // Standing water: the same piece-by-neighbour scheme as the ground, on cells half as wide.
+  let water = null;
+  function setFlood(header, cells) {
+    if (water && water.buf) gl.deleteBuffer(water.buf);
+    water = null;
+    if (!cells.length) return;
+    const [place, atlas, noise] = header.split('\n');
+    const [x0, y0, n] = place.split(' ').map(Number);
+    water = { x0, y0, n, atlas, noise: 'data/' + Assets.norm(noise), cells, buf: null, count: 0 };
+  }
+  function drawFlood() {
+    if (!water || !map) return;
+    const a = Assets.atlas(water.atlas), tex = a && Assets.texture(a.url), noise = Assets.texture(water.noise, { repeat: true, mipmap: true });
+    if (!tex || !noise) return;
+    if (!water.buf) {
+      const { x0, y0, n, cells } = water, v = [];
+      const wet = (x, y) => x >= 0 && y >= 0 && x < n && y < n && cells[y * n + x] === 1;
+      for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+        let name = '01';
+        if (!wet(x, y)) {
+          const N = wet(x, y + 1), E = wet(x + 1, y), S = wet(x, y - 1), W_ = wet(x - 1, y);
+          const m = N | ((N || E || wet(x + 1, y + 1)) << 1) | (E << 2) | ((S || E || wet(x + 1, y - 1)) << 3) |
+            (S << 4) | ((S || W_ || wet(x - 1, y - 1)) << 5) | (W_ << 6) | ((N || W_ || wet(x - 1, y + 1)) << 7);
+          name = m && PIECE.get(m);
+        }
+        const vars = name && a.elements.get(name);
+        if (!vars) continue;
+        const cx = x + x0, cy = y + y0, [u1, u2, v1, v2] = vars[((cx * 7 + cy * 13) >>> 0) % vars.length].uv;
+        const l = (cx - map.w) * 2 - 2, t = (cy - map.h) * 2 - 2, r = l + 2, b = t + 2;
+        v.push(l, t, u1, v1, r, t, u2, v1, r, b, u2, v2, l, t, u1, v1, r, b, u2, v2, l, b, u1, v2);
+      }
+      water.buf = gl.createBuffer();
+      water.count = v.length / 4;
+      gl.bindBuffer(gl.ARRAY_BUFFER, water.buf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW);
+    }
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, noise.tex);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, tex.tex);
+    gl.uniform1f(groundProg.u.repeat, NOISE_REPEAT);
+    gl.uniform1f(groundProg.u.snow, 0);
+    gl.uniform1f(groundProg.u.cover, 0.9);
+    gl.bindBuffer(gl.ARRAY_BUFFER, water.buf);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 16, 0);
+    gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 16, 8);
+    gl.drawArrays(gl.TRIANGLES, 0, water.count);
+    gl.uniform1f(groundProg.u.cover, 1);
   }
 
   // A road is a solid middle with a ragged strip down each side; the edge texture is
@@ -297,6 +363,219 @@ const Renderer = (() => {
     }
   }
 
+  // ---------------------------------------------------------------- below and around the ground
+  // Rows of waves (clouds, round Hamlet's islands) stand below the land on a grid that
+  // stays put in the world; cliffs hang from the land's edge between them.
+  const SEA = -4, ROWS = 20;
+  const phase = Array.from({ length: ROWS }, () => Math.random() * 6.283);
+  const drift = { x: null, z: 0, across: 0, ahead: 0 };
+  const isWater = t => t === 48 || t === 52 || (t >= 55 && t <= 64);
+  function edges(c, cx, cy) {
+    if (c.edges) return c.edges;
+    const { w, h, tiles } = map, out = c.edges = [];
+    const at = (x, y) => (x < 0 || y < 0 || x >= w || y >= h) ? 1 : tiles[y * w + x];
+    for (let y = cy * CH; y < Math.min(h, (cy + 1) * CH); y++) for (let x = cx * CH; x < Math.min(w, (cx + 1) * CH); x++) {
+      const t = at(x, y);
+      if (t <= 1 || t >= 128 || (isWater(t) && t !== 64)) continue;
+      const X = (x - w / 2) * 4, Z = (y - h / 2) * 4;
+      if (at(x + 1, y) === 1) out.push([X + 2, Z - 2, X + 2, Z + 2, 1, 0, t === 64]);
+      if (at(x - 1, y) === 1) out.push([X - 2, Z + 2, X - 2, Z - 2, -1, 0, t === 64]);
+      if (at(x, y + 1) === 1) out.push([X + 2, Z + 2, X - 2, Z + 2, 0, 1, t === 64]);
+      if (at(x, y - 1) === 1) out.push([X - 2, Z - 2, X + 2, Z - 2, 0, -1, t === 64]);
+    }
+    return out;
+  }
+  function drawBelow(visible, band, time) {
+    const fl = Math.hypot(cam.f[0], cam.f[2]) || 1, fx = cam.f[0] / fl, fz = cam.f[2] / fl;
+    const rl = Math.hypot(cam.r[0], cam.r[2]) || 1, rx = cam.r[0] / rl, rz = cam.r[2] / rl;
+    const items = [];
+    const cliff = Assets.atlas('levels/tiles/falloff.xml'), face = cliff && Assets.texture(cliff.url);
+    const fall = visible.some(([, c]) => c.edges && c.edges.some(e => e[6])) && Assets.texture('data/levels/textures/water_fall_mangrove_opaque.tex', { repeat: true, mipmap: true });
+    if (face) for (const [key, c] of visible) {
+      for (const e of edges(c, key % 1000, Math.floor(key / 1000))) {
+        if (e[4] * fx + e[5] * fz > -0.05) continue;   // turned away from us
+        items.push({ d: ((e[0] + e[2]) / 2 - cam.eye[0]) * fx + ((e[1] + e[3]) / 2 - cam.eye[2]) * fz, e });
+      }
+    }
+    let row = null;
+    if (band) {
+      if (drift.x === null || Math.hypot(cam.eye[0] - drift.x, cam.eye[2] - drift.z) > 200) { drift.x = cam.eye[0]; drift.z = cam.eye[2]; }
+      const dx = cam.eye[0] - drift.x, dz = cam.eye[2] - drift.z;
+      drift.x = cam.eye[0]; drift.z = cam.eye[2];
+      drift.across += dx * rx + dz * rz;
+      drift.ahead += dx * fx + dz * fz;
+      const tex = Assets.texture('data/' + Assets.norm(strings[band.tex]), { repeat: true });
+      if (tex) {
+        const n = Math.floor(drift.ahead / band.step), part = drift.ahead - n * band.step;
+        for (let k = 0; k < ROWS + 1; k++) items.push({ d: 5.7 + k * band.step - part, row: (((k + n) % ROWS) + ROWS) % ROWS });
+        row = { tex, col: pack(cam.amb[0], cam.amb[1], cam.amb[2], 1) };
+      }
+    }
+    if (!items.length) return;
+    items.sort((a, b) => b.d - a.d);
+    spriteState();
+    const q = [], uv = [];
+    const put = (i, x, y, z) => { const p = project(x, y, z); q[i * 2] = p[0]; q[i * 2 + 1] = p[1]; };
+    for (const it of items) {
+      if (it.e) {
+        const [x0, z0, x1, z1, , , wet] = it.e, mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, l = lightAt(mx, mz);
+        if (it.d < 1) continue;
+        if (wet) {
+          if (!fall) continue;
+          put(0, x0, -2, z0); put(1, x1, -2, z1); put(2, x1, 0, z1); put(3, x0, 0, z0);
+          const u = (x0 + z0) / 4;
+          setTex(fall.tex);
+          for (const [speed, a] of [[0.8, 1], [1.2, 0.5]]) {
+            const v = time * speed % 1, top = pack(l[0] * a, l[1] * a, l[2] * a, a), low = pack(0, 0, 0, 0);
+            const p = [[0, u, v, low], [1, u + 1, v, low], [2, u + 1, v + 0.5, top], [3, u, v + 0.5, top]];
+            for (const i of [0, 1, 2, 0, 2, 3]) vert(q[p[i][0] * 2], q[p[i][0] * 2 + 1], p[i][1], p[i][2], p[i][3], 0);
+          }
+        } else {
+          put(0, x0, -4, z0); put(1, x1, -4, z1); put(2, x1, 0, z1); put(3, x0, 0, z0);
+          const name = '0' + (1 + (Math.abs(Math.round(mx * 7 + mz * 13)) % 6));
+          const [u1, u2, v1, v2] = cliff.elements.get(name)[0].uv;
+          quad(face.tex, q, [u1, v1, u2, v1, u2, v2, u1, v2], pack(l[0], l[1], l[2], 1), 0);
+        }
+      } else {
+        const p = phase[it.row] + time * 3, ox = Math.sin(p + 0.23) * -0.5, oy = Math.sin(p) * 0.25;
+        const cx = cam.eye[0] + fx * it.d, cz = cam.eye[2] + fz * it.d, hw = band.w / 2;
+        const corner = (i, side, up) => put(i, cx + rx * (side * hw + ox) + cam.u[0] * up, SEA + cam.u[1] * up, cz + rz * (side * hw + ox) + cam.u[2] * up);
+        corner(0, -1, oy - 1); corner(1, 1, oy - 1); corner(2, 1, oy + band.h - 1); corner(3, -1, oy + band.h - 1);
+        const u = drift.across / band.u, u1 = u - hw / band.u, u2 = u + hw / band.u;
+        quad(row.tex.tex, q, [u1, 0.02, u2, 0.02, u2, 0.98, u1, 0.98], row.col, 0);
+      }
+    }
+    flush();
+  }
+
+  // Leaf shade in the jungle: the leaves are drawn, seen from above, into a small map that
+  // says how much daylight is left; the ground and everything standing on it reads it.
+  const SHADE = 512, SHADE_SPAN = 128;
+  let shade = null, shadeFbo = null, shadeTex = null, leafMask = null;
+  function textureTarget(size) {
+    const t = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, size, size, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    const f = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, f);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+    return [t, f];
+  }
+  function flat(size, draw) {   // draw() in a square of its own, corners -1..1
+    use(spriteProg);
+    gl.uniform2f(spriteProg.u.size, 2, 2);
+    gl.uniform1i(spriteProg.u.tex, 0);
+    curTex = null;
+    gl.viewport(0, 0, size, size);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    draw();
+    flush();
+  }
+  function castShade(tex, leaves) {
+    shade = null;
+    const t = leaves.length && Assets.texture('data/' + Assets.norm(strings[tex]), { mipmap: true });
+    if (!t) return;
+    if (!shadeFbo) {
+      const [mt, mf] = textureTarget(64), px = new Uint8Array(64 * 64 * 4);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      flat(64, () => quad(t.tex, [0, 2, 2, 2, 2, 0, 0, 0], full, 0xffffffff, 0));
+      gl.readPixels(0, 0, 64, 64, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      leafMask = new Float32Array(64 * 64);
+      for (let i = 0; i < leafMask.length; i++) leafMask[i] = px[i * 4 + 3] / 255;
+      gl.deleteFramebuffer(mf); gl.deleteTexture(mt);
+      [shadeTex, shadeFbo] = textureTarget(SHADE);
+    }
+    const k = -cam.eye[1] / Math.min(cam.f[1], -0.1), cx = cam.eye[0] + cam.f[0] * k, cz = cam.eye[2] + cam.f[2] * k;
+    const left = 1 - leaves[0][4];
+    gl.bindFramebuffer(gl.FRAMEBUFFER, shadeFbo);
+    gl.clearColor(1, 1, 1, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    const at = [];
+    flat(SHADE, () => {
+      const q = [], col = pack(left, left, left, 1);
+      for (const [x, z, turn, size] of leaves) {
+        const r = turn * Math.PI / 180, c = Math.cos(r) * size, n = Math.sin(r) * size;
+        at.push([x, z, Math.cos(r) / size, Math.sin(r) / size, size * 1.42]);
+        [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([i, j], m) => {
+          q[m * 2] = 1 + (x + i * c - j * n - cx) * 2 / SHADE_SPAN;
+          q[m * 2 + 1] = 1 - (z + i * n + j * c - cz) * 2 / SHADE_SPAN;
+        });
+        quad(t.tex, q, full, col, 0);
+      }
+    });
+    shade = { cx, cz, left, leaves: at };
+  }
+  function daylightAt(x, z) {
+    let open = 1;
+    for (const [lx, lz, c, s, r] of shade.leaves) {
+      const dx = x - lx, dz = z - lz;
+      if (dx > r || dx < -r || dz > r || dz < -r) continue;
+      const u = (dx * c + dz * s + 1) * 32, v = (dz * c - dx * s + 1) * 32;
+      if (u >= 0 && v >= 0 && u < 64 && v < 64) open *= 1 - leafMask[(v | 0) * 64 + (u | 0)];
+    }
+    return shade.left + (1 - shade.left) * open;
+  }
+
+  // The map screen's ground: each kind of turf with the pattern the game gives it there.
+  let mapBuf = null;
+  function mapTerrain(tiles, w, h, p, kinds) {
+    flush();
+    use(mapProg);
+    const u = mapProg.u;
+    if (!mapBuf) mapBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, mapBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([p[0], p[1], 0, 0, p[2], p[3], 1, 0, p[4], p[5], 1, 1, p[0], p[1], 0, 0, p[4], p[5], 1, 1, p[6], p[7], 0, 1]), gl.STREAM_DRAW);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 16, 0);
+    gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 16, 8);
+    gl.uniform2f(u.screen, W, H);
+    gl.uniform2f(u.size, w, h);
+    gl.uniform1f(u.repeat, 64);
+    gl.uniform1i(u.tiles, 0);
+    gl.uniform1i(u.noise, 1);
+    for (const [kind, name] of kinds) {
+      const t = Assets.texture(name, { repeat: true, mipmap: true });
+      if (!t) continue;
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, t.tex);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, tiles);
+      gl.uniform1f(u.kind, kind);
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
+    }
+    spriteState();
+  }
+
+  // A Hamlet room: a floor and three walls, which lean back like everything else that stands.
+  let roomBuf = null;
+  function drawRoom(r) {
+    const { x, z, w, h, d } = r, top = h * 0.95, lean = top * 0.5;
+    const xb = x - d / 2, xf = x + d / 2, zl = z - w / 2, zr = z + w / 2;
+    const strip = (a, b, c, e, u, v) => [...a, 0, 0, ...b, u, 0, ...c, u, v, ...a, 0, 0, ...c, u, v, ...e, 0, v];
+    const verts = [
+      ...strip([xf, 0, zl], [xf, 0, zr], [xb, 0, zr], [xb, 0, zl], w / d, 1),
+      ...strip([xb, 0, zl], [xb, 0, zr], [xb - lean, top, zr], [xb - lean, top, zl], w / h, 1),
+      ...strip([xf, 0, zl], [xb, 0, zl], [xb - lean, top, zl], [xf - lean, top, zl], d / h, 1),
+      ...strip([xb, 0, zr], [xf, 0, zr], [xf - lean, top, zr], [xb - lean, top, zr], d / h, 1),
+    ];
+    lit(roomProg);
+    gl.activeTexture(gl.TEXTURE0);
+    if (!roomBuf) roomBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, roomBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(verts), gl.STREAM_DRAW);
+    gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 20, 0);
+    gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 20, 12);
+    gl.uniform1i(roomProg.u.tex, 0);
+    [[r.floor, 0, 6], [r.walls, 6, 18]].forEach(([name, first, n]) => {
+      const t = Assets.texture('data/' + Assets.norm(strings[name]), { repeat: true, mipmap: true });
+      if (!t) return;
+      gl.bindTexture(gl.TEXTURE_2D, t.tex);
+      gl.drawArrays(gl.TRIANGLES, first, n);
+    });
+  }
+
   // ---------------------------------------------------------------- animations
   const specs = new Map();
   function spec(id) {
@@ -309,6 +588,7 @@ const Renderer = (() => {
         over: new Map((over ? over.split(',') : []).map(o => {
           const [sym, rest] = o.split('=');
           const [b, src] = rest.split(':');
+          if (b.endsWith('.xml')) return [Assets.hash(sym), { icon: src, atlas: b }];
           return [Assets.hash(sym), { build: b, sym: Assets.hash(src) }];
         })),
         extra: extra ? extra.split(',') : [],
@@ -352,6 +632,7 @@ const Renderer = (() => {
   }
 
   const corner = new Float32Array(2);
+  const SHARP = 0.62;   // screen pixels per art pixel above which the half-size copy would look soft
   function drawAnim(r) {
     const frame = lookup(r);
     if (!frame) return;
@@ -381,13 +662,26 @@ const Renderer = (() => {
       if (s.hidden.has(el.layer)) continue;
       let build = main, sym = el.sym;
       const o = s.over.get(sym);
+      if (o && o.icon) {   // an inventory picture stands in for the symbol, 256 units square
+        const at = Assets.atlas(o.atlas), pic = at && at.elements.get(o.icon), t = pic && Assets.texture(at.url);
+        if (!t || ground) continue;
+        const [u1, u2, v1, v2] = pic[0].uv;
+        setTex(t.tex);
+        if (nv + 6 > MAXV) flush();
+        for (const [px, py, u, v] of [[-128, -128, u1, v2], [128, -128, u2, v2], [128, 128, u2, v1], [-128, -128, u1, v2], [128, 128, u2, v1], [-128, 128, u1, v1]]) {
+          const lx = (el.a * px + el.c * py + el.tx) * kx, ly = -(el.b * px + el.d * py + el.ty) * ky;
+          vert(r.sx + lx * cr - ly * sr, r.sy + lx * sr + ly * cr, u, v, mult, add);
+        }
+        continue;
+      }
       if (o) { build = Assets.build(o.build); sym = o.sym; if (!build) continue; }
       else for (const x of s.extra) { const b = Assets.build(x); if (b && b.symbols.has(sym)) build = b; }
       const sf = symbolFrame(build, sym, el.frame);
       if (!sf || !sf.count) continue;
       const verts = build.verts;
       const atlasIndex = Math.round(verts[sf.start * 6 + 5]);
-      const tex = Assets.texture(`data/anim/${build.folder}/atlas-${atlasIndex}.tex`, { half: true });
+      const scale = Math.max(Math.abs(el.a), Math.abs(el.d)) * Math.abs(ky);
+      const tex = Assets.texture(`data/anim/${build.folder}/atlas-${atlasIndex}.tex`, { half: true, sharp: !ground && scale > SHARP });
       if (!tex) continue;
       setTex(tex.tex);
       if (nv + sf.count > MAXV) flush();
@@ -605,7 +899,7 @@ const Renderer = (() => {
       worldRot: F[i + 29], guid: F[i + 30], follow: F[i + 31], followSym: F[i + 32], fx: F[i + 33], fy: F[i + 34],
     };
   }
-  const LEN = { 0: 36, 1: 36, 2: 5, 3: 14, 4: 11, 5: 5, 6: 10, 7: 10, 8: 12 };
+  const LEN = { 9: 6, 10: 6, 11: 1 + 7, 12: 2, 0: 36, 1: 36, 2: 5, 3: 14, 4: 11, 5: 5, 6: 10, 7: 10, 8: 12 };
 
   function draw(F, n, mapView) {
     const head = F;
@@ -623,7 +917,8 @@ const Renderer = (() => {
 
     lights = [];
     const world = [], ui = [], shadows = [];
-    let minimap = null, batch = null;
+    let minimap = null, batch = null, band = null, room = null, leafTex = 0;
+    const leaves = [];
     const batches = [];
     for (let i = LEN[0]; i < n;) {
       const kind = F[i];
@@ -638,6 +933,10 @@ const Renderer = (() => {
         batch = { def: F[i + 1], at: [F[i + 2], F[i + 3], F[i + 4]], guid: F[i + 5], follow: F[i + 6], sym: F[i + 7], fx: F[i + 8], fy: F[i + 9], born: [] };
         batches.push(batch);
       } else if (kind === 8) batch.born.push(F.slice(i + 1, i + 12));
+      else if (kind === 9) band = { tex: F[i + 1], u: F[i + 2], step: F[i + 3], w: F[i + 4], h: F[i + 5] };
+      else if (kind === 10) leaves.push([F[i + 1], F[i + 2], F[i + 3], F[i + 4], F[i + 5]]);
+      else if (kind === 11) room = { walls: F[i + 1], floor: F[i + 2], x: F[i + 3], z: F[i + 4], w: F[i + 5], h: F[i + 6], d: F[i + 7] };
+      else if (kind === 12) leafTex = F[i + 1];
       else break;
       i += LEN[kind];
     }
@@ -645,6 +944,7 @@ const Renderer = (() => {
     const a = cubeSrc ? Assets.texture('data/' + Assets.norm(strings[cubeSrc])) : null;
     const b = cubeDst ? Assets.texture('data/' + Assets.norm(strings[cubeDst])) : null;
     const graded = ingame && a && b;
+    castShade(leafTex, leaves);
     gl.bindFramebuffer(gl.FRAMEBUFFER, graded ? target() : null);
     gl.viewport(0, 0, W, H);
     gl.clearColor(0, 0, 0, 1);
@@ -653,7 +953,8 @@ const Renderer = (() => {
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
     if (ingame) {
-      drawGround();
+      if (room) drawRoom(room);
+      else drawGround(band, head[21]);
       spriteState();
       // followers borrow a point on their parent's sprite
       const byGuid = new Map();
@@ -722,14 +1023,31 @@ const Renderer = (() => {
       'varying vec2 vuv; varying vec2 vw;' +
       'void main(){ vuv=uv; vw=pos; vec3 v=vec3(pos.x,0.0,pos.y)-eye; float d=dot(v,fwd);' +
       ' gl_Position=vec4(dot(v,rgt)*scale.x, dot(v,upv)*scale.y, 0.0, d); }',
-      'precision highp float; uniform sampler2D atlas, noise, over; uniform float repeat, snow; uniform vec3 ambient; uniform vec4 tint[3];' +
+      'precision highp float; uniform sampler2D atlas, noise, over, shade; uniform vec4 under; uniform float repeat, snow, cover; uniform vec3 ambient; uniform vec4 tint[3];' +
       'uniform vec4 lpos[16]; uniform vec4 lcol[16]; varying vec2 vuv; varying vec2 vw;' +
       'void main(){ vec4 c=texture2D(atlas,vuv); if(c.a<0.004) discard; vec3 n=texture2D(noise,vw/repeat).rgb;' +
-      ' vec3 l=ambient; for(int i=0;i<16;i++){ vec4 p=lpos[i]; if(p.w<=0.0) continue; vec2 d=vw-p.xy; float q=length(d)/max(p.z,0.001);' +
+      ' vec3 l=ambient; if(under.w>0.0) l*=texture2D(shade,(vw-under.xy)*under.z+0.5).rgb;' +
+      ' for(int i=0;i<16;i++){ vec4 p=lpos[i]; if(p.w<=0.0) continue; vec2 d=vw-p.xy; float q=length(d)/max(p.z,0.001);' +
       ' float t=pow(p.w,pow(q,lcol[i].w)); l+=lcol[i].rgb*(max(0.0,t-0.05)/0.95); }' +
       ' vec3 g=c.rgb*n; if(snow>0.0){ vec3 m=clamp(texture2D(over,vw/24.0).rgb*snow,0.0,1.0);' +
       '  g=mix(g,tint[0].rgb,m.r*tint[0].a); g=mix(g,tint[1].rgb,m.g*tint[1].a); g=mix(g,tint[2].rgb,m.b*tint[2].a); }' +
-      ' gl_FragColor=vec4(g*clamp(l,0.0,1.0)*c.a, c.a); }',
+      ' gl_FragColor=vec4(g*clamp(l,0.0,1.0)*c.a, c.a*cover); }',
+      ['pos', 'uv']);
+    roomProg = compile(
+      'attribute vec3 pos; attribute vec2 uv; uniform vec3 eye,fwd,rgt,upv; uniform vec2 scale; varying vec2 vuv; varying vec2 vw;' +
+      'void main(){ vuv=uv; vw=pos.xz; vec3 v=pos-eye; float d=dot(v,fwd); gl_Position=vec4(dot(v,rgt)*scale.x, dot(v,upv)*scale.y, 0.0, d); }',
+      'precision highp float; uniform sampler2D tex; uniform vec3 ambient; uniform vec4 lpos[16]; uniform vec4 lcol[16]; varying vec2 vuv; varying vec2 vw;' +
+      'void main(){ vec4 c=texture2D(tex,vuv); vec3 l=ambient; for(int i=0;i<16;i++){ vec4 p=lpos[i]; if(p.w<=0.0) continue; vec2 d=vw-p.xy; float q=length(d)/max(p.z,0.001);' +
+      ' float t=pow(p.w,pow(q,lcol[i].w)); l+=lcol[i].rgb*(max(0.0,t-0.05)/0.95); } gl_FragColor=vec4(c.rgb*clamp(l,0.0,1.0),c.a); }',
+      ['pos', 'uv']);
+    mapProg = compile(
+      'attribute vec2 pos; attribute vec2 uv; uniform vec2 screen; varying vec2 vuv;' +
+      'void main(){ vuv=uv; gl_Position=vec4(pos.x/screen.x*2.0-1.0, 1.0-pos.y/screen.y*2.0, 0.0, 1.0); }',
+      'precision highp float; uniform sampler2D tiles, noise; uniform vec2 size; uniform float kind, repeat; varying vec2 vuv;' +
+      'float is(vec2 c){ return abs(texture2D(tiles,(c+0.5)/size).r*255.0-kind)<0.5 ? 1.0 : 0.0; }' +
+      'void main(){ vec2 t=vuv*size-0.5, c=floor(t), f=t-c;' +
+      ' float a=mix(mix(is(c),is(c+vec2(1,0)),f.x),mix(is(c+vec2(0,1)),is(c+vec2(1,1)),f.x),f.y);' +
+      ' if(a<=0.0) discard; vec3 n=texture2D(noise,vuv*size*4.0/repeat).rgb*vec3(0.886,0.733,0.447); gl_FragColor=vec4(n*a,a); }',
       ['pos', 'uv']);
     cubeProg = compile(
       'attribute vec2 pos; varying vec2 vuv; void main(){ vuv=pos*0.5+0.5; gl_Position=vec4(pos,0.0,1.0); }',
@@ -747,13 +1065,13 @@ const Renderer = (() => {
   }
 
   return {
-    init, draw, setMap,
+    init, draw, setMap, setFlood,
     resize(w, h) { W = w; H = h; },
     setString(i, s) { strings[i] = s; specs.delete(i); },
-    resetStrings() { strings.length = 1; specs.clear(); map = null; emitters.clear(); fxDefs.clear(); },
+    resetStrings() { strings.length = 1; specs.clear(); map = null; water = null; emitters.clear(); fxDefs.clear(); },
     beginFrame() { texts = []; },
     addText(s) { texts.push(s); return texts.length; },
-    quad, box, flush, project,
+    quad, box, flush, project, mapTerrain,
     get map() { return map; },
     get particles() { let n = 0; for (const e of emitters.values()) n += e.list.length; return n; },
   };

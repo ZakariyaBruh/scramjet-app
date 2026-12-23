@@ -35,8 +35,8 @@
   function wasmDecoder() {
     if (!decoder) decoder = new Promise((ok, no) => {
       const tag = document.createElement('script');
-      tag.src = 'vorbis.js';
-      tag.onload = () => window.VorbisModule().then(ok, no);
+      tag.src = 'vorbis.js' + (window.BUILD || '');
+      tag.onload = () => window.VorbisModule({ locateFile: f => f + (window.BUILD || '') }).then(ok, no);
       tag.onerror = no;
       document.head.appendChild(tag);
     });
@@ -189,7 +189,7 @@
     started: 0,
     get state() { return ctx ? ctx.state : 'none'; },
     get megabytes() { return Math.round(bytes / 1048576); },
-    init: () => fetch('data/sound/events.json').then(r => r.ok ? r.json() : null).then(t => { table = t; }).catch(() => {}),
+    init: () => fetch('data/sound/events.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(t => { table = t; }).catch(() => {}),
     event,
     unlock() { if (context() && ctx.state !== 'running') ctx.resume(); },
     pause(hidden) { if (ctx) hidden ? ctx.suspend() : ctx.resume(); },

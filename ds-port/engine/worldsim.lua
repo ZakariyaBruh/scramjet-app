@@ -6,11 +6,11 @@ local W = {}
 local S
 local ROOM_R, CHILD_R, CHILD_D = 12, 10, 14
 -- what each noise placeholder breaks up into (ground ids from constants.lua)
-local NOISE = { [121] = { 46, 46, 46, 6 }, [122] = { 43, 51, 53 }, [123] = { 4, 31, 31 }, [124] = { 16, 13 }, [125] = { 8, 3, 4, 5, 6, 7 }, [126] = { 16, 17, 13 }, [127] = { 16, 14 } }
+local NOISE = { [119] = { 41, 41, 40, 40 }, [120] = { 33, 33, 40, 40 }, [121] = { 46, 46, 46, 6 }, [122] = { 43, 51, 53 }, [123] = { 4, 31, 31 }, [124] = { 16, 13 }, [125] = { 8, 3, 4, 5, 6, 7 }, [126] = { 16, 17, 13 }, [127] = { 16, 14 } }
 
 function W:ResetAll()
   S = { nodes = {}, order = {}, links = {}, w = 350, h = 350, tiles = {}, owner = {}, reserved = {},
-        ca = {}, roads = {}, impass = 1 }
+        ca = {}, roads = {}, impass = 1, regions = nil }
 end
 W:ResetAll()
 
@@ -50,8 +50,8 @@ local function leaves()
   return out
 end
 
--- force-directed layout of the room graph
-local function layout(rooms)
+-- force-directed layout of the room graph, around (0, 0)
+local function arrange(rooms)
   local N = #rooms
   local index = {}
   for i, n in ipairs(rooms) do index[n.id] = i end
@@ -115,6 +115,11 @@ local function layout(rooms)
     end
     temp = max(1.5, temp * 0.99)
   end
+end
+
+local function layout(rooms)
+  local N = #rooms
+  arrange(rooms)
   -- fit into the world
   local x0, x1, y0, y1 = 1e9, -1e9, 1e9, -1e9
   for _, n in ipairs(rooms) do
@@ -198,10 +203,106 @@ local function islands(rooms)
   S.tight = 1
 end
 
+-- Hamlet: the game names the region ("A", "B", ...) each task belongs to. Every region is
+-- one connected island floating in the clouds; the rooms between regions stay empty.
+local function region(n)
+  local p = n
+  while p do
+    if S.regions[p.id] then return S.regions[p.id] end
+    p = S.nodes[p.parent]
+  end
+end
+local function regions(rooms)
+  local groups, order = {}, {}
+  for _, n in ipairs(rooms) do
+    local k = n.value ~= S.impass and n.kind ~= "blank" and (region(n) or n.id == "START" and "A")
+    n.region = k or nil
+    if k then
+      if not groups[k] then groups[k] = { name = k, rooms = {} }; order[#order + 1] = groups[k] end
+      table.insert(groups[k].rooms, n)
+    else n.x, n.y = 2, 2 end
+  end
+  for _, g in ipairs(order) do
+    -- the parts of a region that hang together only by way of another region
+    local tag, first = {}, {}
+    local function top(n) while tag[n] ~= n do n = tag[n] end return n end
+    for _, n in ipairs(g.rooms) do tag[n] = n end
+    for _, l in ipairs(S.links) do
+      local a, b = S.nodes[l[1]], S.nodes[l[2]]
+      if a and b and tag[a] and tag[b] then tag[top(a)] = top(b) end
+    end
+    for _, n in ipairs(g.rooms) do
+      local t = top(n)
+      if not first[1] then first[1] = n
+      elseif t ~= top(first[1]) then S.links[#S.links + 1] = { g.rooms[random(#g.rooms)].id, n.id }; 
+        local l = S.links[#S.links]
+        local a = S.nodes[l[1]]
+        if top(a) == t then l[1] = first[1].id end
+        tag[t] = top(first[1])
+      end
+    end
+    arrange(g.rooms)
+    -- even out the spacing
+    local sp = 23
+    for it = 1, 400 do
+      for i = 1, #g.rooms do
+        local a = g.rooms[i]
+        a.x, a.y = a.x * 0.994, a.y * 0.994
+        for j = i + 1, #g.rooms do
+          local b = g.rooms[j]
+          local x, y = a.x - b.x, a.y - b.y
+          local d = sqrt(x * x + y * y) + 0.001
+          if d < sp then
+            local p = (sp - d) / d * 0.5
+            a.x, a.y, b.x, b.y = a.x + x * p, a.y + y * p, b.x - x * p, b.y - y * p
+          end
+        end
+      end
+    end
+    g.r = 0
+    for _, n in ipairs(g.rooms) do g.r = max(g.r, sqrt(n.x * n.x + n.y * n.y) + ROOM_R + 6) end
+  end
+  table.sort(order, function(a, b) return a.r > b.r end)
+  local edge, gap = 24, 2 * CHILD_D + 2 * CHILD_R + 16   -- between room centres of two regions
+  while true do
+    local placed, ok = {}, true
+    for _, g in ipairs(order) do
+      local found = false
+      for try = 1, 200 do
+        local x, y = edge + random() * (S.w - 2 * edge), edge + random() * (S.h - 2 * edge)
+        found = true
+        for _, n in ipairs(g.rooms) do
+          local nx, ny = n.x + x, n.y + y
+          if nx < edge or ny < edge or nx > S.w - edge or ny > S.h - edge then found = false; break end
+          for _, o in ipairs(placed) do
+            if (o.x - nx) ^ 2 + (o.y - ny) ^ 2 < gap * gap then found = false; break end
+          end
+          if not found then break end
+        end
+        if found then
+          for _, n in ipairs(g.rooms) do n.x, n.y = n.x + x, n.y + y end
+          for _, n in ipairs(g.rooms) do placed[#placed + 1] = n end
+          break
+        end
+      end
+      if not found then ok = false; break end
+    end
+    if ok then break end
+    -- start over on a slightly larger map
+    for _, g in ipairs(order) do
+      local mx, my = 0, 0
+      for _, n in ipairs(g.rooms) do mx, my = mx + n.x / #g.rooms, my + n.y / #g.rooms end
+      for _, n in ipairs(g.rooms) do n.x, n.y = n.x - mx, n.y - my end
+    end
+    S.w, S.h = S.w + 25, S.h + 25
+  end
+  S.tight = 1
+end
+
 function W:GenerateVoronoiMap(seed)
   local rooms = leaves()
   if #rooms == 0 then return false end
-  if W.islands then islands(rooms) else layout(rooms) end
+  if S.regions then regions(rooms) elseif W.islands then islands(rooms) else layout(rooms) end
   for _, n in ipairs(rooms) do
     n.bg = {}
     if n.value ~= S.impass and n.kind ~= "blank" and S.tight >= 1 then
@@ -299,7 +400,7 @@ function W:ConvertToTileMap()
   end
   for _, l in ipairs(S.links) do
     local a, b = S.nodes[l[1]], S.nodes[l[2]]
-    if a and b and a.value ~= S.impass and b.value ~= S.impass and not (W.islands and a.parent ~= b.parent) then
+    if a and b and a.value ~= S.impass and b.value ~= S.impass and not (W.islands and a.parent ~= b.parent) and a.region == b.region then
       corridor(a, b, S.tight < 1 and 1 or 3, nx)
     end
   end
@@ -309,7 +410,7 @@ function W:ConvertToTileMap()
     for x = 0, S.w - 1 do
       local i = idx(x, y)
       local t = S.tiles[i]
-      if t >= 121 and t < 128 then
+      if t >= 119 and t < 128 then
         local v = patch(x * 1.3, y * 1.3) + detail(x * 3, y * 3) * 0.35
         local set = NOISE[t]
         local k = floor((v + 0.75) / 1.5 * #set) + 1
@@ -322,7 +423,7 @@ end
 
 -- join separate land masses to the biggest one
 function W:ForceConnectivity()
-  for pass = 1, W.islands and 0 or 40 do
+  for pass = 1, (W.islands or S.regions) and 0 or 40 do
     local comp, comps = {}, {}
     for i = 1, S.w * S.h do
       if not comp[i] and passable(S.tiles[i]) then
@@ -412,7 +513,11 @@ function W:GetPointsForSite(id)
 end
 
 function W:GetChildrenForSite(id) return S.nodes[id] and S.nodes[id].bg or nil end
-function W:GetSiteArea(id) return #cellsOf(id) end
+function W:GetSiteArea(id)
+  local n = S.nodes[id]
+  if S.regions and n and not n.region and #n.children == 0 then return 100 end   -- empty space has room enough
+  return #cellsOf(id)
+end
 function W:GetSite(id) local n = S.nodes[id]; return n and n.x or 0, n and n.y or 0 end
 function W:GetSiteCentroid(id)
   local n = S.nodes[id]
@@ -747,9 +852,9 @@ function W:GetEncodedMap()
 end
 
 -- ---- the sea
-local function iswater(t) return t == 52 or (t ~= nil and t >= 55 and t <= 63) end
+local function iswater(t) return t == 52 or t == 48 or (t ~= nil and t >= 55 and t <= 64) end
 function W:IsWater(t) return iswater(t) end
-function W:IsLand(t) return t ~= nil and t > 1 and t < 121 and not iswater(t) end
+function W:IsLand(t) return t ~= nil and t > 1 and t < 119 and t ~= 50 and not iswater(t) end
 function W:IsShore(t) return t == 58 or t == 60 or t == 61 or t == 63 end
 function W:GetTile(x, y)
   x, y = floor(x + 0.5), floor(y + 0.5)
@@ -760,7 +865,8 @@ function W:IsTileReserved(x, y)
   x, y = floor(x + 0.5), floor(y + 0.5)
   return inside(x, y) and S.reserved[idx(x, y)] or false
 end
-function W:AddIslandRegionMapping() end
+function W:AddIslandRegionMapping(task, letter) S.regions = S.regions or {}; S.regions[task] = letter end
+function W:DeleteSpecifiedTiles() end   -- regions are laid out apart, so nothing touches
 
 -- Perlin noise, 0..1
 local perm = {}
