@@ -10,3 +10,5 @@ __pycache__/
 *.ksh
 *.fsb
 *.fev
+vorbis.js
+vorbis.wasm

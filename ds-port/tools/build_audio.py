@@ -1,13 +1,12 @@
 """Turn the game's FMOD sound project into one small file per sample plus an event table.
-Usage: build_audio.py <game data/sound> <out dir>     (needs: pip install fsb5, and ffmpeg)"""
-import os, sys, json, re, struct, uuid, subprocess
-from concurrent.futures import ThreadPoolExecutor
-import fsb5
-from fsb5.vorbis_headers import lookup
+Usage: build_audio.py <game data/sound> <out dir>
+Needs: pip install fsb5, libvorbis, and VGMSTREAM_DIR pointing at a checkout of
+https://github.com/vgmstream/vgmstream (its table of FMOD's Vorbis setups is read, not copied here).
 
-# two Vorbis setups the fsb5 package lacks (found by decoding with each candidate)
-lookup.setdefault(971305882, (1, 1, 8000))
-lookup.setdefault(2358607825, (10, 2, 32000))
+The game's own Vorbis audio is kept bit for bit. FMOD strips the Ogg headers, so
+web/ogg.js puts them back when a sound is loaded."""
+import os, sys, json, re, struct, uuid, base64
+import fsb5
 
 src, out = sys.argv[1:3]
 os.makedirs(out, exist_ok=True)
@@ -85,7 +84,7 @@ for i, (p, name, block) in enumerate(events):
     instances, o = [], p + 162
     while o + 22 <= end:
         idx, first, span, mode, loop, count = struct.unpack_from('<HffIIi', L, o)
-        if idx < len(defs) and count == -1 and mode < 8 and loop < 8 and 0 <= first <= 1e5 and 0.001 < span <= 1e5:
+        if idx < len(defs) and (count == -1 or (count == 1 and o - p == 164)) and mode < 8 and loop < 8 and 0 <= first <= 1e5 and 0.001 < span <= 1e5:
             if defs[idx]:
                 instances.append([idx, round(first, 3), round(span, 3), 1 if loop == 0 else 0])
                 used_defs[idx] = [[b, s, w] for b, s, w in defs[idx]]
@@ -106,49 +105,75 @@ for i, (p, name, block) in enumerate(events):
 print('events', len(table), 'samples', len(used))
 
 
+def load_setups():
+    root = os.environ.get('VGMSTREAM_DIR')
+    if not root:
+        sys.exit('set VGMSTREAM_DIR to a vgmstream checkout (needed to rebuild the sound headers)')
+    text = open(os.path.join(root, 'src/coding/libs/vorbis_codebooks_fsb.h')).read()
+    found = {}
+    for m in re.finditer(r'vcb_([0-9a-f]{8})\[\] = \{(.*?)\};', text, re.S):
+        found[int(m.group(1), 16)] = bytes(int(v, 16) for v in re.findall(r'0x([0-9a-fA-F]{2})', m.group(2)))
+    return found
+
+
+def mode_sizes(setup):
+    """Block size of each of the two modes, asked of libvorbis."""
+    import ctypes
+    from fsb5 import vorbis as v
+    info, comment = v.VorbisInfo(), v.VorbisComment()
+    for packet in (v.rebuild_id_header(2, 44100, 256, 2048), v.rebuild_comment_header(), v.rebuild_setup_header(setup)):
+        v.vorbis.vorbis_synthesis_headerin(info, comment, packet)
+    sizes = []
+    for first in (0, 2, 4, 6):
+        p = v.OggPacket()
+        buf = ctypes.create_string_buffer(bytes([first, 0]), 2)
+        p.packet = ctypes.cast(buf, ctypes.POINTER(ctypes.c_char))
+        p.bytes = 2
+        sizes.append(v.vorbis.vorbis_packet_blocksize(info, p))
+    assert sizes[:2] == sizes[2:], 'setup with more than two modes'
+    return sizes[:2]
+
+
+codebooks = load_setups()
+setups = {}
+opened = {}
+
+
 def convert(bank_name, wanted):
-    path = os.path.join(src, bank_name + '.fsb')
-    bank = fsb5.FSB5(open(path, 'rb').read())
+    if bank_name not in opened:
+        opened[bank_name] = fsb5.FSB5(open(os.path.join(src, bank_name + '.fsb'), 'rb').read())
+    bank = opened[bank_name]
     folder = os.path.join(out, bank_name)
     os.makedirs(folder, exist_ok=True)
-    jobs, ext = [], bank.get_sample_extension()
+    failed = 0
     for idx in wanted:
-        dst = os.path.join(folder, '%d.mp3' % idx)
-        if os.path.exists(dst):
+        sample = bank.samples[idx]
+        meta = sample.metadata.get(fsb5.MetadataChunkType.VORBISDATA)
+        if meta is None or meta.crc32 not in codebooks:
+            failed += 1
             continue
-        try:
-            jobs.append((bytes(bank.rebuild_sample(bank.samples[idx])), ext, dst))
-        except ValueError:   # a Vorbis setup we cannot reconstruct: this sample stays silent
-            pass
-
-    def encode(job):
-        data, ext, dst = job
-        r = subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', {'ogg': 'ogg', 'mp3': 'mp3', 'wav': 'wav'}.get(ext, ext),
-                            '-i', 'pipe:0', '-c:a', 'libmp3lame', '-q:a', '5', dst + '.tmp.mp3'], input=data)
-        if r.returncode == 0:
-            os.replace(dst + '.tmp.mp3', dst)
-            return 0
-        return 1
-
-    with ThreadPoolExecutor(4) as pool:
-        failed = sum(pool.map(encode, jobs))
-    print(bank_name, len(wanted), 'failed %d' % failed if failed else '', flush=True)
+        if meta.crc32 not in setups:
+            setups[meta.crc32] = mode_sizes(codebooks[meta.crc32])
+        with open(os.path.join(folder, '%d.vpk' % idx), 'wb') as f:
+            f.write(struct.pack('<4sIBII', b'VPK1', meta.crc32, sample.channels, sample.frequency, sample.samples))
+            f.write(sample.data)
+    if failed:
+        print(bank_name, len(wanted), 'failed %d' % failed, flush=True)
 
 
 for b in sorted({b for b, _ in used}):
-    try:
-        convert(banks[b], sorted(s for bb, s in used if bb == b))
-    except Exception as e:   # one unreadable bank should not stop the rest
-        print('skipped bank', banks[b], type(e).__name__, e)
+    convert(banks[b], sorted(s for bb, s in used if bb == b))
 
 # only list samples that were actually written, so the other variants of a sound get picked
 for key in list(used_defs):
-    used_defs[key] = [w for w in used_defs[key] if os.path.exists(os.path.join(out, banks[w[0]], '%d.mp3' % w[1]))]
+    used_defs[key] = [w for w in used_defs[key] if os.path.exists(os.path.join(out, banks[w[0]], '%d.vpk' % w[1]))]
 silent = 0
 for e in table.values():
     had = bool(e['i'])
     e['i'] = [i for i in e['i'] if used_defs[i[0]]]
     silent += had and not e['i']
-json.dump({'banks': banks, 'defs': used_defs, 'events': table}, open(os.path.join(out, 'events.json'), 'w'), separators=(',', ':'))
-have = sum(os.path.exists(os.path.join(out, banks[b], '%d.mp3' % s)) for b, s in used)
+json.dump({'banks': banks, 'defs': used_defs, 'events': table,
+           'setups': {str(k): [base64.b64encode(codebooks[k]).decode(), v] for k, v in setups.items()}},
+          open(os.path.join(out, 'events.json'), 'w'), separators=(',', ':'))
+have = sum(os.path.exists(os.path.join(out, banks[b], '%d.vpk' % s)) for b, s in used)
 print('samples written %d of %d; events left silent: %d of %d' % (have, len(used), silent, len(table)))

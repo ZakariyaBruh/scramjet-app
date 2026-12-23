@@ -21,12 +21,48 @@
     return ctx;
   }
 
+  // Safari before 18.4 cannot play Ogg Vorbis, so a small decoder is loaded when needed
+  let nativeOgg = true, decoder = null;
+  function decode(ogg) {
+    if (!nativeOgg) return decodeHere(ogg);
+    const copy = ogg.slice().buffer;                     // decodeAudioData takes the buffer away
+    return new Promise((ok, no) => ctx.decodeAudioData(copy, ok, no))
+      .catch(() => decodeHere(ogg).then(b => { nativeOgg = false; return b; }));
+  }
+  function wasmDecoder() {
+    if (!decoder) decoder = new Promise((ok, no) => {
+      const tag = document.createElement('script');
+      tag.src = 'vorbis.js';
+      tag.onload = () => window.VorbisModule().then(ok, no);
+      tag.onerror = no;
+      document.head.appendChild(tag);
+    });
+    return decoder;
+  }
+  function decodeHere(ogg) {
+    return wasmDecoder().then(m => {
+      const input = m._malloc(ogg.length), head = m._malloc(12);
+      m.HEAPU8.set(ogg, input);
+      const frames = m._vorbis_decode(input, ogg.length, head, head + 4, head + 8);
+      m._free(input);
+      if (frames <= 0) { m._free(head); throw new Error('bad vorbis'); }
+      const channels = m.HEAP32[head >> 2], rate = m.HEAP32[(head + 4) >> 2], pcm = m.HEAP32[(head + 8) >> 2];
+      const out = ctx.createBuffer(channels, frames, rate);
+      for (let c = 0; c < channels; c++) {
+        const to = out.getChannelData(c), from = m.HEAP16;
+        for (let i = 0, j = (pcm >> 1) + c; i < frames; i++, j += channels) to[i] = from[j] / 32768;
+      }
+      m._free(pcm); m._free(head);
+      return out;
+    });
+  }
+
   function load(file) {
     let s = loaded.get(file);
     if (!s) {
       s = { used: 0, bytes: 0, buffer: null };
       s.promise = fetch(file).then(r => r.ok ? r.arrayBuffer() : Promise.reject(new Error(r.status)))
-        .then(a => new Promise((ok, no) => ctx.decodeAudioData(a, ok, no)))
+        .then(a => decode(Ogg.fromPackets(a, table.setups)))
         .then(b => { s.buffer = b; s.bytes = b.length * b.numberOfChannels * 4; bytes += s.bytes; trim(); return b; })
         .catch(() => null);
       loaded.set(file, s);
@@ -48,7 +84,7 @@
     for (const w of waves) if ((n -= w[2]) <= 0) return w;
     return waves[0];
   }
-  const fileFor = w => `data/sound/${table.banks[w[0]]}/${w[1]}.mp3`;
+  const fileFor = w => `data/sound/${table.banks[w[0]]}/${w[1]}.vpk`;
 
   function level(ev, vol, dist) {
     let g = ev.v * vol;
@@ -145,6 +181,7 @@
   }
 
   window.Sound = {
+    test: { load: file => load(file), context },
     unknown: new Set(),
     started: 0,
     get state() { return ctx ? ctx.state : 'none'; },
