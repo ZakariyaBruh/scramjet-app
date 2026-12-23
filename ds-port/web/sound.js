@@ -60,12 +60,29 @@
     });
   }
 
+  // the small build's Opus: long ambience and short effects take separate queues
+  const workers = [null, null], asked = new Map();
+  let askedId = 0;
+  function decodeOpus(a) {
+    const which = a.byteLength > 60000 ? 1 : 0;
+    if (!workers[which]) {
+      workers[which] = new Worker('opusworker.js' + (window.BUILD || ''));
+      workers[which].onmessage = ({ data }) => { asked.get(data.id)(data); asked.delete(data.id); };
+    }
+    return new Promise(done => { const id = ++askedId; asked.set(id, done); workers[which].postMessage({ id, file: a }, [a]); }).then(r => {
+      if (!r.ok) throw new Error('bad opus');
+      const buffer = ctx.createBuffer(r.out.length, r.out[0].length, 48000);
+      r.out.forEach((d, c) => buffer.copyToChannel(d, c));
+      return buffer;
+    });
+  }
+
   function load(file) {
     let s = loaded.get(file);
     if (!s) {
       s = { used: 0, bytes: 0, buffer: null };
       s.promise = fetch(file).then(r => r.ok ? r.arrayBuffer() : Promise.reject(new Error(r.status)))
-        .then(a => decode(Ogg.fromPackets(a, table.setups)))
+        .then(a => table.opus ? decodeOpus(a) : decode(Ogg.fromPackets(a, table.setups)))
         .then(b => { s.buffer = b; s.bytes = b.length * b.numberOfChannels * 4; bytes += s.bytes; trim(); return b; })
         .catch(() => null);
       loaded.set(file, s);
@@ -87,7 +104,7 @@
     for (const w of waves) if ((n -= w[2]) <= 0) return w;
     return waves[0];
   }
-  const fileFor = w => `data/sound/${table.banks[w[0]]}/${w[1]}.vpk`;
+  const fileFor = w => `data/sound/${table.banks[w[0]]}/${w[1]}.${table.opus ? 'opk' : 'vpk'}`;
 
   function level(ev, vol, dist) {
     let g = ev.v * vol;
@@ -189,7 +206,7 @@
     started: 0,
     get state() { return ctx ? ctx.state : 'none'; },
     get megabytes() { return Math.round(bytes / 1048576); },
-    init: () => fetch('data/sound/events.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(t => { table = t; }).catch(() => {}),
+    init: () => fetch('data/sound/events.json' + (window.BUILD || ''), { cache: 'no-cache' }).then(r => r.ok ? Assets.unpack(r) : null).then(b => { table = b && JSON.parse(new TextDecoder().decode(b)); }).catch(() => {}),
     event,
     unlock() { if (context() && ctx.state !== 'running') ctx.resume(); },
     pause(hidden) { if (ctx) hidden ? ctx.suspend() : ctx.resume(); },

@@ -20,6 +20,19 @@ instead of 16, which cuts a world's memory by about a third. Unpack Lua into
     python3 -I tools/build_web.py <game>/data <game>/mods . dist
     python3 -m http.server --bind 127.0.0.1 --directory dist
 
+### Small build
+
+    OPUS_DIR=<unpacked libopus source> web/build.sh   # adds the Opus and LZMA decoders
+    pip install numpy pillow                          # pillow 11.3 or newer, for AVIF; ffmpeg with libopus too
+    python3 tools/shrink.py dist dist-small
+
+This makes a copy about a third of the size. Animations, scripts, tables, colour cubes and
+lookup art stay exact (LZMA). Pictures become AVIF and sound becomes Opus, so those
+two lose a little; `ART` and `SOUND` set how much. Sounds no script can name and the two
+fallback fonts (letters the page never draws) are left out. Compare the two builds with
+`tools/checksmall.py dist dist-small` and decode every sound in a browser with
+`tools/soundweb_small.cjs`.
+
 ## Tests
 
 The browser tests need Playwright and the server above on port 8765. Run them
@@ -49,16 +62,21 @@ active at a time, chosen on the new game screen.
 
 ## Size and requirements
 
-Art and scripts are stored gzipped, identical art is stored once, and sound keeps
-the game's original Vorbis data, so nothing is re-encoded. With both expansions
-the build is about 600 MB, of which 360 MB is sound. The page needs
-`DecompressionStream` (Safari and iPadOS 16.4 or newer).
+| | full build | small build |
+|---|---|---|
+| sound | 546 MB (the game's own Vorbis data) | 162 MB (Opus) |
+| art | 295 MB (exact) | 81 MB (AVIF) |
+| animations, scripts, tables | 92 MB | 49 MB (exact) |
+| total, with all three expansions | about 930 MB | 292 MB |
 
-`tools/checkpack.py` checks the art against the originals, `tools/checksound.py`
+The full build re-encodes nothing: art and scripts are gzipped and identical art is stored
+once. It needs `DecompressionStream` (Safari and iPadOS 16.4 or newer). The small build
+also needs AVIF, which those versions have.
+
+`tools/checkpack.py` checks the full build's art against the originals, `tools/checksound.py`
 compares every built sound with vgmstream decoding the game's bank, and
 `tools/soundweb.cjs` decodes them all in a browser.
 
-Tested only in desktop Chromium with touch emulation, not on an iPad. A running
-world uses about 450 to 550 MB (WebAssembly plus textures) before sound, and
-the base game has reached 620 MB over long play, which
-may be too much for a 3 GB iPad.
+Tested only in desktop Chromium with touch emulation, not on an iPad. Hamlet, the
+largest, uses about 420 to 500 MB of WebAssembly memory plus 80 to 260 MB of textures,
+before sound, which may be too much for a 3 GB iPad.

@@ -4,6 +4,7 @@ return function(host, enginedir, indexdir)
   local LF, assert = loadfile, assert
   local DLC = assert(LF(enginedir .. "/dlc.lua"))()
   DLC.set(host.load("engine_dlc"))
+function anglediff(a, b) return (a - b + 180) % 360 - 180 end   -- degrees, signed, the short way round
   VisitURL = function(url) if host.visit then host.visit(tostring(url)) end end
   local active = DLC.active()
   if active ~= "" then indexdir = indexdir .. "/dlc" .. active end

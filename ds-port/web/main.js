@@ -127,7 +127,7 @@ const BUILD = window.BUILD || '';   // set by the build: changes whenever the co
 
   // ---------------------------------------------------------------- boot
   async function loadScripts() {
-    const list = await (await fetch('scripts.json' + BUILD)).json();
+    const list = JSON.parse(new TextDecoder().decode(await Assets.unpack(await fetch('scripts.json' + BUILD))));
     const bin = await Assets.unpack(await fetch('scripts.bin' + BUILD));
     const made = new Set();
     for (const [path, off, len] of list) {
@@ -343,7 +343,7 @@ const BUILD = window.BUILD || '';   // set by the build: changes whenever the co
     const now = (fresh.match(/BUILD = "([^"]*)"/) || [])[1];
     if (now && now !== BUILD && sessionStorage.getItem('reloaded') !== now) { sessionStorage.setItem('reloaded', now); location.reload(); return; }
     Renderer.init(canvas);
-    const getIndex = name => fetch(name, { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null);
+    const getIndex = name => fetch(name + BUILD, { cache: 'no-cache' }).then(r => r.ok ? Assets.unpack(r) : null).then(b => b && JSON.parse(new TextDecoder().decode(b))).catch(() => null);
     const [vm, index, rog, sw, ham, copies] = await Promise.all([LuaVM({ hostCall, locateFile: f => f + BUILD }), getIndex('data/index.json'), getIndex('data/index1.json'), getIndex('data/index2.json'), getIndex('data/index3.json'), getIndex('data/alias.json'), openSaves(), Sound.init()])
       .then(v => v.slice(0, 6));
     indexes = { '': index, 1: rog, 2: sw, 3: ham };

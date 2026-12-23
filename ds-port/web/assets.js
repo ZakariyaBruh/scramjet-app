@@ -22,10 +22,27 @@ const Assets = (() => {
     const dlc = moved[/^(anim|fonts)\//.test(rel) ? rel.slice(0, rel.lastIndexOf('/')) : rel];
     return dlc ? `data/${dlc}/${rel}` : url;
   }
+  // The small build packs exact files harder than gzip can; unpack.c undoes it.
+  let squeezer = null;
+  async function unLZ(b) {
+    if (!squeezer) squeezer = fetch('unpack.wasm' + (window.BUILD || '')).then(r => r.arrayBuffer()).then(a => WebAssembly.compile(a));
+    const size = new DataView(b.buffer, b.byteOffset).getUint32(4, true);
+    // a fresh copy each time a big file comes along, as wasm memory never shrinks
+    const make = () => squeezer.then(m => WebAssembly.instantiate(m, {}));
+    const vm = size > 4e6 ? await make() : await (unLZ.vm || (unLZ.vm = make()));
+    const { memory, base, run } = vm.exports;
+    const at = (base() + 15) & ~15, tmp = (at + b.length + 15) & ~15, out = (tmp + size + 19) & ~15, end = b[3] ? out + size : out;
+    if (end > memory.buffer.byteLength) memory.grow(Math.ceil((end - memory.buffer.byteLength) / 65536));
+    new Uint8Array(memory.buffer).set(b, at);
+    const p = run(at, b.length, tmp, out);
+    if (!p) throw new Error('damaged file');
+    return new Uint8Array(memory.buffer, p, size).slice();
+  }
   // The build stores art and scripts gzipped under their own names; this unpacks them
   // to the original bytes (needs Safari 16.4 or newer).
   async function unpack(r) {
     const b = new Uint8Array(await r.arrayBuffer());
+    if (b[0] === 0x4c && b[1] === 0x5a && b[2] === 1) return unLZ(b);
     if (b[0] !== 0x1f || b[1] !== 0x8b) return b;
     const plain = new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'));
     return new Uint8Array(await new Response(plain).arrayBuffer());
@@ -104,6 +121,102 @@ const Assets = (() => {
     return out;
   }
 
+  // ---------------------------------------------------------------- AVIF (the small build's pictures)
+  const isPicture = b => b[4] === 0x66 && b[5] === 0x74 && b[6] === 0x79 && b[7] === 0x70;   // "ftyp"
+  let decoding = 0;
+  const waiting = [];
+  // a full-size picture is up to 16 MB while it is being unpacked, so only a few at a time
+  async function decodePicture(b) {
+    if (decoding >= 4) await new Promise(go => waiting.push(go));
+    decoding++;
+    // the colours are stored multiplied by alpha already: they must arrive untouched
+    try { return await createImageBitmap(new Blob([b], { type: 'image/avif' }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); }
+    catch (e) { nextPicture(); throw e; }
+  }
+  function nextPicture() { decoding--; const go = waiting.shift(); if (go) go(); }
+
+  let halver = null;
+  function halve(tex, w, h) {      // average each 2x2 block, on the GPU
+    if (!halver) {
+      const sh = (type, src) => { const x = gl.createShader(type); gl.shaderSource(x, src); gl.compileShader(x); return x; };
+      const prog = gl.createProgram();
+      gl.attachShader(prog, sh(gl.VERTEX_SHADER, 'attribute vec2 p; varying vec2 v; void main(){ v = p; gl_Position = vec4(p * 2. - 1., 0., 1.); }'));
+      gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, 'precision mediump float; varying highp vec2 v; uniform sampler2D t; void main(){ gl_FragColor = texture2D(t, v); }'));
+      gl.bindAttribLocation(prog, 0, 'p');
+      gl.linkProgram(prog);
+      const vbo = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
+      halver = { prog, vbo, fb: gl.createFramebuffer(), t: gl.getUniformLocation(prog, 't') };
+    }
+    const small = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, small);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w >> 1, h >> 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    const had = { prog: gl.getParameter(gl.CURRENT_PROGRAM), fb: gl.getParameter(gl.FRAMEBUFFER_BINDING), view: gl.getParameter(gl.VIEWPORT), vbo: gl.getParameter(gl.ARRAY_BUFFER_BINDING),
+      unit: gl.getParameter(gl.ACTIVE_TEXTURE), blend: gl.isEnabled(gl.BLEND), depth: gl.isEnabled(gl.DEPTH_TEST), scissor: gl.isEnabled(gl.SCISSOR_TEST), cull: gl.isEnabled(gl.CULL_FACE),
+      on: gl.getVertexAttrib(0, gl.VERTEX_ATTRIB_ARRAY_ENABLED), attr: ['BUFFER_BINDING', 'ARRAY_SIZE', 'ARRAY_TYPE', 'ARRAY_NORMALIZED', 'ARRAY_STRIDE'].map(k => gl.getVertexAttrib(0, gl['VERTEX_ATTRIB_' + (k === 'BUFFER_BINDING' ? 'ARRAY_' + k : k)])),
+      off: gl.getVertexAttribOffset(0, gl.VERTEX_ATTRIB_ARRAY_POINTER) };
+    gl.bindFramebuffer(gl.FRAMEBUFFER, halver.fb);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, small, 0);
+    gl.viewport(0, 0, w >> 1, h >> 1);
+    for (const k of ['BLEND', 'DEPTH_TEST', 'SCISSOR_TEST', 'CULL_FACE']) gl.disable(gl[k]);
+    gl.useProgram(halver.prog);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.uniform1i(halver.t, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, halver.vbo);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, had.fb);
+    gl.viewport(...had.view);
+    gl.useProgram(had.prog);
+    if (had.attr[0]) { gl.bindBuffer(gl.ARRAY_BUFFER, had.attr[0]); gl.vertexAttribPointer(0, had.attr[1], had.attr[2], had.attr[3], had.attr[4], had.off); }
+    if (!had.on) gl.disableVertexAttribArray(0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, had.vbo);
+    if (had.blend) gl.enable(gl.BLEND);
+    if (had.depth) gl.enable(gl.DEPTH_TEST);
+    if (had.scissor) gl.enable(gl.SCISSOR_TEST);
+    if (had.cull) gl.enable(gl.CULL_FACE);
+    gl.activeTexture(had.unit);
+    gl.deleteTexture(tex);
+    return small;
+  }
+  async function load(url, opts) {
+    const b = await fetchBytes(url);
+    if (!isPicture(b)) return () => upload(b, opts);
+    const p = await decodePicture(b);
+    return () => {
+      try {
+        const w = p.width, h = p.height;
+        let t = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, t);
+        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+        gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, p);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        const soft = !!opts.half && !opts.sharp && Math.max(w, h) >= 512;
+        if (soft) t = halve(t, w, h);
+        gl.bindTexture(gl.TEXTURE_2D, t);
+        return finish(t, soft ? w >> 1 : w, soft ? h >> 1 : h, opts, soft, w, h);
+      } finally { p.close(); nextPicture(); }
+    };
+  }
+  function finish(t, w, h, opts, soft, fullW, fullH) {
+    const pot = !(w & (w - 1)) && !(h & (h - 1));
+    const wrap = opts.repeat && pot ? gl.REPEAT : gl.CLAMP_TO_EDGE;
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap);
+    const mip = opts.mipmap && pot;
+    if (mip) gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mip ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    return { tex: t, soft, w: fullW, h: fullH, bytes: w * h * 4 * (mip ? 1.34 : 1) };
+  }
+
   function upload(b, opts) {
     const { comp, mips } = ktexInfo(b);
     let level = 0;
@@ -121,15 +234,7 @@ const Assets = (() => {
     gl.bindTexture(gl.TEXTURE_2D, t);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, m.w, m.h, 0, gl.RGBA, gl.UNSIGNED_BYTE, px);
-    const pot = !(m.w & (m.w - 1)) && !(m.h & (m.h - 1));
-    const wrap = opts.repeat && pot ? gl.REPEAT : gl.CLAMP_TO_EDGE;
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap);
-    const mip = opts.mipmap && pot;
-    if (mip) gl.generateMipmap(gl.TEXTURE_2D);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mip ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    return { tex: t, soft: level === 1, w: mips[0].w, h: mips[0].h, bytes: m.w * m.h * 4 * (mip ? 1.34 : 1) };
+    return finish(t, m.w, m.h, opts, level === 1, mips[0].w, mips[0].h);
   }
 
   // returns the texture if it is ready, otherwise starts loading it and returns null
@@ -140,11 +245,12 @@ const Assets = (() => {
       if (e.soft && opts.sharp && !e.busy) {   // seen from close by: swap in the full-size picture
         e.busy = true;
         pending++;
-        fetchBytes(url).then(b => {
-          if (textures.get(url) !== e) return;
+        load(url, opts).then(make => {
+          const fresh = make();
+          if (textures.get(url) !== e) { gl.deleteTexture(fresh.tex); return; }
           gl.deleteTexture(e.tex);
           texBytes -= e.bytes;
-          Object.assign(e, upload(b, opts));
+          Object.assign(e, fresh);
           texBytes += e.bytes;
         }).catch(() => {}).finally(() => { pending--; e.busy = false; });
       }
@@ -153,7 +259,12 @@ const Assets = (() => {
     e = { used: frameNo };
     textures.set(url, e);
     pending++;
-    fetchBytes(url).then(b => { Object.assign(e, upload(b, opts)); texBytes += e.bytes; })
+    load(url, opts).then(make => {
+      const fresh = make();
+      if (textures.get(url) !== e) { gl.deleteTexture(fresh.tex); return; }   // the world changed meanwhile
+      Object.assign(e, fresh);
+      texBytes += e.bytes;
+    })
       .catch(err => console.warn(String(err)))
       .finally(() => pending--);
     return null;

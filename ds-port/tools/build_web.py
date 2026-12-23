@@ -6,7 +6,7 @@ import os, sys, json, shutil, zipfile, subprocess
 data, mods, port, out = sys.argv[1:5]
 os.makedirs(out, exist_ok=True)
 
-index = os.path.join(out, '.index')
+index = os.path.normpath(out) + '.index'      # working files, not part of the build
 os.makedirs(index, exist_ok=True)
 # the DLC this port handles: Reign of Giants, Shipwrecked, Hamlet
 dlcs = [d for d in ('DLC0001', 'DLC0002', 'DLC0003') if os.path.isdir(os.path.join(data, d, 'scripts'))]
@@ -45,7 +45,9 @@ def put(src, dst):
 
 
 for f in ('index.html', 'main.js', 'assets.js', 'render.js', 'mapview.js', 'ogg.js', 'sound.js', 'lua.js', 'lua.wasm',
-          'vorbis.js', 'vorbis.wasm'):
+          'vorbis.js', 'vorbis.wasm', 'opusdec.js', 'opusdec.wasm', 'opusworker.js', 'unpack.wasm'):
+    if f.startswith('opusdec') and not os.path.exists(os.path.join(port, 'web', f)):
+        continue      # only the small build needs it
     put(os.path.join(port, 'web', f), os.path.join(out, f))
 
 # art, unchanged, apart from unpacking the zips so the page can fetch single files
