@@ -81,7 +81,7 @@ const Renderer = (() => {
     return [cam.eye[0] + dx * t, cam.eye[2] + dz * t];
   }
 
-  let lights = [];
+  let lights = [], snow = 0, snowTex = 0;
   function lightAt(x, z) {
     let r = cam.amb[0], g = cam.amb[1], b = cam.amb[2];
     for (const l of lights) {
@@ -188,6 +188,14 @@ const Renderer = (() => {
     gl.uniform3fv(u.lcol, C);
     gl.uniform1i(u.atlas, 0);
     gl.uniform1i(u.noise, 1);
+    const over = snow > 0 && snowTex && Assets.texture('data/' + Assets.norm(strings[snowTex]), { repeat: true, mipmap: true });
+    if (over) {
+      gl.activeTexture(gl.TEXTURE2);
+      gl.bindTexture(gl.TEXTURE_2D, over.tex);
+      gl.activeTexture(gl.TEXTURE0);
+    }
+    gl.uniform1i(u.over, 2);
+    gl.uniform1f(u.snow, over ? snow : 0);
   }
 
   function drawGround() {
@@ -488,6 +496,95 @@ const Renderer = (() => {
     curTex = null;
   }
 
+  // ---------------------------------------------------------------- particles
+  // Sizes in the game's envelopes are about a quarter of a world unit.
+  const PARTICLE_UNIT = 0.25;
+  const emitters = new Map();       // entity -> { def, owner, list }
+  const fxDefs = new Map();
+  let fxClock = 0;
+  function fxDef(id) {
+    let d = fxDefs.get(id);
+    if (!d) {
+      const [, tex, blend, uw, uh, drag, ax, ay, az, depth, bloom, max, rotates, colour, scale] = strings[id].split('|');
+      const keys = s => s ? s.split(',').map(k => k.split(' ').map(Number)) : [];
+      d = { tex: 'data/' + Assets.norm(tex), add: +blend === 2, uw: +uw, uh: +uh, drag: +drag, ax: +ax, ay: +ay, az: +az, depth: depth === '1',
+        bloom: bloom === '1', max: +max, rotates: rotates === '1', colour: keys(colour), scale: keys(scale) };
+      fxDefs.set(id, d);
+    }
+    return d;
+  }
+  // value of an envelope ([time, v1, v2, ...] keys) at t
+  function at(keys, t, fallback) {
+    if (!keys.length) return fallback;
+    let a = keys[0];
+    for (const b of keys) {
+      if (b[0] >= t) {
+        const k = b[0] > a[0] ? (t - a[0]) / (b[0] - a[0]) : 1;
+        return b.slice(1).map((v, i) => a[i + 1] + (v - a[i + 1]) * Math.max(0, k));
+      }
+      a = b;
+    }
+    return a.slice(1);
+  }
+  function spawnParticles(batches, byGuid, time) {
+    for (const b of batches) {
+      let [x, y, z] = b.at, owner = b.guid;
+      const p = b.follow && byGuid.get(b.follow);
+      if (b.follow) {
+        const o = p && symbolOffset(p, Assets.hash(strings[b.sym]));
+        if (!o) continue;                     // the thing carrying it is not on screen
+        const right = o[0] / p.k + b.fx / 150, up = (o[1] / p.k - b.fy / 150) / (cam.u[1] || 1);
+        x = p.wx + cam.r[0] * right; y = p.wy + up; z = p.wz + cam.r[2] * right;
+        owner = b.follow;
+      }
+      let e = emitters.get(b.guid);
+      if (!e) emitters.set(b.guid, e = { list: [] });
+      e.def = fxDef(b.def);
+      e.owner = byGuid.has(owner) && e.def.max <= 1000 ? owner : null;
+      for (const n of b.born) {
+        if (e.list.length >= e.def.max) e.list.shift();
+        e.list.push({ born: time, life: n[0], x: x + n[1], y: y + n[2], z: z + n[3], vx: n[4], vy: n[5], vz: n[6], angle: n[7], spin: n[8], u: n[9], v: n[10] });
+      }
+    }
+  }
+  function stepParticles(time) {
+    const dt = Math.max(0, Math.min(0.1, time - fxClock));
+    const jumped = time < fxClock || time - fxClock > 5;
+    fxClock = time;
+    for (const [guid, e] of emitters) {
+      const d = e.def, keep = jumped ? 0 : 1 - Math.min(1, d.drag * dt);
+      e.list = e.list.filter(p => {
+        if (jumped) return false;
+        p.vx = (p.vx + d.ax * dt) * keep; p.vy = (p.vy + d.ay * dt) * keep; p.vz = (p.vz + d.az * dt) * keep;
+        p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
+        p.angle += p.spin * dt;
+        return time - p.born < p.life && !(d.depth && p.y < 0);
+      });
+      if (!e.list.length) emitters.delete(guid);
+    }
+  }
+  function drawParticles(owner) {
+    for (const e of emitters.values()) {
+      if (e.owner !== owner) continue;
+      const d = e.def, tex = Assets.texture(d.tex);
+      if (!tex) continue;
+      const add = d.add ? pack(0, 0, 0, 1) : 0;
+      for (const p of e.list) {
+        const age = Math.max(0, Math.min(1, (fxClock - p.born) / p.life));
+        const q = project(p.x, p.y, p.z);
+        if (q[2] < 1 || q[0] < -60 || q[0] > W + 60 || q[1] < -60 || q[1] > H + 60) continue;
+        const k = (H / 2) / cam.tan / q[2] * PARTICLE_UNIT / 2, cx = q[0], cy = q[1];
+        const [sx, sy] = at(d.scale, age, [1, 1]);
+        let [r, g, b, a] = at(d.colour, age, [1, 1, 1, 1]);
+        if (!d.bloom) { const l = lightAt(p.x, p.z); r *= l[0]; g *= l[1]; b *= l[2]; }
+        const rad = d.rotates ? -p.angle * Math.PI / 180 : 0, c = Math.cos(rad), s = Math.sin(rad);
+        const w = sx * k, h = sy * k, quadAt = [];
+        for (const [dx, dy] of [[-w, -h], [w, -h], [w, h], [-w, h]]) quadAt.push(cx + dx * c - dy * s, cy + dx * s + dy * c);
+        quad(tex.tex, quadAt, [p.u, p.v, p.u + d.uw, p.v, p.u + d.uw, p.v + d.uh, p.u, p.v + d.uh], pack(r * a, g * a, b * a, a), add);
+      }
+    }
+  }
+
   // ---------------------------------------------------------------- frame
   function spriteState() {
     use(spriteProg);
@@ -505,7 +602,7 @@ const Renderer = (() => {
       worldRot: F[i + 29], guid: F[i + 30], follow: F[i + 31], followSym: F[i + 32], fx: F[i + 33], fy: F[i + 34],
     };
   }
-  const LEN = { 0: 21, 1: 36, 2: 5, 3: 14, 4: 11, 5: 5, 6: 8 };
+  const LEN = { 0: 24, 1: 36, 2: 5, 3: 14, 4: 11, 5: 5, 6: 8, 7: 10, 8: 12 };
 
   function draw(F, n, mapView) {
     const head = F;
@@ -517,11 +614,13 @@ const Renderer = (() => {
     cam.fov = head[14];
     cam.tan = Math.tan(cam.fov * Math.PI / 360);
     cam.amb = [head[15], head[16], head[17]];
+    snow = head[22]; snowTex = head[23];
     const cubeSrc = head[18], cubeDst = head[19], cubeT = head[20];
 
     lights = [];
     const world = [], ui = [], shadows = [];
-    let minimap = null;
+    let minimap = null, batch = null;
+    const batches = [];
     for (let i = LEN[0]; i < n;) {
       const kind = F[i];
       if (kind === 1) {
@@ -531,6 +630,10 @@ const Renderer = (() => {
       else if (kind === 3 || kind === 4) ui.push(i);
       else if (kind === 5) { minimap = [F[i + 1], F[i + 2], F[i + 3], F[i + 4]]; ui.push({ minimap }); }
       else if (kind === 6) lights.push([F[i + 1], F[i + 2], F[i + 3], F[i + 4], F[i + 5], F[i + 6], F[i + 7]]);
+      else if (kind === 7) {
+        batch = { def: F[i + 1], at: [F[i + 2], F[i + 3], F[i + 4]], guid: F[i + 5], follow: F[i + 6], sym: F[i + 7], fx: F[i + 8], fy: F[i + 9], born: [] };
+        batches.push(batch);
+      } else if (kind === 8) batch.born.push(F.slice(i + 1, i + 12));
       else break;
       i += LEN[kind];
     }
@@ -562,6 +665,8 @@ const Renderer = (() => {
         }
       }
       world.sort((p, q) => (p.layer - q.layer) || (p.sort - q.sort) || (q.depth - p.depth) || (p.final - q.final) || (p.guid - q.guid));
+      spawnParticles(batches, byGuid, head[21]);
+      stepParticles(head[21]);
       let i = 0;
       while (i < world.length && world[i].layer < 3) drawAnim(world[i++]);
       const sh = Assets.texture('data/images/shadow.tex');
@@ -578,7 +683,9 @@ const Renderer = (() => {
           quad(sh.tex, p, full, col, 0);
         }
       }
-      while (i < world.length) drawAnim(world[i++]);
+      // flames are drawn right after what carries them, weather over everything
+      while (i < world.length) { const r = world[i++]; drawAnim(r); drawParticles(r.guid); }
+      drawParticles(null);
       flush();
     }
     if (graded) grade(a.tex, b.tex, cubeT);
@@ -611,12 +718,14 @@ const Renderer = (() => {
       'varying vec2 vuv; varying vec2 vw;' +
       'void main(){ vuv=uv; vw=pos; vec3 v=vec3(pos.x,0.0,pos.y)-eye; float d=dot(v,fwd);' +
       ' gl_Position=vec4(dot(v,rgt)*scale.x, dot(v,upv)*scale.y, 0.0, d); }',
-      'precision highp float; uniform sampler2D atlas, noise; uniform float repeat; uniform vec3 ambient;' +
+      'precision highp float; uniform sampler2D atlas, noise, over; uniform float repeat, snow; uniform vec3 ambient;' +
       'uniform vec4 lpos[16]; uniform vec3 lcol[16]; varying vec2 vuv; varying vec2 vw;' +
       'void main(){ vec4 c=texture2D(atlas,vuv); if(c.a<0.004) discard; vec3 n=texture2D(noise,vw/repeat).rgb;' +
       ' vec3 l=ambient; for(int i=0;i<16;i++){ vec4 p=lpos[i]; vec2 d=vw-p.xy; float q=dot(d,d)/max(p.z*p.z,0.001);' +
       ' if(q<1.0) l+=lcol[i]*(p.w*(1.0-q)*1.4); }' +
-      ' gl_FragColor=vec4(c.rgb*n*clamp(l,0.0,1.0)*c.a, c.a); }',
+      ' vec3 g=c.rgb*n; if(snow>0.0){ vec3 m=clamp(texture2D(over,vw/24.0).rgb*snow,0.0,1.0);' +
+      '  g=mix(g,vec3(0.82,0.85,0.90),m.r); g=mix(g,vec3(0.90,0.92,0.96),m.g); g=mix(g,vec3(0.97,0.98,1.0),m.b); }' +
+      ' gl_FragColor=vec4(g*clamp(l,0.0,1.0)*c.a, c.a); }',
       ['pos', 'uv']);
     cubeProg = compile(
       'attribute vec2 pos; varying vec2 vuv; void main(){ vuv=pos*0.5+0.5; gl_Position=vec4(pos,0.0,1.0); }',
@@ -637,10 +746,11 @@ const Renderer = (() => {
     init, draw, setMap,
     resize(w, h) { W = w; H = h; },
     setString(i, s) { strings[i] = s; specs.delete(i); },
-    resetStrings() { strings.length = 1; specs.clear(); map = null; },
+    resetStrings() { strings.length = 1; specs.clear(); map = null; emitters.clear(); fxDefs.clear(); },
     beginFrame() { texts = []; },
     addText(s) { texts.push(s); return texts.length; },
     quad, box, flush, project,
     get map() { return map; },
+    get particles() { let n = 0; for (const e of emitters.values()) n += e.list.length; return n; },
   };
 })();

@@ -345,7 +345,9 @@ end
 function Map:IsVisible() return true end
 function Map:GetIslandAtPoint() return 1 end
 function Map:ToggleVisibility() end
-quiet(Map, "RebuildLayer Finalize SetPhysicsWallDistance SetNavSize SetNavFromString SetOverlayTexture SetOverlayLerp EnableFogOfWar ClearRevealedAreas ShowArea SetAddColour SetMultColour SetUndergroundFadeHeight SetTransitionSkirt")
+quiet(Map, "RebuildLayer Finalize SetPhysicsWallDistance SetNavSize SetNavFromString EnableFogOfWar ClearRevealedAreas ShowArea SetAddColour SetMultColour SetUndergroundFadeHeight SetTransitionSkirt")
+function Map:SetOverlayTexture(path) self.overlayTex = path end
+function Map:SetOverlayLerp(v) self.overlay = v end   -- snow on the ground
 
 local Pathfinder = class("Pathfinder")
 local pathfinder = setmetatable({ next = 0, res = {} }, Pathfinder)
@@ -586,6 +588,24 @@ function MiniMap:WorldPosToMapPos(x, y) return 0, 0, 0 end
 function MiniMap:MapPosToWorldPos(x, y) return 0, 0, 0 end
 
 local ParticleEmitter = class("ParticleEmitter")
+-- settings are sent to the renderer as one definition; new particles are queued per frame
+local emitting = {}
+for name, field in pairs({ SetMaxNumParticles = "max", SetColourEnvelope = "colour", SetScaleEnvelope = "scale", SetBlendMode = "blend",
+  SetDragCoefficient = "drag", EnableDepthTest = "depth", EnableBloomPass = "bloom", SetRotationStatus = "rotates", SetSortOrder = "sort" }) do
+  ParticleEmitter[name] = function(self, v) if self[field] ~= v then self[field] = v; self.def = nil end end
+end
+function ParticleEmitter:SetRenderResources(tex) self.tex = tex; self.def = nil end
+function ParticleEmitter:SetUVFrameSize(w, h) self.uw, self.uh = w, h; self.def = nil end
+function ParticleEmitter:SetAcceleration(x, y, z) self.ax, self.ay, self.az = x, y, z; self.def = nil end
+local function particle(self, life, px, py, pz, vx, vy, vz, angle, spin, u, v)
+  local q = self.q
+  if not q then q = {}; self.q = q; emitting[#emitting + 1] = self end
+  if #q < 600 then q[#q + 1] = { life, px, py, pz, vx, vy, vz, angle, spin, u, v } end
+end
+function ParticleEmitter:AddParticle(life, px, py, pz, vx, vy, vz) particle(self, life, px, py, pz, vx, vy, vz, 0, 0, 0, 0) end
+function ParticleEmitter:AddParticleUV(life, px, py, pz, vx, vy, vz, u, v) particle(self, life, px, py, pz, vx, vy, vz, 0, 0, u, v) end
+function ParticleEmitter:AddRotatingParticle(life, px, py, pz, vx, vy, vz, angle, spin) particle(self, life, px, py, pz, vx, vy, vz, angle, spin, 0, 0) end
+function ParticleEmitter:AddRotatingParticleUV(life, px, py, pz, vx, vy, vz, angle, spin, u, v) particle(self, life, px, py, pz, vx, vy, vz, angle, spin, u, v) end
 local GroundCreep = class("GroundCreep")
 function GroundCreep:OnCreep() return false end
 function GroundCreep:GetTriggeredCreepSpawners() return {} end
@@ -622,6 +642,9 @@ E.cube = { lerp = 0 }
 function Generic:SetColourCubeData(slot, src, dst) if slot == 0 then E.cube.src, E.cube.dst = src, dst end end
 function Generic:SetColourCubeLerp(slot, t) if slot == 0 then E.cube.lerp = t end end
 quiet(Generic, "DisableStencil DisableLightMapComponent SetBloomEnabled SetDistortionEnabled GetBroadcastingEnabled SetBlurEnabled SetBlurParams SetBlurCenter SetEffectTime SetDistortionRadii SetDistortionFactor SetTexture AddColourEnvelope AddVector2Envelope AddFloatEnvelope")
+local envelopes = {}
+function Generic:AddColourEnvelope(name, keys) envelopes[name] = keys end
+function Generic:AddVector2Envelope(name, keys) envelopes[name] = keys end
 
 ------------------------------------------------------------------ UI widgets
 local UITransform = class("UITransform")
@@ -1310,4 +1333,6 @@ function E.step()
 end
 E.entity = function(guid) return ents[guid] end
 E.near, E.lights, E.UITransform, E.bankData = near, lights, UITransform, bankData
+E.envelopes = envelopes
+function E.takeParticles() local t = emitting; emitting = {}; return t end
 return E

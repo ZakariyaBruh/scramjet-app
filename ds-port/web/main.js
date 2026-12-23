@@ -9,7 +9,7 @@
   let M, L = 0, params = null, resetTo = null, info = '', genResult = '', seed = (Date.now() % 100000) | 0;
   const saves = new Map();
   const log = [];
-  window.__ds = { log, get info() { return info; }, errors: [], stats: { frames: 0, ms: 0, lua: 0 } };
+  window.__ds = { log, get info() { return info; }, errors: [], stats: { frames: 0, ms: 0, lua: 0 }, get particles() { return Renderer.particles; } };
 
   // ---------------------------------------------------------------- saves
   let db = null;

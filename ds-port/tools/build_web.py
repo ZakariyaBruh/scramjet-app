@@ -21,7 +21,7 @@ for f in ('index.html', 'main.js', 'assets.js', 'render.js', 'mapview.js', 'ogg.
     put(os.path.join(port, 'web', f), os.path.join(out, f))
 
 # art, unchanged, apart from unpacking the zips so the page can fetch single files
-for d in ('images', 'levels', 'minimap', 'bigportraits'):
+for d in ('images', 'levels', 'minimap', 'bigportraits', 'fx'):
     for root, _, files in os.walk(os.path.join(data, d)):
         for f in files:
             p = os.path.join(root, f)

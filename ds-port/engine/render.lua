@@ -44,6 +44,27 @@ local function anim(e, a, ui, sx, sy, k, depth, wx, wy, wz, rel, scalex, scaley,
     wx, wy, wz, rot, e.guid, f and f[1] or 0, f and id(tostring(f[2]):lower()) or 0, f and f[3] or 0, f and f[4] or 0)
 end
 
+-- particle emitters: what they look like, and the particles born since the last frame
+local function envelope(name)
+  local out = {}
+  for _, key in ipairs(E.envelopes[name] or {}) do out[#out + 1] = key[1] .. " " .. table.concat(key[2], " ") end
+  return table.concat(out, ",")
+end
+local function particles()
+  for _, p in ipairs(E.takeParticles()) do
+    local q, e = p.q, p.e
+    p.q = nil
+    if not e.gone and e.tr and p.tex then
+      p.def = p.def or id(table.concat({ "fx", p.tex, p.blend or 1, p.uw or 1, p.uh or 1, p.drag or 0, p.ax or 0, p.ay or 0, p.az or 0,
+        p.depth and 1 or 0, p.bloom and 1 or 0, p.max or 100, p.rotates and 1 or 0, envelope(p.colour), envelope(p.scale) }, "|"))
+      local x, y, z = e.tr:world()
+      local f = e.follow and e.follow.sym
+      push(7, p.def, x, y, z, e.guid, f and f[1] or 0, f and id(tostring(f[2]):lower()) or 0, f and f[3] or 0, f and f[4] or 0)
+      for _, n in ipairs(q) do push(8, n[1], n[2], n[3], n[4], n[5], n[6], n[7], n[8], n[9], n[10], n[11]) end
+    end
+  end
+end
+
 local function world()
   local cam = E.cam
   local fx, fy, fz, rx, ry, rz = E.basis()
@@ -203,7 +224,7 @@ return function()
   local cube = E.cube
   local ingame = inGamePlay and E.map.w > 0
   push(0, ingame and 1 or 0, cam.px, cam.py, cam.pz, fx, fy, fz, rx, ry, rz, ux, uy, uz, cam.fov, a[1], a[2], a[3],
-    cube.src and id(cube.src) or 0, cube.dst and id(cube.dst) or 0, cube.lerp or 0)
+    cube.src and id(cube.src) or 0, cube.dst and id(cube.dst) or 0, cube.lerp or 0, E.time, E.map.overlay or 0, E.map.overlayTex and id(E.map.overlayTex) or 0)
   if ingame then
     ground()
     local cx, cz = E.center[1], E.center[3]
@@ -214,6 +235,7 @@ return function()
       end
     end
     world()
+    particles()
   end
   for i = 1, #E.roots do ui(E.roots[i], 0, 0, 1, 1, 0) end
 end
