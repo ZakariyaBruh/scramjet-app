@@ -229,9 +229,10 @@ return function()
     ground()
     local cx, cz = E.center[1], E.center[3]
     for e, l in pairs(E.lights) do
-      if e.tr and not e.gone and not e.hidden then
+      if e.tr and not e.gone then
         local x, _, z = e.tr:world()
-        if abs(x - cx) < 80 and abs(z - cz) < 80 then push(6, x, z, l:GetCalculatedRadius(), l.i, l.col[1], l.col[2], l.col[3]) end
+        if abs(x - cx) < 80 and abs(z - cz) < 80 then local i, k, reach = l:Shape()
+          push(6, x, z, l.r, i, l.col[1], l.col[2], l.col[3], k, reach) end
       end
     end
     world()

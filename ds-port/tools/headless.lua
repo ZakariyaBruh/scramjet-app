@@ -23,6 +23,18 @@ local host = {
     if os.getenv("GAMELOG") then io.stderr:write(logs[#logs], "\n") end
   end,
   generate = function(genparam)
+    if os.getenv("GEN") then   -- generate for real (caves, adventure), from the game data folder
+      local pf, wf = BUILD .. "/genparam.json", BUILD .. "/genworld_out.lua"
+      local h = assert(rawio.open(pf, "wb")); h:write(genparam); h:close()
+      rawio.write("generating " .. genparam:sub(1, 200) .. "\n")
+      for try = 1, 4 do
+        if rawos.execute(string.format("lua5.1 %s/tools/gen.lua %d %s %s > %s/gen.log 2>&1", ROOT, os.time() % 100000 + try, wf, pf, BUILD)) == 0 then
+          local h = assert(rawio.open(wf, "rb")); local w = h:read("*a"); h:close()
+          return w
+        end
+      end
+      error("world generation failed, see gen.log in the build folder")
+    end
     local h = assert(rawio.open(worldfile, "rb"))
     local world = h:read("*a"); h:close()
     return world
@@ -70,6 +82,7 @@ xpcall(function()
       assert(steps < 2000, "never reached gameplay: " .. tostring(TheFrontEnd:GetActiveScreen() and TheFrontEnd:GetActiveScreen().name))
     end
     stamp("in gameplay")
+    E.setparams = function(p) params = p end
     E.saved_store = function()   -- persist so a later "load" run continues this save
       local h = rawio.open(STATE, "wb")
       h:write("return {params=", string.format("%q", params), ",store={")

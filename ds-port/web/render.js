@@ -87,7 +87,7 @@ const Renderer = (() => {
     for (const l of lights) {
       const dx = x - l[0], dz = z - l[1], d2 = dx * dx + dz * dz, rr = l[2] * l[2];
       if (d2 < rr) {
-        const k = l[3] * (1 - d2 / rr) * 1.4;
+        const k = Math.max(0, Math.pow(l[3], Math.pow(Math.sqrt(d2) / l[7], l[8])) - 0.05) / 0.95;
         r += l[4] * k; g += l[5] * k; b += l[6] * k;
       }
     }
@@ -180,12 +180,12 @@ const Renderer = (() => {
     gl.uniform3fv(u.upv, cam.u);
     gl.uniform2f(u.scale, 1 / (cam.tan * W / H), 1 / cam.tan);
     gl.uniform3fv(u.ambient, cam.amb);
-    const L = new Float32Array(64), C = new Float32Array(48);
+    const L = new Float32Array(64), C = new Float32Array(64);
     // the sixteen lights that matter most to what is on screen
     const near = lights.slice().sort((a, b) => (Math.hypot(a[0] - cam.eye[0], a[1] - cam.eye[2]) - a[2]) - (Math.hypot(b[0] - cam.eye[0], b[1] - cam.eye[2]) - b[2])).slice(0, 16);
-    near.forEach((l, i) => { L.set([l[0], l[1], l[2], l[3]], i * 4); C.set([l[4], l[5], l[6]], i * 3); });
+    near.forEach((l, i) => { L.set([l[0], l[1], l[7], l[3]], i * 4); C.set([l[4], l[5], l[6], l[8]], i * 4); });
     gl.uniform4fv(u.lpos, L);
-    gl.uniform3fv(u.lcol, C);
+    gl.uniform4fv(u.lcol, C);
     gl.uniform1i(u.atlas, 0);
     gl.uniform1i(u.noise, 1);
     const over = snow > 0 && snowTex && Assets.texture('data/' + Assets.norm(strings[snowTex]), { repeat: true, mipmap: true });
@@ -602,7 +602,7 @@ const Renderer = (() => {
       worldRot: F[i + 29], guid: F[i + 30], follow: F[i + 31], followSym: F[i + 32], fx: F[i + 33], fy: F[i + 34],
     };
   }
-  const LEN = { 0: 24, 1: 36, 2: 5, 3: 14, 4: 11, 5: 5, 6: 8, 7: 10, 8: 12 };
+  const LEN = { 0: 24, 1: 36, 2: 5, 3: 14, 4: 11, 5: 5, 6: 10, 7: 10, 8: 12 };
 
   function draw(F, n, mapView) {
     const head = F;
@@ -629,7 +629,7 @@ const Renderer = (() => {
       } else if (kind === 2) shadows.push([F[i + 1], F[i + 2], F[i + 3], F[i + 4]]);
       else if (kind === 3 || kind === 4) ui.push(i);
       else if (kind === 5) { minimap = [F[i + 1], F[i + 2], F[i + 3], F[i + 4]]; ui.push({ minimap }); }
-      else if (kind === 6) lights.push([F[i + 1], F[i + 2], F[i + 3], F[i + 4], F[i + 5], F[i + 6], F[i + 7]]);
+      else if (kind === 6) lights.push([F[i + 1], F[i + 2], F[i + 9], F[i + 4], F[i + 5], F[i + 6], F[i + 7], F[i + 3], F[i + 8]]);   // x, z, reach, intensity, rgb, radius, exponent
       else if (kind === 7) {
         batch = { def: F[i + 1], at: [F[i + 2], F[i + 3], F[i + 4]], guid: F[i + 5], follow: F[i + 6], sym: F[i + 7], fx: F[i + 8], fy: F[i + 9], born: [] };
         batches.push(batch);
@@ -719,10 +719,10 @@ const Renderer = (() => {
       'void main(){ vuv=uv; vw=pos; vec3 v=vec3(pos.x,0.0,pos.y)-eye; float d=dot(v,fwd);' +
       ' gl_Position=vec4(dot(v,rgt)*scale.x, dot(v,upv)*scale.y, 0.0, d); }',
       'precision highp float; uniform sampler2D atlas, noise, over; uniform float repeat, snow; uniform vec3 ambient;' +
-      'uniform vec4 lpos[16]; uniform vec3 lcol[16]; varying vec2 vuv; varying vec2 vw;' +
+      'uniform vec4 lpos[16]; uniform vec4 lcol[16]; varying vec2 vuv; varying vec2 vw;' +
       'void main(){ vec4 c=texture2D(atlas,vuv); if(c.a<0.004) discard; vec3 n=texture2D(noise,vw/repeat).rgb;' +
-      ' vec3 l=ambient; for(int i=0;i<16;i++){ vec4 p=lpos[i]; vec2 d=vw-p.xy; float q=dot(d,d)/max(p.z*p.z,0.001);' +
-      ' if(q<1.0) l+=lcol[i]*(p.w*(1.0-q)*1.4); }' +
+      ' vec3 l=ambient; for(int i=0;i<16;i++){ vec4 p=lpos[i]; if(p.w<=0.0) continue; vec2 d=vw-p.xy; float q=length(d)/max(p.z,0.001);' +
+      ' float t=pow(p.w,pow(q,lcol[i].w)); l+=lcol[i].rgb*(max(0.0,t-0.05)/0.95); }' +
       ' vec3 g=c.rgb*n; if(snow>0.0){ vec3 m=clamp(texture2D(over,vw/24.0).rgb*snow,0.0,1.0);' +
       '  g=mix(g,vec3(0.82,0.85,0.90),m.r); g=mix(g,vec3(0.90,0.92,0.96),m.g); g=mix(g,vec3(0.97,0.98,1.0),m.b); }' +
       ' gl_FragColor=vec4(g*clamp(l,0.0,1.0)*c.a, c.a); }',

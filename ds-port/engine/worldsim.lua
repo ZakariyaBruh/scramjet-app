@@ -120,7 +120,10 @@ local function layout(rooms)
   for _, n in ipairs(rooms) do
     x0, x1, y0, y1 = min(x0, n.x), max(x1, n.x), min(y0, n.y), max(y1, n.y)
   end
-  local margin = 36
+  -- small worlds (caves) hold many rooms: tighten the spacing to what fits
+  local sp = min(22, (S.w - 24) / sqrt(N))
+  S.tight = sp / 22
+  local margin = S.tight < 1 and 12 or 36
   local sx, sy = (S.w - 2 * margin) / max(1, x1 - x0), (S.h - 2 * margin) / max(1, y1 - y0)
   sx, sy = min(sx, 1.4), min(sy, 1.4)
   for _, n in ipairs(rooms) do
@@ -128,20 +131,21 @@ local function layout(rooms)
     n.y = (n.y - (y0 + y1) / 2) * sy + S.h / 2
   end
   -- push apart rooms that ended up on top of each other
-  for it = 1, 60 do
+  for it = 1, S.tight < 1 and 250 or 60 do
     for i = 1, N do
       for j = i + 1, N do
         local a, b = rooms[i], rooms[j]
         local x, y = a.x - b.x, a.y - b.y
         local d = sqrt(x * x + y * y) + 0.001
-        if d < 22 then
-          local p = (22 - d) / d * 0.5
+        if d < sp then
+          local p = (sp - d) / d * 0.5
           a.x, a.y, b.x, b.y = a.x + x * p, a.y + y * p, b.x - x * p, b.y - y * p
         end
       end
     end
     for _, n in ipairs(rooms) do
-      n.x, n.y = max(16, min(S.w - 16, n.x)), max(16, min(S.h - 16, n.y))
+      local e = S.tight < 1 and 7 or 16
+      n.x, n.y = max(e, min(S.w - e, n.x)), max(e, min(S.h - e, n.y))
     end
   end
 end
@@ -152,7 +156,7 @@ function W:GenerateVoronoiMap(seed)
   layout(rooms)
   for _, n in ipairs(rooms) do
     n.bg = {}
-    if n.value ~= S.impass and n.kind ~= "blank" then
+    if n.value ~= S.impass and n.kind ~= "blank" and S.tight >= 1 then
       local a0 = random() * 2 * pi
       for c = 1, 6 do
         local a = a0 + c * pi / 3 + random() * 0.5
@@ -223,7 +227,7 @@ local function invalidate() S.points, S.area = nil, nil end
 function W:ConvertToTileMap()
   local sites = {}
   for _, n in ipairs(leaves()) do
-    sites[#sites + 1] = { n = n, r = ROOM_R }
+    sites[#sites + 1] = { n = n, r = max(6, ROOM_R * S.tight) }
     for _, c in ipairs(n.bg) do sites[#sites + 1] = { n = S.nodes[c], r = CHILD_R } end
   end
   local nx, ny = makeNoise(), makeNoise()
@@ -233,7 +237,8 @@ function W:ConvertToTileMap()
     local n, reach = s.n, s.r + 7
     for y = max(1, floor(n.y - reach)), min(S.h - 2, floor(n.y + reach)) do
       for x = max(1, floor(n.x - reach)), min(S.w - 2, floor(n.x + reach)) do
-        local wx, wy = x + nx(x, y) * 5, y + ny(x, y) * 5
+        local rough = S.tight < 1 and 2 or 5
+        local wx, wy = x + nx(x, y) * rough, y + ny(x, y) * rough
         local d = sqrt((wx - n.x) ^ 2 + (wy - n.y) ^ 2)
         local i = idx(x, y)
         if d <= s.r and (not best[i] or d < best[i]) then
@@ -246,7 +251,7 @@ function W:ConvertToTileMap()
   end
   for _, l in ipairs(S.links) do
     local a, b = S.nodes[l[1]], S.nodes[l[2]]
-    if a and b and a.value ~= S.impass and b.value ~= S.impass then corridor(a, b, 3, nx) end
+    if a and b and a.value ~= S.impass and b.value ~= S.impass then corridor(a, b, S.tight < 1 and 1 or 3, nx) end
   end
   -- "noise" tiles are placeholders the engine turns into a patchwork of real ground
   local patch, detail = makeNoise(), makeNoise()
@@ -449,11 +454,168 @@ function W:DrawCellLine(a, b, kind, tile)
   end
 end
 
-function W:RunCA(id, iterations)
-  for _, i in ipairs(cellsOf(id)) do S.ca[i] = random() < 0.45 and 2 or 1 end
+-- Cavern floors: regions grow outward from seed tiles. A tile's type is the growth
+-- step that reached it plus 2; the room's table of layers is indexed by type - 1.
+function W:RunCA(id, iterations, seed_mode, points)
+  local cells = cellsOf(id)
+  local mine = {}
+  for _, i in ipairs(cells) do mine[i] = true; S.ca[i] = 100 end
+  if #cells == 0 then return end
+  local function around(i)
+    local x, y = (i - 1) % S.w, floor((i - 1) / S.w)
+    return { x > 0 and i - 1 or 0, x < S.w - 1 and i + 1 or 0, y > 0 and i - S.w or 0, y < S.h - 1 and i + S.w or 0 }
+  end
+  local front = {}
+  if seed_mode == CA_SEED_MODE.SEED_WALLS then
+    for _, i in ipairs(cells) do
+      for _, j in ipairs(around(i)) do if not mine[j] then front[#front + 1] = i; break end end
+    end
+  elseif seed_mode == CA_SEED_MODE.SEED_RANDOM then
+    for k = 1, max(1, points or 1) do front[k] = cells[random(#cells)] end
+  else
+    local cx, cy = self:GetSiteCentroid(id)
+    local best, bd
+    for _, i in ipairs(cells) do
+      local d = ((i - 1) % S.w - cx) ^ 2 + (floor((i - 1) / S.w) - cy) ^ 2
+      if not bd or d < bd then best, bd = i, d end
+    end
+    front[1] = best
+  end
+  for _, i in ipairs(front) do S.ca[i] = 2 end
+  for step = 1, iterations or 4 do
+    local grown = {}
+    for _, i in ipairs(front) do
+      for _, j in ipairs(around(i)) do
+        if mine[j] and S.ca[j] == 100 then
+          if random() < 0.7 then S.ca[j] = step + 2; grown[#grown + 1] = j else grown[#grown + 1] = i end
+        end
+      end
+    end
+    front = grown
+  end
 end
-function W:RunMaze() return {}, {}, {} end
-function W:GetPointsForMetaMaze() return {}, {}, {} end
+
+local STEPS = { { 0, 1, 1, 4 }, { 1, 0, 2, 8 }, { 0, -1, 4, 1 }, { -1, 0, 8, 2 } }   -- dx, dy, exit, exit seen from there
+-- random spanning tree over the cells of a grid for which open(x, y) holds
+local function carve(open, sx, sy)
+  local exits, stack = { [sx * 4096 + sy] = 0 }, { { sx, sy } }
+  while #stack > 0 do
+    local c = stack[#stack]
+    local choices = {}
+    for _, d in ipairs(STEPS) do
+      local x, y = c[1] + d[1], c[2] + d[2]
+      if not exits[x * 4096 + y] and open(x, y) then choices[#choices + 1] = { x, y, d } end
+    end
+    if #choices == 0 then
+      stack[#stack] = nil
+    else
+      local n = choices[random(#choices)]
+      local from, to = c[1] * 4096 + c[2], n[1] * 4096 + n[2]
+      exits[from] = exits[from] + n[3][3]
+      exits[to] = n[3][4]
+      stack[#stack + 1] = { n[1], n[2] }
+    end
+  end
+  return exits
+end
+-- the biggest connected group of grid cells that lie mostly inside the given rooms
+local function gridOver(nodes, size)
+  local mine = {}
+  local x0, y0, x1, y1 = S.w, S.h, 0, 0
+  for _, id in ipairs(nodes) do
+    for _, i in ipairs(cellsOf(id)) do
+      mine[i] = true
+      local x, y = (i - 1) % S.w, floor((i - 1) / S.w)
+      x0, y0, x1, y1 = min(x0, x), min(y0, y), max(x1, x), max(y1, y)
+    end
+  end
+  local cells = {}
+  for gx = 0, floor((x1 - x0) / size) do
+    for gy = 0, floor((y1 - y0) / size) do
+      local n = 0
+      for x = x0 + gx * size, x0 + gx * size + size - 1 do
+        for y = y0 + gy * size, y0 + gy * size + size - 1 do
+          if inside(x, y) and mine[idx(x, y)] then n = n + 1 end
+        end
+      end
+      if n >= size * size * 0.4 then cells[gx * 4096 + gy] = { gx, gy } end
+    end
+  end
+  local seen, biggest = {}, {}
+  for k, c in pairs(cells) do
+    if not seen[k] then
+      local group, q = {}, { c }
+      seen[k] = true
+      while #q > 0 do
+        local v = table.remove(q)
+        group[#group + 1] = v
+        for _, d in ipairs(STEPS) do
+          local k2 = (v[1] + d[1]) * 4096 + v[2] + d[2]
+          if cells[k2] and not seen[k2] then seen[k2] = true; q[#q + 1] = cells[k2] end
+        end
+      end
+      if #group > #biggest then biggest = group end
+    end
+  end
+  table.sort(biggest, function(a, b) return a[1] * 4096 + a[2] < b[1] * 4096 + b[2] end)
+  return biggest, x0, y0
+end
+
+-- ruins: a maze of 8x8 rooms. Returns each room's corner and its exits (negative: a boss room)
+function W:GetPointsForMetaMaze(nodes)
+  local group, x0, y0 = gridOver(nodes, 8)
+  if #group == 0 then return {}, {}, {} end
+  local open = {}
+  for _, c in ipairs(group) do open[c[1] * 4096 + c[2]] = true end
+  local exits = carve(function(x, y) return open[x * 4096 + y] end, group[1][1], group[1][2])
+  local xs, ys, ts, ends = {}, {}, {}, {}
+  for _, c in ipairs(group) do
+    local e = exits[c[1] * 4096 + c[2]]
+    if e and e > 0 then
+      local n = #xs + 1
+      -- object_layout places tiles at corner + 1, so back up by one
+      xs[n], ys[n], ts[n] = x0 + c[1] * 8 - 1, y0 + c[2] * 8, e
+      if e == 1 or e == 2 or e == 4 or e == 8 then ends[#ends + 1] = n end
+    end
+  end
+  for _ = 1, min(2, #ends) do
+    local k = table.remove(ends, random(#ends))
+    ts[k] = -ts[k]
+  end
+  return xs, ys, ts
+end
+
+-- the labyrinth: corridors three tiles wide between one-tile walls of void.
+-- Dead ends are returned with type 0, where the game puts its chests.
+function W:RunMaze(_, _, nodes)
+  local group, x0, y0 = gridOver(nodes, 4)
+  if #group == 0 then return {}, {}, {} end
+  local open = {}
+  for _, c in ipairs(group) do open[c[1] * 4096 + c[2]] = true end
+  local exits = carve(function(x, y) return open[x * 4096 + y] end, group[1][1], group[1][2])
+  local xs, ys, ts, ends = {}, {}, {}, {}
+  local function wall(x, y) if inside(x, y) and not S.reserved[idx(x, y)] then S.tiles[idx(x, y)] = S.impass end end
+  for _, c in ipairs(group) do
+    local e = exits[c[1] * 4096 + c[2]]
+    if e then
+      local bx, by = x0 + c[1] * 4, y0 + c[2] * 4
+      local north, east = e % 2 == 1, floor(e / 2) % 2 == 1
+      wall(bx + 3, by + 3)
+      for k = 0, 2 do
+        if not north and open[c[1] * 4096 + c[2] + 1] then wall(bx + k, by + 3) end
+        if not east and open[(c[1] + 1) * 4096 + c[2]] then wall(bx + 3, by + k) end
+      end
+      if e == 1 or e == 2 or e == 4 or e == 8 then ends[#ends + 1] = { bx + 1, by + 1 } end
+    end
+  end
+  for k = 1, min(3, #ends) do
+    local c = table.remove(ends, random(#ends))
+    xs[k], ys[k], ts[k] = c[1], c[2], 0
+  end
+  invalidate()
+  return xs, ys, ts
+end
+
 function W:DetectDisconnect() return 0 end
 function W:GetWormholes() return nil end
 function W:GetWormholesExtra() return {}, {}, {}, {} end

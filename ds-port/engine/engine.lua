@@ -450,12 +450,23 @@ function Pathfinder:KillSearch(id) self.res[id] = nil end
 ------------------------------------------------------------------ small components
 local Light = class("Light")
 local lights = {}
-local function newLight(e) return setmetatable({ e = e, on = false, r = 1, i = 0.5, f = 0.5, col = { 1, 1, 1 } }, Light) end
+local function newLight(e)   -- a new light starts switched on, as in the real engine
+  local l = setmetatable({ e = e, on = true, r = 1, i = 0.5, f = 0.5, col = { 1, 1, 1 } }, Light)
+  lights[e] = l
+  return l
+end
 function Light:Enable(v) self.on = v and true or false; lights[self.e] = self.on and self or nil end
 function Light:IsEnabled() return self.on end
 function Light:SetRadius(r) self.r = r end
 function Light:GetRadius() return self.r end
-function Light:GetCalculatedRadius() return self.r * sqrt(max(0.01, self.i)) * 1.3 end
+-- Brightness at distance d is intensity^((d/radius)^(1/falloff)), the shape of the
+-- game's lighting shader; the light is dropped once that falls below CUT.
+local CUT = 0.05
+function Light:Shape()
+  local i, f = max(0.01, min(0.97, self.i)), max(0.1, self.f)
+  return i, 1 / f, self.r * (math.log(CUT) / math.log(i)) ^ f
+end
+function Light:GetCalculatedRadius() local _, _, reach = self:Shape(); return reach end
 function Light:SetIntensity(i) self.i = i end
 function Light:GetIntensity() return self.i end
 function Light:SetFalloff(f) self.f = f end
@@ -473,8 +484,8 @@ local function lightAt(x, z)
     if e.tr and not e.asleep then    -- hundreds of far-off fireflies glow at night
       local lx, _, lz = e.tr:world()
       local d = sqrt((x - lx) ^ 2 + (z - lz) ^ 2)
-      local reach = l:GetCalculatedRadius()
-      if d < reach and not e.hidden and not e.gone then v = v + l.i * (1 - (d / reach) ^ 2) end
+      local i, k, reach = l:Shape()
+      if d < reach and not e.gone then v = v + (i ^ ((d / l.r) ^ k) - CUT) / (1 - CUT) end
     end
   end
   return v
