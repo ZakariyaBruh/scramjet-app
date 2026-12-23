@@ -372,7 +372,7 @@ def main():
             channels, rate, length = struct.unpack('<BII', h.read(9))
         ambience = re.search('amb|stream|_LP', table['banks'][b], re.I)
         long = p in loops and not music and length / rate > LOOP + FADE + 4
-        kbps = 36 if music and channels == 2 else 22 if long and channels == 2 else 26 if channels == 2 else 14
+        kbps = (56 if music else 22 if long else 26 if ambience else 36) if channels == 2 else 14 if ambience and not music else 22
         now = os.path.getsize(p) * 8 / 1000 * rate / max(1, length)   # never spend more than about what is there
         kbps = round(max(8 * channels, min(kbps * min(1, max(rate, 16000) / 32000), 0.8 * now)), 1)
         jobs.append(('sound', p, (setups, kbps, long), os.path.join(dst, 'data/sound', name + '.opk')))

@@ -26,7 +26,7 @@ instead of 16, which cuts a world's memory by about a third. Unpack Lua into
     pip install numpy scipy pillow                          # pillow 13 or newer, for AVIF; ffmpeg with libopus too
     python3 tools/shrink.py dist dist-small
 
-This makes a copy about a sixth of the size (it also needs a C compiler). Scripts, tables,
+This makes a copy less than a fifth of the size (it also needs a C compiler). Scripts, tables,
 sprite layouts, colour cubes and lookup art stay exact. The rest loses a little: where animated
 parts are drawn is rounded to under half an art pixel, pictures become AVIF, sound becomes Opus,
 and long ambience loops are cut to 28 seconds with a blended seam. `ART` and `SOUND` set the
@@ -66,10 +66,10 @@ active at a time, chosen on the new game screen.
 
 | | full build | small build |
 |---|---|---|
-| sound | 546 MB (the game's own Vorbis data) | 74 MB (Opus) |
+| sound | 546 MB (the game's own Vorbis data) | 97 MB (Opus) |
 | art | 295 MB (exact) | 50 MB (AVIF) |
 | animations, scripts, tables | 92 MB | 24 MB |
-| total, with all three expansions | about 930 MB | 149 MB |
+| total, with all three expansions | about 930 MB | 172 MB |
 
 The full build re-encodes nothing: art and scripts are gzipped and identical art is stored
 once. It needs `DecompressionStream` (Safari and iPadOS 16.4 or newer). The small build
