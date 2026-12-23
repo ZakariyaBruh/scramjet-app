@@ -1,5 +1,6 @@
 """Assemble the playable folder from our code plus the user's own copy of the game.
 Usage: build_web.py <game data dir> <mods dir> <port dir with web/ engine/ tools/> <out dir>"""
+import gzip, io
 import os, sys, json, shutil, zipfile, subprocess
 
 data, mods, port, out = sys.argv[1:5]
@@ -13,6 +14,28 @@ indexes = [('', [])] + [('dlc' + d[-1], [d]) for d in dlcs]
 for sub_, extra in indexes:
     subprocess.run([sys.executable, '-I', os.path.join(port, 'tools', 'build_index.py'), data, os.path.join(index, sub_),
                     *[os.path.join(data, d) for d in extra]], check=True)
+
+
+def pack(data, dst):
+    """Write data gzipped, under the same name; the page tells by the first bytes and
+    unpacks it to exactly the original."""
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    with open(dst, 'wb') as h:
+        h.write(gzip.compress(data, 9, mtime=0))
+
+
+def put_art(src, dst):
+    if not src.endswith(('.tex', '.fnt')):
+        return put(src, dst)
+    if not packed(dst) or os.path.getmtime(src) > os.path.getmtime(dst):
+        pack(open(src, 'rb').read(), dst)
+
+
+def packed(path):
+    if not os.path.exists(path):
+        return False
+    with open(path, 'rb') as h:
+        return h.read(2) == b'\x1f\x8b'
 
 
 def put(src, dst):
@@ -31,7 +54,7 @@ def copy_art(src, dst):
         for root, _, files in os.walk(os.path.join(src, d)):
             for f in files:
                 p = os.path.join(root, f)
-                put(p, os.path.join(dst, os.path.relpath(p, src)))
+                put_art(p, os.path.join(dst, os.path.relpath(p, src)))
     for sub, names in (('anim', ('anim.bin', 'build.bin')), ('fonts', ('font.fnt', 'font.tex'))):
         if not os.path.isdir(os.path.join(src, sub)):
             continue
@@ -46,9 +69,8 @@ def copy_art(src, dst):
                 if n in names or (sub == 'anim' and n.startswith('atlas-') and n.endswith('.tex')):
                     os.makedirs(folder, exist_ok=True)
                     target = os.path.join(folder, n)
-                    if not os.path.exists(target):
-                        with open(target, 'wb') as h:
-                            h.write(z.read(n))
+                    if not packed(target):
+                        pack(z.read(n), target)
 
 
 copy_art(data, os.path.join(out, 'data'))
@@ -73,12 +95,13 @@ for sub_, _ in indexes:
     for n in ('anims.lua', 'atlases.lua', 'fontmetrics.lua', 'files.lua'):
         files.append(('/index/' + (sub_ + '/' if sub_ else '') + n, os.path.join(index, sub_, n)))
 table, off = [], 0
-with open(os.path.join(out, 'scripts.bin'), 'wb') as h:
+with io.BytesIO() as h:
     for name, p in files:
         b = open(p, 'rb').read()
         h.write(b)
         table.append([name, off, len(b)])
         off += len(b)
+    pack(h.getvalue(), os.path.join(out, 'scripts.bin'))
 json.dump(table, open(os.path.join(out, 'scripts.json'), 'w'))
 print('scripts', len(files), off)
 

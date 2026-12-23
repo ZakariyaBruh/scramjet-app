@@ -16,10 +16,18 @@ const Assets = (() => {
     const dlc = moved[/^(anim|fonts)\//.test(rel) ? rel.slice(0, rel.lastIndexOf('/')) : rel];
     return dlc ? `data/${dlc}/${rel}` : url;
   }
+  // The build stores art and scripts gzipped under their own names; this unpacks them
+  // to the original bytes (needs Safari 16.4 or newer).
+  async function unpack(r) {
+    const b = new Uint8Array(await r.arrayBuffer());
+    if (b[0] !== 0x1f || b[1] !== 0x8b) return b;
+    const plain = new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'));
+    return new Uint8Array(await new Response(plain).arrayBuffer());
+  }
   async function fetchBytes(url) {
     const r = await fetch(where(url));
     if (!r.ok) throw new Error(url + ' ' + r.status);
-    return new Uint8Array(await r.arrayBuffer());
+    return unpack(r);
   }
 
   // ---------------------------------------------------------------- KTEX
@@ -260,7 +268,7 @@ const Assets = (() => {
       e = { data: null };
       map.set(key, e);
       pending++;
-      fetch(where(url)).then(r => r.text()).then(t => e.data = parse(new DOMParser().parseFromString(t, 'text/xml')))
+      fetchBytes(url).then(b => new TextDecoder().decode(b)).then(t => e.data = parse(new DOMParser().parseFromString(t, 'text/xml')))
         .catch(err => console.warn(url, err)).finally(() => pending--);
     }
     return e.data;
@@ -301,7 +309,7 @@ const Assets = (() => {
       for (const e of textures.values()) if (e.tex) gl.deleteTexture(e.tex);
       textures.clear(); texBytes = 0; atlases.clear(); fonts.clear(); builds.clear(); animFiles.clear();
     },
-    texture, build, anim, atlas, font, hash, norm, endFrame,
+    texture, build, anim, atlas, font, hash, norm, endFrame, unpack,
     get pending() { return pending; },
     get textureBytes() { return texBytes; },
   };

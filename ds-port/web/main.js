@@ -123,7 +123,7 @@
   // ---------------------------------------------------------------- boot
   async function loadScripts() {
     const list = await (await fetch('scripts.json')).json();
-    const bin = new Uint8Array(await (await fetch('scripts.bin')).arrayBuffer());
+    const bin = await Assets.unpack(await fetch('scripts.bin'));
     const made = new Set();
     for (const [path, off, len] of list) {
       const dir = path.slice(0, path.lastIndexOf('/'));
@@ -331,6 +331,7 @@
   }
 
   async function start() {
+    if (!window.DecompressionStream) { say('This needs iPadOS / Safari 16.4 or newer.'); return; }
     say('Loading…');
     Renderer.init(canvas);
     const getIndex = name => fetch(name).then(r => r.ok ? r.json() : null).catch(() => null);
