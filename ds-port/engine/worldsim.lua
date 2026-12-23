@@ -6,7 +6,7 @@ local W = {}
 local S
 local ROOM_R, CHILD_R, CHILD_D = 12, 10, 14
 -- what each noise placeholder breaks up into (ground ids from constants.lua)
-local NOISE = { [124] = { 16, 13 }, [125] = { 8, 3, 4, 5, 6, 7 }, [126] = { 16, 17, 13 }, [127] = { 16, 14 } }
+local NOISE = { [123] = { 4, 31, 31 }, [124] = { 16, 13 }, [125] = { 8, 3, 4, 5, 6, 7 }, [126] = { 16, 17, 13 }, [127] = { 16, 14 } }
 
 function W:ResetAll()
   S = { nodes = {}, order = {}, links = {}, w = 350, h = 350, tiles = {}, owner = {}, reserved = {},
@@ -259,7 +259,7 @@ function W:ConvertToTileMap()
     for x = 0, S.w - 1 do
       local i = idx(x, y)
       local t = S.tiles[i]
-      if t >= 124 and t < 128 then
+      if t >= 123 and t < 128 then
         local v = patch(x * 1.3, y * 1.3) + detail(x * 3, y * 3) * 0.35
         local set = NOISE[t]
         local k = floor((v + 0.75) / 1.5 * #set) + 1

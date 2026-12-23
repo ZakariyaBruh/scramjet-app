@@ -1,5 +1,6 @@
 """Turn the game's FMOD sound project into one small file per sample plus an event table.
-Usage: build_audio.py <game data/sound> <out dir>
+Usage: build_audio.py <game data/sound> <out dir> [DLC sound dir ...]
+A DLC folder contributes its own projects (dontstarve_DLC001 and so on).
 Needs: pip install fsb5, libvorbis, and VGMSTREAM_DIR pointing at a checkout of
 https://github.com/vgmstream/vgmstream (its table of FMOD's Vorbis setups is read, not copied here).
 
@@ -9,101 +10,157 @@ import os, sys, json, re, struct, uuid, base64
 import fsb5
 
 src, out = sys.argv[1:3]
+extra = sys.argv[3:]
 os.makedirs(out, exist_ok=True)
-fev = open(os.path.join(src, 'dontstarve.fev'), 'rb').read()
-txt = open(os.path.join(src, 'dontstarve.txt'), encoding='latin1').read()
+def read_project(folder, stem):
+    fev = open(os.path.join(folder, stem + '.fev'), 'rb').read()
+    txt = open(os.path.join(folder, stem + '.txt'), encoding='latin1').read()
 
 
-def chunk(tag):
-    i = fev.find(tag)
-    n = struct.unpack('<I', fev[i + 4:i + 8])[0]
-    return fev[i + 8:i + 8 + n]
+    def chunk(tag):
+        i = fev.find(tag)
+        n = struct.unpack('<I', fev[i + 4:i + 8])[0]
+        return fev[i + 8:i + 8 + n]
 
 
-S = chunk(b'STRR')
-n = struct.unpack('<I', S[:4])[0]
-offs = struct.unpack('<%dI' % n, S[4:4 + 4 * n])
-base = 4 + 4 * n
-names = [S[base + o:S.find(b'\0', base + o)].decode('latin1') for o in offs]
-L = chunk(b'LGCY')
+    S = chunk(b'STRR')
+    n = struct.unpack('<I', S[:4])[0]
+    offs = struct.unpack('<%dI' % n, S[4:4 + 4 * n])
+    base = 4 + 4 * n
+    names = [S[base + o:S.find(b'\0', base + o)].decode('latin1') for o in offs]
+    L = chunk(b'LGCY')
 
 
-def u32(o):
-    return struct.unpack_from('<I', L, o)[0]
+    def u32(o):
+        return struct.unpack_from('<I', L, o)[0]
 
 
-# wave bank names, in the order samples refer to them
-banks = []
-pos = L.find(b'dontstarve\0') + 11
-for m in re.finditer(rb'(?s)(.{4})([A-Za-z0-9_]{2,40})\0', L[pos:pos + 6000]):
-    name = m.group(2).decode()
-    if struct.unpack('<I', m.group(1))[0] != len(name) + 1:
-        continue
-    if name == 'master':
-        break
-    banks.append(name)
+    # wave bank names, in the order samples refer to them
+    banks = []
+    pos = L.find(stem.encode() + b'\0') + len(stem) + 1
+    for m in re.finditer(rb'(?s)(.{4})([A-Za-z0-9_]{2,40})\0', L[pos:pos + 6000]):
+        name = m.group(2).decode()
+        if struct.unpack('<I', m.group(1))[0] != len(name) + 1:
+            continue
+        if name == 'master':
+            break
+        banks.append(name)
 
-# sound definitions: a count, then (name, properties, waves)
-start = None
-for m in re.finditer(re.escape(struct.pack('<I', 1425)), L):
-    o = m.start() + 4
-    if names[u32(o)].startswith('/') and 0 < u32(o + 8) < 200 and u32(o + 12) in (0, 1, 2, 3):
-        start = m.start()
-        break
-if start is None:
-    sys.exit('unrecognised sound project: this reads the base game dontstarve.fev')
-defs, o = [], start + 4
-for _ in range(u32(start)):
-    count = u32(o + 8)
-    o += 12
-    waves = []
-    for _ in range(count):
-        kind, weight = u32(o), u32(o + 4)
-        o += 8
-        if kind == 0:
-            length = u32(o)
-            o += 4 + length
-            waves.append((u32(o), u32(o + 4), weight))
+    # sound definitions: a count, then (name, properties, waves). The count is found
+    # by looking for the place where that many definitions read back cleanly.
+    def reads_as_definitions(at):
+        n, o = u32(at), at + 4
+        if not 0 < n < 20000:
+            return False
+        for _ in range(n):
+            if o + 12 > len(L) or u32(o) >= len(names) or not names[u32(o)].startswith('/'):
+                return False
+            count = u32(o + 8)
             o += 12
-    defs.append(waves)
+            if count > 500:
+                return False
+            for _ in range(count):
+                if o + 8 > len(L):
+                    return False
+                kind = u32(o)
+                o += 8
+                if kind == 0:
+                    if o + 4 > len(L):
+                        return False
+                    o += 4 + u32(o) + 12
+        return True
 
-events = []
-for block in txt.split('\nName            : ')[1:]:
-    name = block.split('\n')[0].strip()
-    m = re.search(r'GUID\s+: EVENTGUID_\S+ = \{([0-9a-f-]+)\}', block)
-    if not m or 'Index           : /EVENTGROUP' not in block:
-        continue
-    at = L.find(uuid.UUID(m.group(1)).bytes_le)
-    if at >= 0:
-        events.append((at, name.lstrip('/'), block))
-events.sort()
 
-table, used_defs, used = {}, {}, set()
-for i, (p, name, block) in enumerate(events):
-    end = events[i + 1][0] if i + 1 < len(events) else start
-    instances, o = [], p + 162
-    while o + 22 <= end:
-        idx, first, span, mode, loop, count = struct.unpack_from('<HffIIi', L, o)
-        if idx < len(defs) and (count == -1 or (count == 1 and o - p == 164)) and mode < 8 and loop < 8 and 0 <= first <= 1e5 and 0.001 < span <= 1e5:
-            if defs[idx]:
-                instances.append([idx, round(first, 3), round(span, 3), 1 if loop == 0 else 0])
-                used_defs[idx] = [[b, s, w] for b, s, w in defs[idx]]
-                used.update((b, s) for b, s, _ in defs[idx])
-            o += 58
-        else:
-            o += 1
-    near, far = struct.unpack_from('<ff', L, p + 0x30)
-    cat = re.search(r'Category\s+: master/(\S+)', block)
-    cat = cat.group(1) if cat else ''
-    param = re.search(r'Parameter name\s+: (\S+)\s*\n.*\n\s*Range\s+: ([\d.-]+) -> ([\d.-]+)', block)
-    entry = {'v': round(struct.unpack_from('<f', L, p + 16)[0], 3), 'near': near, 'far': far, 'i': instances,
-             'bus': cat}
-    if param:
-        entry['param'] = [param.group(1), float(param.group(2)), float(param.group(3))]
-    table[name] = entry
+    start = None
+    for o in range(pos, len(L) - 24):
+        if u32(o + 4) < len(names) and names[u32(o + 4)].startswith('/') and u32(o + 12) < 500 and reads_as_definitions(o):
+            start = o
+            break
+    if start is None:
+        sys.exit('unrecognised sound project: ' + stem)
+    defs, o = [], start + 4
+    for _ in range(u32(start)):
+        count = u32(o + 8)
+        o += 12
+        waves = []
+        for _ in range(count):
+            kind, weight = u32(o), u32(o + 4)
+            o += 8
+            if kind == 0:
+                length = u32(o)
+                o += 4 + length
+                waves.append((u32(o), u32(o + 4), weight))
+                o += 12
+        defs.append(waves)
+
+    events = []
+    for block in txt.split('\nName            : ')[1:]:
+        name = block.split('\n')[0].strip()
+        m = re.search(r'GUID\s+: EVENTGUID_\S+ = \{([0-9a-f-]+)\}', block)
+        if not m or 'Index           : /EVENTGROUP' not in block:
+            continue
+        at = L.find(uuid.UUID(m.group(1)).bytes_le)
+        if at >= 0:
+            events.append((at, name.lstrip('/'), block))
+    events.sort()
+
+    table, used_defs, used = {}, {}, set()
+    for i, (p, name, block) in enumerate(events):
+        end = events[i + 1][0] if i + 1 < len(events) else start
+        instances, o = [], p + 162
+        while o + 22 <= end:
+            idx, first, span, mode, loop, count = struct.unpack_from('<HffIIi', L, o)
+            if idx < len(defs) and (count == -1 or (count == 1 and o - p == 164)) and mode < 8 and loop < 8 and 0 <= first <= 1e5 and 0.001 < span <= 1e5:
+                if defs[idx]:
+                    instances.append([idx, round(first, 3), round(span, 3), 1 if loop == 0 else 0])
+                    used_defs[idx] = [[b, s, w] for b, s, w in defs[idx]]
+                    used.update((b, s) for b, s, _ in defs[idx])
+                o += 58
+            else:
+                o += 1
+        near, far = struct.unpack_from('<ff', L, p + 0x30)
+        cat = re.search(r'Category\s+: master/(\S+)', block)
+        cat = cat.group(1) if cat else ''
+        param = re.search(r'Parameter name\s+: (\S+)\s*\n.*\n\s*Range\s+: ([\d.-]+) -> ([\d.-]+)', block)
+        entry = {'v': round(struct.unpack_from('<f', L, p + 16)[0], 3), 'near': near, 'far': far, 'i': instances,
+                 'bus': cat}
+        if param:
+            entry['param'] = [param.group(1), float(param.group(2)), float(param.group(3))]
+        table[name] = entry
+
+    print('events', len(table), 'samples', len(used))
+    return banks, used_defs, used, table
+
+
+banks, used_defs, used, table, home = [], {}, set(), {}, {}
+
+
+def add_project(folder, stem, prefix=''):
+    their_banks, their_defs, their_used, their_table = read_project(folder, stem)
+    remap = {}
+    for i, name in enumerate(their_banks):
+        if name not in banks:
+            banks.append(name)
+            home[name] = folder
+        remap[i] = banks.index(name)
+    shift = 1 + max(used_defs, default=-1)
+    for k, waves in their_defs.items():
+        used_defs[k + shift] = [[remap[b], s, w] for b, s, w in waves]
+    used.update((remap[b], s) for b, s in their_used)
+    for name, entry in their_table.items():
+        entry['i'] = [[i[0] + shift] + i[1:] for i in entry['i']]
+        table[prefix + name] = entry
+
+
+add_project(src, 'dontstarve')
+for folder in extra:
+    for f in sorted(os.listdir(folder)):
+        stem = f[:-4]
+        if f.startswith('dontstarve_DLC') and f.endswith('.fev') and os.path.exists(os.path.join(folder, stem + '.txt')) \
+                and not os.path.exists(os.path.join(src, f)):
+            add_project(folder, stem, stem + '/')
 
 print('events', len(table), 'samples', len(used))
-
 
 def load_setups():
     root = os.environ.get('VGMSTREAM_DIR')
@@ -141,7 +198,9 @@ opened = {}
 
 def convert(bank_name, wanted):
     if bank_name not in opened:
-        opened[bank_name] = fsb5.FSB5(open(os.path.join(src, bank_name + '.fsb'), 'rb').read())
+        where = [home[bank_name], *extra, src]
+        path = next(p for p in (os.path.join(d, bank_name + '.fsb') for d in where) if os.path.exists(p))
+        opened[bank_name] = fsb5.FSB5(open(path, 'rb').read())
     bank = opened[bank_name]
     folder = os.path.join(out, bank_name)
     os.makedirs(folder, exist_ok=True)

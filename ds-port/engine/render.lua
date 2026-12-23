@@ -220,11 +220,15 @@ return function()
   host.begin()
   local cam = E.cam
   local fx, fy, fz, rx, ry, rz, ux, uy, uz = E.basis()
+  -- tints of the three overlay layers; plain snow colours unless the game sets its own
+  local oc = E.map.overlayColor or {}
+  local c1, c2, c3 = oc[1] or { 0.82, 0.85, 0.90, 1 }, oc[2] or { 0.90, 0.92, 0.96, 1 }, oc[3] or { 0.97, 0.98, 1.0, 1 }
   local a = E.ambient
   local cube = E.cube
   local ingame = inGamePlay and E.map.w > 0
   push(0, ingame and 1 or 0, cam.px, cam.py, cam.pz, fx, fy, fz, rx, ry, rz, ux, uy, uz, cam.fov, a[1], a[2], a[3],
-    cube.src and id(cube.src) or 0, cube.dst and id(cube.dst) or 0, cube.lerp or 0, E.time, E.map.overlay or 0, E.map.overlayTex and id(E.map.overlayTex) or 0)
+    cube.src and id(cube.src) or 0, cube.dst and id(cube.dst) or 0, cube.lerp or 0, E.time, E.map.overlay or 0, E.map.overlayTex and id(E.map.overlayTex) or 0,
+    c1[1], c1[2], c1[3], c1[4], c2[1], c2[2], c2[3], c2[4], c3[1], c3[2], c3[3], c3[4])
   if ingame then
     ground()
     local cx, cz = E.center[1], E.center[3]

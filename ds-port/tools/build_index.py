@@ -1,9 +1,35 @@
 """Index the user's Don't Starve data for the engine: animation timings, UI atlas rectangles,
-font metrics and the file list. Usage: build_index.py <data dir> <out dir>"""
+font metrics and the file list. Usage: build_index.py <data dir> <out dir> [DLC dir ...]
+
+With DLC folders given, their files take the place of the base game's, as they do
+when the DLC is switched on; the index then lists which files came from where."""
 import os, sys, struct, zipfile, io, json, re
 import xml.etree.ElementTree as ET
 
 data, out = sys.argv[1], sys.argv[2]
+os.makedirs(out, exist_ok=True)
+
+
+def scan(root):
+    found = {}
+    for folder, dirs, files in os.walk(root):
+        if folder == root:
+            dirs[:] = [d for d in dirs if not d.startswith('DLC')]
+        for fn in files:
+            found[os.path.relpath(os.path.join(folder, fn), root).replace('\\', '/')] = os.path.join(folder, fn)
+    return found
+
+
+every, overlay = scan(data), []
+# a DLC folder's files win over the base game's
+for dlc in sys.argv[3:]:
+    for rel, path in scan(dlc).items():
+        every[rel] = path
+        overlay.append((rel, os.path.basename(os.path.normpath(dlc))))
+
+
+def listing(sub):
+    return sorted(r[len(sub) + 1:] for r in every if r.startswith(sub + '/') and '/' not in r[len(sub) + 1:])
 
 
 class R:
@@ -57,11 +83,10 @@ def q(s):
 
 # ---------------- animations: bank -> anim -> {frames, fps, facing mask, bbox}
 banks, bankfile, where = {}, {}, {}
-animdir = os.path.join(data, 'anim')
-for fn in sorted(os.listdir(animdir)):
+for fn in listing('anim'):
     if not fn.endswith('.zip'):
         continue
-    z = zipfile.ZipFile(os.path.join(animdir, fn))
+    z = zipfile.ZipFile(every['anim/' + fn])
     if 'anim.bin' not in z.namelist():
         continue
     anims, names = parse_anim(z.read('anim.bin'))
@@ -84,10 +109,10 @@ with open(os.path.join(out, 'anims.lua'), 'w') as f:
         f.write('} end\n')
     f.write('return B\n')
 builds = {}
-for fn in sorted(os.listdir(animdir)):
+for fn in listing('anim'):
     if not fn.endswith('.zip'):
         continue
-    z = zipfile.ZipFile(os.path.join(animdir, fn))
+    z = zipfile.ZipFile(every['anim/' + fn])
     if 'build.bin' not in z.namelist():
         continue
     b = z.read('build.bin')
@@ -97,23 +122,27 @@ for fn in sorted(os.listdir(animdir)):
     builds.setdefault(name, fn[:-4])
     if name == fn[:-4].lower():
         builds[name] = fn[:-4]
-json.dump({'anims': where, 'builds': builds}, open(os.path.join(out, 'banks.json'), 'w'))
+# which of the files the page may ask for live in a DLC folder
+moved = {}
+for rel, dlc in overlay:
+    moved[rel[:-4] if rel.startswith(('anim/', 'fonts/')) and rel.endswith('.zip') else rel] = dlc
+json.dump({'anims': where, 'builds': builds, 'overlay': moved}, open(os.path.join(out, 'banks.json'), 'w'))
 
 # ---------------- UI atlases
 with open(os.path.join(out, 'atlases.lua'), 'w') as f:
     f.write('local A={}\n')
-    for root, _, files in os.walk(data):
-        for fn in sorted(files):
+    for rel in sorted(every):
+            fn = rel.rsplit('/', 1)[-1]
             if not fn.endswith('.xml') or fn == 'prefabs.xml':
                 continue
-            path = os.path.join(root, fn)
-            rel = os.path.relpath(path, data).replace('\\', '/')
+            path = every[rel]
+            root = os.path.dirname(path)
             try:
                 x = ET.parse(path).getroot()
                 tex = x.find('Texture').get('filename')
             except Exception:
                 continue
-            tp = os.path.join(root, tex)
+            tp = every.get((rel.rsplit('/', 1)[0] + '/' if '/' in rel else '') + tex, '')
             w = h = 0
             if os.path.exists(tp):
                 b = open(tp, 'rb').read(32)
@@ -130,8 +159,8 @@ with open(os.path.join(out, 'atlases.lua'), 'w') as f:
 # ---------------- fonts
 with open(os.path.join(out, 'fontmetrics.lua'), 'w') as f:
     f.write('local F={}\n')
-    for fn in sorted(os.listdir(os.path.join(data, 'fonts'))):
-        z = zipfile.ZipFile(os.path.join(data, 'fonts', fn))
+    for fn in listing('fonts'):
+        z = zipfile.ZipFile(every['fonts/' + fn])
         x = ET.fromstring(z.read('font.fnt').decode('utf-8-sig', 'replace'))
         size = abs(int(x.find('info').get('size')))
         common = x.find('common')
@@ -143,10 +172,7 @@ with open(os.path.join(out, 'fontmetrics.lua'), 'w') as f:
 # ---------------- every file, so the engine can answer "does this asset exist?"
 with open(os.path.join(out, 'files.lua'), 'w') as f:
     f.write('local F={}\n')
-    n = 0
-    for root, _, files in os.walk(data):
-        for fn in files:
-            rel = os.path.relpath(os.path.join(root, fn), data).replace('\\', '/')
-            f.write('F[%s]=true\n' % q(rel))
+    for rel in every:
+        f.write('F[%s]=true\n' % q(rel))
     f.write('return F\n')
 print('banks', len(banks), 'anims', sum(map(len, banks.values())))

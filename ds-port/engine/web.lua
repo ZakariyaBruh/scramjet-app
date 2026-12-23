@@ -11,6 +11,7 @@ local host = {
     for i = 1, select("#", ...) do t[#t + 1] = tostring((select(i, ...))) end
     br_host("log", concat(t, " "))
   end,
+  dlc = function(list) br_host("dlc", list) end,
   generate = function(genparam) return br_host("generate", genparam) end,
   time = function() return br_host("time") end,
   push = br_push,

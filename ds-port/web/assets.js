@@ -8,8 +8,16 @@ const Assets = (() => {
   const TEX_BUDGET = 260 * 1024 * 1024;
   const fileCache = new Map();
 
+  // where a file really is: a DLC's copy stands in for the base game's
+  function where(url) {
+    const moved = index && index.overlay;
+    if (!moved || !url.startsWith('data/')) return url;
+    const rel = url.slice(5);
+    const dlc = moved[/^(anim|fonts)\//.test(rel) ? rel.slice(0, rel.lastIndexOf('/')) : rel];
+    return dlc ? `data/${dlc}/${rel}` : url;
+  }
   async function fetchBytes(url) {
-    const r = await fetch(url);
+    const r = await fetch(where(url));
     if (!r.ok) throw new Error(url + ' ' + r.status);
     return new Uint8Array(await r.arrayBuffer());
   }
@@ -244,14 +252,15 @@ const Assets = (() => {
 
   // ---------------------------------------------------------------- UI atlases and fonts
   const atlases = new Map(), fonts = new Map();
-  const norm = p => p.replace(/^\.\.\//, '').replace(/^data\//, '');
+  // (the DLC's own atlases name their textures under a virtual "DLC/" folder)
+  const norm = p => p.replace(/^\.\.\//, '').replace(/^data\//, '').replace(/^DLC\//, '');
   function xml(map, key, url, parse) {
     let e = map.get(key);
     if (!e) {
       e = { data: null };
       map.set(key, e);
       pending++;
-      fetch(url).then(r => r.text()).then(t => e.data = parse(new DOMParser().parseFromString(t, 'text/xml')))
+      fetch(where(url)).then(r => r.text()).then(t => e.data = parse(new DOMParser().parseFromString(t, 'text/xml')))
         .catch(err => console.warn(url, err)).finally(() => pending--);
     }
     return e.data;
@@ -285,6 +294,13 @@ const Assets = (() => {
 
   return {
     init(context, idx) { gl = context; index = idx; },
+    // a switched-on DLC brings its own index, and its copy of a file wins
+    use(idx) {
+      if (idx === index) return;
+      index = idx;
+      for (const e of textures.values()) if (e.tex) gl.deleteTexture(e.tex);
+      textures.clear(); texBytes = 0; atlases.clear(); fonts.clear(); builds.clear(); animFiles.clear();
+    },
     texture, build, anim, atlas, font, hash, norm, endFrame,
     get pending() { return pending; },
     get textureBytes() { return texBytes; },

@@ -82,6 +82,7 @@ const Renderer = (() => {
   }
 
   let lights = [], snow = 0, snowTex = 0;
+  const tints = new Float32Array(12);
   function lightAt(x, z) {
     let r = cam.amb[0], g = cam.amb[1], b = cam.amb[2];
     for (const l of lights) {
@@ -196,6 +197,7 @@ const Renderer = (() => {
     }
     gl.uniform1i(u.over, 2);
     gl.uniform1f(u.snow, over ? snow : 0);
+    gl.uniform4fv(u.tint, tints);
   }
 
   function drawGround() {
@@ -444,6 +446,7 @@ const Renderer = (() => {
     const tex = Assets.texture(font.url);
     if (!tex) return;
     const str = texts[idx - 1];
+    if (str === undefined) return;   // a frame cut short by a script error
     const k = size / font.size, kx = k * squeeze;
     let width = 0;
     const glyphs = [];
@@ -602,7 +605,7 @@ const Renderer = (() => {
       worldRot: F[i + 29], guid: F[i + 30], follow: F[i + 31], followSym: F[i + 32], fx: F[i + 33], fy: F[i + 34],
     };
   }
-  const LEN = { 0: 24, 1: 36, 2: 5, 3: 14, 4: 11, 5: 5, 6: 10, 7: 10, 8: 12 };
+  const LEN = { 0: 36, 1: 36, 2: 5, 3: 14, 4: 11, 5: 5, 6: 10, 7: 10, 8: 12 };
 
   function draw(F, n, mapView) {
     const head = F;
@@ -615,6 +618,7 @@ const Renderer = (() => {
     cam.tan = Math.tan(cam.fov * Math.PI / 360);
     cam.amb = [head[15], head[16], head[17]];
     snow = head[22]; snowTex = head[23];
+    for (let i = 0; i < 12; i++) tints[i] = head[24 + i];
     const cubeSrc = head[18], cubeDst = head[19], cubeT = head[20];
 
     lights = [];
@@ -718,13 +722,13 @@ const Renderer = (() => {
       'varying vec2 vuv; varying vec2 vw;' +
       'void main(){ vuv=uv; vw=pos; vec3 v=vec3(pos.x,0.0,pos.y)-eye; float d=dot(v,fwd);' +
       ' gl_Position=vec4(dot(v,rgt)*scale.x, dot(v,upv)*scale.y, 0.0, d); }',
-      'precision highp float; uniform sampler2D atlas, noise, over; uniform float repeat, snow; uniform vec3 ambient;' +
+      'precision highp float; uniform sampler2D atlas, noise, over; uniform float repeat, snow; uniform vec3 ambient; uniform vec4 tint[3];' +
       'uniform vec4 lpos[16]; uniform vec4 lcol[16]; varying vec2 vuv; varying vec2 vw;' +
       'void main(){ vec4 c=texture2D(atlas,vuv); if(c.a<0.004) discard; vec3 n=texture2D(noise,vw/repeat).rgb;' +
       ' vec3 l=ambient; for(int i=0;i<16;i++){ vec4 p=lpos[i]; if(p.w<=0.0) continue; vec2 d=vw-p.xy; float q=length(d)/max(p.z,0.001);' +
       ' float t=pow(p.w,pow(q,lcol[i].w)); l+=lcol[i].rgb*(max(0.0,t-0.05)/0.95); }' +
       ' vec3 g=c.rgb*n; if(snow>0.0){ vec3 m=clamp(texture2D(over,vw/24.0).rgb*snow,0.0,1.0);' +
-      '  g=mix(g,vec3(0.82,0.85,0.90),m.r); g=mix(g,vec3(0.90,0.92,0.96),m.g); g=mix(g,vec3(0.97,0.98,1.0),m.b); }' +
+      '  g=mix(g,tint[0].rgb,m.r*tint[0].a); g=mix(g,tint[1].rgb,m.g*tint[1].a); g=mix(g,tint[2].rgb,m.b*tint[2].a); }' +
       ' gl_FragColor=vec4(g*clamp(l,0.0,1.0)*c.a, c.a); }',
       ['pos', 'uv']);
     cubeProg = compile(

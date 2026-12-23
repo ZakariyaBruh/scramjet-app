@@ -7,7 +7,12 @@ os.makedirs(out, exist_ok=True)
 
 index = os.path.join(out, '.index')
 os.makedirs(index, exist_ok=True)
-subprocess.run([sys.executable, '-I', os.path.join(port, 'tools', 'build_index.py'), data, index], check=True)
+# the DLC this port handles; Reign of Giants is DLC0001
+dlcs = [d for d in ('DLC0001',) if os.path.isdir(os.path.join(data, d, 'scripts'))]
+indexes = [('', [])] + [('dlc' + d[-1], [d]) for d in dlcs]
+for sub_, extra in indexes:
+    subprocess.run([sys.executable, '-I', os.path.join(port, 'tools', 'build_index.py'), data, os.path.join(index, sub_),
+                    *[os.path.join(data, d) for d in extra]], check=True)
 
 
 def put(src, dst):
@@ -21,41 +26,52 @@ for f in ('index.html', 'main.js', 'assets.js', 'render.js', 'mapview.js', 'ogg.
     put(os.path.join(port, 'web', f), os.path.join(out, f))
 
 # art, unchanged, apart from unpacking the zips so the page can fetch single files
-for d in ('images', 'levels', 'minimap', 'bigportraits', 'fx'):
-    for root, _, files in os.walk(os.path.join(data, d)):
-        for f in files:
-            p = os.path.join(root, f)
-            put(p, os.path.join(out, 'data', os.path.relpath(p, data)))
-for sub, names in (('anim', ('anim.bin', 'build.bin')), ('fonts', ('font.fnt', 'font.tex'))):
-    for f in sorted(os.listdir(os.path.join(data, sub))):
-        if not f.endswith('.zip'):
+def copy_art(src, dst):
+    for d in ('images', 'levels', 'minimap', 'bigportraits', 'fx'):
+        for root, _, files in os.walk(os.path.join(src, d)):
+            for f in files:
+                p = os.path.join(root, f)
+                put(p, os.path.join(dst, os.path.relpath(p, src)))
+    for sub, names in (('anim', ('anim.bin', 'build.bin')), ('fonts', ('font.fnt', 'font.tex'))):
+        if not os.path.isdir(os.path.join(src, sub)):
             continue
-        z = zipfile.ZipFile(os.path.join(data, sub, f))
-        folder = os.path.join(out, 'data', sub, f[:-4])
-        for n in z.namelist():
-            if '/' in n or '\\' in n or n.startswith('.'):
+        for f in sorted(os.listdir(os.path.join(src, sub))):
+            if not f.endswith('.zip'):
                 continue
-            if n in names or (sub == 'anim' and n.startswith('atlas-') and n.endswith('.tex')):
-                os.makedirs(folder, exist_ok=True)
-                dst = os.path.join(folder, n)
-                if not os.path.exists(dst):
-                    with open(dst, 'wb') as h:
-                        h.write(z.read(n))
+            z = zipfile.ZipFile(os.path.join(src, sub, f))
+            folder = os.path.join(dst, sub, f[:-4])
+            for n in z.namelist():
+                if '/' in n or '\\' in n or n.startswith('.'):
+                    continue
+                if n in names or (sub == 'anim' and n.startswith('atlas-') and n.endswith('.tex')):
+                    os.makedirs(folder, exist_ok=True)
+                    target = os.path.join(folder, n)
+                    if not os.path.exists(target):
+                        with open(target, 'wb') as h:
+                            h.write(z.read(n))
+
+
+copy_art(data, os.path.join(out, 'data'))
+for d in dlcs:
+    copy_art(os.path.join(data, d), os.path.join(out, 'data', d))
+for sub_, _ in indexes[1:]:
+    shutil.copy(os.path.join(index, sub_, 'banks.json'), os.path.join(out, 'data', 'index%s.json' % sub_[3:]))
 shutil.copy(os.path.join(index, 'banks.json'), os.path.join(out, 'data', 'index.json'))
 
 # everything Lua reads, as one download
 files = []
-for root, dirs, names in os.walk(os.path.join(data, 'scripts')):
-    dirs[:] = [d for d in dirs if not d.startswith('DLC')]
-    for n in names:
-        if n.endswith('.lua'):
-            p = os.path.join(root, n)
-            files.append(('/game/data/' + os.path.relpath(p, data).replace(os.sep, '/'), p))
+for top in ['scripts'] + [os.path.join(d, 'scripts') for d in dlcs]:
+    for root, dirs, names in os.walk(os.path.join(data, top)):
+        for n in names:
+            if n.endswith('.lua'):
+                p = os.path.join(root, n)
+                files.append(('/game/data/' + os.path.relpath(p, data).replace(os.sep, '/'), p))
 files.append(('/game/mods/modsettings.lua', os.path.join(mods, 'modsettings.lua')))
-for n in ('engine.lua', 'boot.lua', 'render.lua', 'web.lua', 'genworld.lua', 'worldsim.lua'):
+for n in ('engine.lua', 'boot.lua', 'dlc.lua', 'render.lua', 'web.lua', 'genworld.lua', 'worldsim.lua'):
     files.append(('/engine/' + n, os.path.join(port, 'engine', n)))
-for n in ('anims.lua', 'atlases.lua', 'fontmetrics.lua', 'files.lua'):
-    files.append(('/index/' + n, os.path.join(index, n)))
+for sub_, _ in indexes:
+    for n in ('anims.lua', 'atlases.lua', 'fontmetrics.lua', 'files.lua'):
+        files.append(('/index/' + (sub_ + '/' if sub_ else '') + n, os.path.join(index, sub_, n)))
 table, off = [], 0
 with open(os.path.join(out, 'scripts.bin'), 'wb') as h:
     for name, p in files:
@@ -67,6 +83,7 @@ json.dump(table, open(os.path.join(out, 'scripts.json'), 'w'))
 print('scripts', len(files), off)
 
 # sound needs the fsb5 package and a vgmstream checkout; without them the game runs silent
-r = subprocess.run([os.environ.get('AUDIO_PYTHON', sys.executable), os.path.join(port, 'tools', 'build_audio.py'), os.path.join(data, 'sound'), os.path.join(out, 'data', 'sound')])
+r = subprocess.run([os.environ.get('AUDIO_PYTHON', sys.executable), os.path.join(port, 'tools', 'build_audio.py'), os.path.join(data, 'sound'), os.path.join(out, 'data', 'sound'),
+                    *[os.path.join(data, d, 'sound') for d in dlcs]])
 if r.returncode:
     print('sound was not built (pip install fsb5, and set VGMSTREAM_DIR)')

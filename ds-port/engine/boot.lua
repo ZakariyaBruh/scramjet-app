@@ -2,6 +2,11 @@
 -- Returns a function(host, enginedir, indexdir) -> engine
 return function(host, enginedir, indexdir)
   local LF, assert = loadfile, assert
+  local DLC = assert(LF(enginedir .. "/dlc.lua"))()
+  DLC.set(host.load("engine_dlc"))
+  local active = DLC.list(DLC.on)
+  if active ~= "" then indexdir = indexdir .. "/dlc" .. active end
+  if host.dlc then host.dlc(active) end
   local INDEX = {
     anims = assert(LF(indexdir .. "/anims.lua"))(),
     atlases = assert(LF(indexdir .. "/atlases.lua"))(),
@@ -9,6 +14,7 @@ return function(host, enginedir, indexdir)
     files = assert(LF(indexdir .. "/files.lua"))(),
   }
   local E = assert(LF(enginedir .. "/engine.lua"))(host, INDEX)
+  E.dlc = DLC
   E.index = INDEX
 
   PLATFORM, BRANCH, CONFIGURATION, APP_REGION = "WIN32_STEAM", "release", "PRODUCTION", "SCEA"
@@ -50,14 +56,7 @@ return function(host, enginedir, indexdir)
     local rel = path:gsub("^%.%./", ""):gsub("^data/", "")
     return INDEX.files[rel] == true
   end
-  kleiloadlua = function(f)
-    local h = io.open(f, "r")
-    if not h then return nil end
-    h:close()
-    local c, e = LF(f)
-    if not c then return e end
-    return c
-  end
+  DLC.hook()
 
   do -- smooth value noise in [0,1], which the game uses for wind and temperature wobble
     local floor = math.floor

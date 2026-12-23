@@ -96,6 +96,7 @@
       case 'time': M._br_return_number(state, Math.floor(performance.now())); break;
       case 'sound': Sound.event(a.split('\n')); break;
       case 'reset': resetTo = a; break;
+      case 'dlc': Assets.use(indexes[a] || indexes['']); break;
       case 'info': info = a; break;
       case 'result': genResult = latin1(aPtr, alen); break;
       case 'generate': retString(state, generate(a)); break;
@@ -137,7 +138,7 @@
     resizeGame();
     call('web_start');
   }
-  let booting = false;
+  let booting = false, indexes = {};
   function reboot() {
     params = resetTo;
     resetTo = null;
@@ -332,7 +333,10 @@
   async function start() {
     say('Loading…');
     Renderer.init(canvas);
-    const [vm, index] = await Promise.all([LuaVM({ hostCall }), fetch('data/index.json').then(r => r.json()), openSaves(), Sound.init()]);
+    const getIndex = name => fetch(name).then(r => r.ok ? r.json() : null).catch(() => null);
+    const [vm, index, rog] = await Promise.all([LuaVM({ hostCall }), getIndex('data/index.json'), getIndex('data/index1.json'), openSaves(), Sound.init()])
+      .then(v => [v[0], v[1], v[2]]);
+    indexes = { '': index, 1: rog };
     M = vm;
     Assets.init(canvas.getContext('webgl'), index);
     MapView.init(canvas.getContext('webgl'));

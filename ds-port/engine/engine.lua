@@ -347,7 +347,11 @@ function Map:GetIslandAtPoint() return 1 end
 function Map:ToggleVisibility() end
 quiet(Map, "RebuildLayer Finalize SetPhysicsWallDistance SetNavSize SetNavFromString EnableFogOfWar ClearRevealedAreas ShowArea SetAddColour SetMultColour SetUndergroundFadeHeight SetTransitionSkirt")
 function Map:SetOverlayTexture(path) self.overlayTex = path end
-function Map:SetOverlayLerp(v) self.overlay = v end   -- snow on the ground
+function Map:SetOverlayLerp(v) self.overlay = v end   -- snow (or spring mud) on the ground
+-- Reign of Giants tints each of the overlay's three layers
+function Map:SetOverlayColor0(r, g, b, a) self.overlayColor = self.overlayColor or {}; self.overlayColor[1] = { r, g, b, a } end
+function Map:SetOverlayColor1(r, g, b, a) self.overlayColor = self.overlayColor or {}; self.overlayColor[2] = { r, g, b, a } end
+function Map:SetOverlayColor2(r, g, b, a) self.overlayColor = self.overlayColor or {}; self.overlayColor[3] = { r, g, b, a } end
 
 local Pathfinder = class("Pathfinder")
 local pathfinder = setmetatable({ next = 0, res = {} }, Pathfinder)
@@ -1136,7 +1140,9 @@ function Sim:FindFirstEntityWithTag(tag)
   if s then for e in pairs(s) do if not e.gone then return Ents[e.guid] end end end
 end
 function Sim:SetActiveAreaCenterpoint(x, y, z) E.center = { x, y, z } end
-function Sim:GetSetting(section, key) return nil end
+-- settings.ini: one stored line per key
+function Sim:GetSetting(section, key) return host.load("setting:" .. section .. ":" .. key) end
+function Sim:SetSetting(section, key, value) host.save("setting:" .. section .. ":" .. key, tostring(value)) end
 function Sim:SetAmbientColour(r, g, b) ambient[1], ambient[2], ambient[3] = r, g, b end
 function Sim:GetLightAtPoint(x, y, z) return lightAt(x, z) end
 function Sim:GetScreenSize() return E.screen.w, E.screen.h end
@@ -1172,8 +1178,12 @@ function Sim:GetUsersName() return "Player" end
 function Sim:GetSteamIDNumber() return 0 end
 function Sim:GetModDirectoryNames() return {} end
 function Sim:GetFileModificationTime() return 0 end
-function Sim:IsDLCEnabled() return false end
-function Sim:IsDLCInstalled() return false end
+function Sim:IsDLCEnabled(i) return E.dlc.on[i] or false end
+function Sim:IsDLCInstalled(i) return E.dlc.installed[i] or false end
+function Sim:SetDLCEnabled(i, v)   -- takes effect on files at the next restart
+  E.dlc.on[i] = E.dlc.installed[i] and v and true or false
+  host.save("engine_dlc", E.dlc.list(E.dlc.on))
+end
 function Sim:GetUserHasLicenseForApp() return false end
 function Sim:IsNetbookMode() return false end
 function Sim:IsDebugPaused() return false end
@@ -1208,7 +1218,7 @@ function Sim:RegisterPrefab() end
 function Sim:SetSoundVolume(bus, v) sounds[#sounds + 1] = { "bus", bus, 0, "", v, 0 } end
 function Sim:LoadFont(file, alias) E.fontNames[alias] = file end
 function Sim:LoadPrefabs() end
-quiet(Sim, "GetAgreementsSetting ProfilerPop ProfilerPush SetSetting SendJSMessage UnloadPrefabs UnLoadPrefabs SetReverbPreset SendProfileStats SetDebugRenderEnabled SetNetbookMode SetLowPassFilter SetHighPassFilter QueryServer ToggleFrameProfiler UpdateDebugTexture UnregisterAllPrefabs UnloadAllPrefabs ToggleDebugPause ToggleDebugCamera SetUseUnicode SetMemoryTracking SetDebugPhysicsRenderEnabled SetDLCEnabled SendUITrigger PrintTextureInfo PreloadFile OnAssetPathResolve LogBulkMetric UnloadFont SetupFontFallbacks SetUIRoot SetRenderPassDefaultEffect SetMemInfoTrackingInterval SetListener SetFilmScratchTexture SetErosionTexture SetDebugCameraTarget SetDebugCameraRotation SetAgreementsSetting SendHardwareStats SendGameStat RequestPlayerID RenderOneFrame RemapSoundEvent PurgeLuaFileCache Profile TogglePause ToggleDebugTexture StopMovie StopLuaMemTracking StartLuaMemTracking Step PlayMovie AdjustFontAdvance ForceAbort EnableUserDataCollection ClearDSP UpdateWorkshopMods UpdateDeviceCaps Hook FileBugReport DumpMemoryStats DebugPause DeleteSetting LoadKlumpFile SetDSP")
+quiet(Sim, "GetAgreementsSetting ProfilerPop ProfilerPush SendJSMessage UnloadPrefabs UnLoadPrefabs SetReverbPreset SendProfileStats SetDebugRenderEnabled SetNetbookMode SetLowPassFilter SetHighPassFilter QueryServer ToggleFrameProfiler UpdateDebugTexture UnregisterAllPrefabs UnloadAllPrefabs ToggleDebugPause ToggleDebugCamera SetUseUnicode SetMemoryTracking SetDebugPhysicsRenderEnabled SendUITrigger PrintTextureInfo PreloadFile OnAssetPathResolve LogBulkMetric UnloadFont SetupFontFallbacks SetUIRoot SetRenderPassDefaultEffect SetMemInfoTrackingInterval SetListener SetFilmScratchTexture SetErosionTexture SetDebugCameraTarget SetDebugCameraRotation SetAgreementsSetting SendHardwareStats SendGameStat RequestPlayerID RenderOneFrame RemapSoundEvent PurgeLuaFileCache Profile TogglePause ToggleDebugTexture StopMovie StopLuaMemTracking StartLuaMemTracking Step PlayMovie AdjustFontAdvance ForceAbort EnableUserDataCollection ClearDSP UpdateWorkshopMods UpdateDeviceCaps Hook FileBugReport DumpMemoryStats DebugPause DeleteSetting LoadKlumpFile SetDSP")
 E.sim = sim
 
 ------------------------------------------------------------------ per-tick work
