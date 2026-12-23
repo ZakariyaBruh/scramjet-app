@@ -7,9 +7,15 @@ const Assets = (() => {
   let texBytes = 0, frameNo = 0;
   const TEX_BUDGET = 260 * 1024 * 1024;
   const fileCache = new Map();
+  let shared = {};              // files the build stored once, under another name
 
-  // where a file really is: a DLC's copy stands in for the base game's
+  // where a file really is: a DLC's copy stands in for the base game's, and
+  // identical copies are stored once
   function where(url) {
+    const at = inDlc(url);
+    return shared[at] || at;
+  }
+  function inDlc(url) {
     const moved = index && index.overlay;
     if (!moved || !url.startsWith('data/')) return url;
     const rel = url.slice(5);
@@ -301,7 +307,7 @@ const Assets = (() => {
   }
 
   return {
-    init(context, idx) { gl = context; index = idx; },
+    init(context, idx, copies) { gl = context; index = idx; shared = copies || {}; },
     // a switched-on DLC brings its own index, and its copy of a file wins
     use(idx) {
       if (idx === index) return;

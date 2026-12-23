@@ -12,9 +12,71 @@ import fsb5
 src, out = sys.argv[1:3]
 extra = sys.argv[3:]
 os.makedirs(out, exist_ok=True)
+PARAMETERS = set()   # parameter names seen in the text listings
+
+
+def events_from_binary(L, names, stop):
+    """Some projects ship without the text listing, so walk the event tree itself.
+    Returns [(position of the event's id, "group/event", text for category and parameter)].
+    A group is (name, 0, subgroups, events); an event is (type, name, id, volume, ...)."""
+    def word(o):
+        return struct.unpack_from('<I', L, o)[0]
+
+    def is_event(o):
+        if o + 0x50 > len(L) or word(o) not in (8, 16) or not 0 < word(o + 4) < len(names):
+            return False
+        volume, = struct.unpack_from('<f', L, o + 24)
+        near, far = struct.unpack_from('<ff', L, o + 56)
+        # an id is random bytes: a run of zeros there means this is some other record
+        return 0 <= volume <= 4 and 0 <= near < far <= 100000 and L[o + 8:o + 24].count(0) < 6
+
+    def is_group(o, depth=0):
+        if o + 16 > len(L) or depth > 8:
+            return False
+        name, props, subs, n = struct.unpack_from('<IIII', L, o)
+        if not (0 < name < len(names) and names[name] and props == 0 and subs < 200 and n < 600):
+            return False
+        return is_group(o + 16, depth + 1) if subs else (n > 0 and is_event(o + 16))
+
+    marks = [(o, is_group(o)) for o in range(min(stop, len(L) - 16))]
+    marks = [(o, g) for o, g in marks if g or is_event(o)]
+    found, stack = [], []
+    for k, (o, group) in enumerate(marks):
+        while stack and stack[-1][1] == 0 and stack[-1][2] == 0:
+            stack.pop()
+        if group:
+            name, _, subs, n = struct.unpack_from('<IIII', L, o)
+            if stack:
+                stack[-1][1] -= 1
+            stack.append([names[name], subs, n])
+            continue
+        if not stack or stack[-1][2] <= 0:
+            continue
+        stack[-1][2] -= 1
+        path = '/'.join([s[0] for s in stack] + [names[word(o + 4)]])
+        end = marks[k + 1][0] if k + 1 < len(marks) else stop
+        extra = ''
+        for j in range(end - 6, o + 40, -1):   # the category string closes the record
+            size = word(j)
+            if 1 < size <= 64 and j + 4 + size == end and L[end - 1] == 0 and L[j + 4:end - 1].isascii():
+                extra += 'Category : master/%s\n' % L[j + 4:end - 1].decode()
+                break
+        for j in range(o + 170, end - 16):
+            index = word(j)
+            if 0 < index < len(names) and names[index] in PARAMETERS:
+                speed, lo, hi = struct.unpack_from('<fff', L, j + 4)
+                # a real record holds ordinary numbers, not small integers read as floats
+                if all(x == 0 or 1e-4 <= abs(x) <= 1e5 for x in (speed, lo, hi)) and hi - lo >= 1e-3:
+                    extra += 'Parameter name : %s\n-\n Range : %g -> %g\n' % (names[index], lo, hi)
+                    break
+        found.append((o + 8, path, extra))
+    return found
+
+
 def read_project(folder, stem):
     fev = open(os.path.join(folder, stem + '.fev'), 'rb').read()
-    txt = open(os.path.join(folder, stem + '.txt'), encoding='latin1').read()
+    listing = os.path.join(folder, stem + '.txt')
+    txt = open(listing, encoding='latin1').read() if os.path.exists(listing) else None
 
 
     def chunk(tag):
@@ -93,8 +155,9 @@ def read_project(folder, stem):
                 o += 12
         defs.append(waves)
 
-    events = []
-    for block in txt.split('\nName            : ')[1:]:
+    events = [] if txt is not None else events_from_binary(L, names, start)
+    PARAMETERS.update(re.findall(r'Parameter name\s+: (\S+)', txt or ''))
+    for block in (txt or '').split('\nName            : ')[1:]:
         name = block.split('\n')[0].strip()
         m = re.search(r'GUID\s+: EVENTGUID_\S+ = \{([0-9a-f-]+)\}', block)
         if not m or 'Index           : /EVENTGROUP' not in block:
@@ -152,13 +215,17 @@ def add_project(folder, stem, prefix=''):
         table[prefix + name] = entry
 
 
+# every project the folders hold, once: scripts name its events "<project>/...",
+# apart from the main one's
 add_project(src, 'dontstarve')
-for folder in extra:
+done = {'dontstarve', 'wagstaff'}   # no script names a wagstaff/ event: a leftover project
+for folder in [src, *extra]:
     for f in sorted(os.listdir(folder)):
         stem = f[:-4]
-        if f.startswith('dontstarve_DLC') and f.endswith('.fev') and os.path.exists(os.path.join(folder, stem + '.txt')) \
-                and not os.path.exists(os.path.join(src, f)):
+        if f.endswith('.fev') and stem not in done:
+            done.add(stem)
             add_project(folder, stem, stem + '/')
+    print('projects', ' '.join(sorted(done - {'wagstaff'})))
 
 print('events', len(table), 'samples', len(used))
 

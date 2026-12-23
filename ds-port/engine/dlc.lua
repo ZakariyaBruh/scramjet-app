@@ -11,9 +11,13 @@ end
 local function folder(i) return string.format("DLC%04d/", i) end
 for i = 1, 3 do M.installed[i] = exists(folder(i) .. "scripts/DLC" .. string.format("%04d", i) .. ".lua") end
 
--- list: the enabled DLC numbers as a string such as "1", or nil for all installed
+-- list: the enabled DLC numbers as a string such as "1". nil, before anything has been
+-- chosen, means the first installed one: the expansions cannot all share one world.
 function M.set(list)
-  for i = 1, 3 do M.on[i] = M.installed[i] and (list == nil or list:find(tostring(i), 1, true) ~= nil) or false end
+  if list == nil then
+    for i = 3, 1, -1 do if M.installed[i] then list = tostring(i) end end
+  end
+  for i = 1, 3 do M.on[i] = M.installed[i] and list ~= nil and list:find(tostring(i), 1, true) ~= nil or false end
 end
 function M.list(flags)
   local s = ""
@@ -21,9 +25,17 @@ function M.list(flags)
   return s
 end
 
+-- One expansion's files at a time, the newest of those switched on: the new game
+-- screen switches them all on for a moment, and each has its own index.
+function M.active()
+  for i = 3, 1, -1 do if M.on[i] then return tostring(i) end end
+  return ""
+end
+
 -- the order is fixed when this Lua state starts: scripts already loaded do not change
 function M.hook()
-  local booted = { M.on[1], M.on[2], M.on[3] }
+  local booted = {}
+  if M.active() ~= "" then booted[tonumber(M.active())] = true end
   M.booted = booted
   local function resolve(f)
     if type(f) ~= "string" or f:sub(1, 1) == "/" then return f end
@@ -77,10 +89,13 @@ function M.patch_worldgen()
         local room = get(self, roomName)
         if type(roomName) == "table" then
           local list = {}
-          for k, v in pairs(room) do list[k] = expand(v) end
-          return list
+          local first
+          for k, v in pairs(room) do list[k] = expand(v); first = first or list[k] end
+          -- a ground type the table has no entry for gets one of the others
+          return setmetatable(list, { __index = function() return first end })
         end
-        return expand(room)
+        -- an island without background scenery still has the sites we made for it
+        return expand(room) or { contents = {} }
       end
     end
     return r

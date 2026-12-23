@@ -1,6 +1,6 @@
 """Assemble the playable folder from our code plus the user's own copy of the game.
 Usage: build_web.py <game data dir> <mods dir> <port dir with web/ engine/ tools/> <out dir>"""
-import gzip, io
+import gzip, hashlib, io
 import os, sys, json, shutil, zipfile, subprocess
 
 data, mods, port, out = sys.argv[1:5]
@@ -9,7 +9,7 @@ os.makedirs(out, exist_ok=True)
 index = os.path.join(out, '.index')
 os.makedirs(index, exist_ok=True)
 # the DLC this port handles; Reign of Giants is DLC0001
-dlcs = [d for d in ('DLC0001',) if os.path.isdir(os.path.join(data, d, 'scripts'))]
+dlcs = [d for d in ('DLC0001', 'DLC0002') if os.path.isdir(os.path.join(data, d, 'scripts'))]
 indexes = [('', [])] + [('dlc' + d[-1], [d]) for d in dlcs]
 for sub_, extra in indexes:
     subprocess.run([sys.executable, '-I', os.path.join(port, 'tools', 'build_index.py'), data, os.path.join(index, sub_),
@@ -80,6 +80,35 @@ for sub_, _ in indexes[1:]:
     shutil.copy(os.path.join(index, sub_, 'banks.json'), os.path.join(out, 'data', 'index%s.json' % sub_[3:]))
 shutil.copy(os.path.join(index, 'banks.json'), os.path.join(out, 'data', 'index.json'))
 
+# The expansions repeat much of each other's art. Keep one copy of each distinct
+# file and list where the others went; the page follows the list.
+def share_art(root):
+    first, alias, saved = {}, {}, 0
+    tops = [''] + list(dlcs)
+    for top in tops:
+        base = os.path.join(root, top)
+        for folder, dirs, files in os.walk(base):
+            dirs.sort()
+            if not top:
+                dirs[:] = [d for d in dirs if d not in dlcs and d != 'sound']
+            for f in sorted(files):
+                if f.endswith('.json'):
+                    continue
+                p = os.path.join(folder, f)
+                with open(p, 'rb') as h:
+                    key = hashlib.sha1(h.read()).digest()
+                if key not in first:
+                    first[key] = p
+                    continue
+                alias[os.path.relpath(p, out).replace(os.sep, '/')] = os.path.relpath(first[key], out).replace(os.sep, '/')
+                saved += os.path.getsize(p)
+                os.remove(p)
+    json.dump(alias, open(os.path.join(root, 'alias.json'), 'w'), separators=(',', ':'))
+    print('shared art: %d copies removed, %d MB' % (len(alias), saved // 1000000))
+
+
+share_art(os.path.join(out, 'data'))
+
 # everything Lua reads, as one download
 files = []
 for top in ['scripts'] + [os.path.join(d, 'scripts') for d in dlcs]:
@@ -107,6 +136,7 @@ print('scripts', len(files), off)
 
 # sound needs the fsb5 package and a vgmstream checkout; without them the game runs silent
 r = subprocess.run([os.environ.get('AUDIO_PYTHON', sys.executable), os.path.join(port, 'tools', 'build_audio.py'), os.path.join(data, 'sound'), os.path.join(out, 'data', 'sound'),
-                    *[os.path.join(data, d, 'sound') for d in dlcs]])
+                    # Shipwrecked repeats the base and Reign of Giants sound files byte for byte
+                    *[os.path.join(data, d, 'sound') for d in dlcs if d == 'DLC0001']])
 if r.returncode:
     print('sound was not built (pip install fsb5, and set VGMSTREAM_DIR)')

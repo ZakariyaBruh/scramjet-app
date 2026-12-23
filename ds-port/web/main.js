@@ -335,11 +335,11 @@
     say('Loading…');
     Renderer.init(canvas);
     const getIndex = name => fetch(name).then(r => r.ok ? r.json() : null).catch(() => null);
-    const [vm, index, rog] = await Promise.all([LuaVM({ hostCall }), getIndex('data/index.json'), getIndex('data/index1.json'), openSaves(), Sound.init()])
-      .then(v => [v[0], v[1], v[2]]);
-    indexes = { '': index, 1: rog };
+    const [vm, index, rog, sw, copies] = await Promise.all([LuaVM({ hostCall }), getIndex('data/index.json'), getIndex('data/index1.json'), getIndex('data/index2.json'), getIndex('data/alias.json'), openSaves(), Sound.init()])
+      .then(v => v.slice(0, 5));
+    indexes = { '': index, 1: rog, 2: sw };
     M = vm;
-    Assets.init(canvas.getContext('webgl'), index);
+    Assets.init(canvas.getContext('webgl'), index, copies);
     MapView.init(canvas.getContext('webgl'));
     await loadScripts();
     resizeGame();

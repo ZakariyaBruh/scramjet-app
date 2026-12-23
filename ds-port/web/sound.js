@@ -22,12 +22,15 @@
   }
 
   // Safari before 18.4 cannot play Ogg Vorbis, so a small decoder is loaded when needed
-  let nativeOgg = true, decoder = null;
+  let nativeOgg = true, nativeWorked = false, decoder = null;
   function decode(ogg) {
     if (!nativeOgg) return decodeHere(ogg);
     const copy = ogg.slice().buffer;                     // decodeAudioData takes the buffer away
+    // one odd sample failing is not the same as the browser lacking Ogg: give up on the
+    // browser's decoder only if it has never worked and ours manages a real sound
     return new Promise((ok, no) => ctx.decodeAudioData(copy, ok, no))
-      .catch(() => decodeHere(ogg).then(b => { nativeOgg = false; return b; }));
+      .then(b => { nativeWorked = true; return b; },
+        () => decodeHere(ogg).then(b => { if (!nativeWorked && b.length > 4096) nativeOgg = false; return b; }));
   }
   function wasmDecoder() {
     if (!decoder) decoder = new Promise((ok, no) => {

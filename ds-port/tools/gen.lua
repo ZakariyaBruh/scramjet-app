@@ -7,6 +7,8 @@ PLATFORM,BRANCH,CONFIGURATION,APP_REGION="WIN32_STEAM","release","PRODUCTION","S
 WORLDSIM=assert(loadfile(T.."/../engine/worldsim.lua"))()
 WorldSim=setmetatable({},{__index=function(t,k) local f=WORLDSIM[k]; assert(f,"WorldSim missing: "..tostring(k)); t[k]=f; return f end})
 function getrealtime() return SEED end
+WORLDSIM.islands = GEN_PARAMETERS:find('"level_type":"shipwrecked"', 1, true) ~= nil
+perlin = WORLDSIM.perlin
 local LF=loadfile
 kleiloadlua=function(f) local h=io.open(f,"r"); if not h then return nil end h:close(); local c,e=LF(f); if not c then return e end return c end
 GEN_MODDATA='{"index":{}}'

@@ -4,7 +4,7 @@ return function(host, enginedir, indexdir)
   local LF, assert = loadfile, assert
   local DLC = assert(LF(enginedir .. "/dlc.lua"))()
   DLC.set(host.load("engine_dlc"))
-  local active = DLC.list(DLC.on)
+  local active = DLC.active()
   if active ~= "" then indexdir = indexdir .. "/dlc" .. active end
   if host.dlc then host.dlc(active) end
   local INDEX = {

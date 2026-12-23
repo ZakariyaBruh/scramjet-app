@@ -15,6 +15,8 @@ do
   DLC.hook()
   DLC.patch_worldgen()
 end
+W.islands = genparam:find('"level_type":"shipwrecked"', 1, true) ~= nil
+perlin = W.perlin
 local LF = loadfile
 GEN_MODDATA = '{"index":{}}'
 GEN_PARAMETERS = genparam

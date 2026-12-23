@@ -300,11 +300,35 @@ function Map:GetTileCenterPoint(x, y, z)
   if z then tx, ty = self:GetTileCoordsAtPoint(x, y, z) end
   return (tx - self.w / 2) * 4, 0, (ty - self.h / 2) * 4
 end
-local function walkable(tx, ty)
+local function iswater(t) return t == 52 or (t >= 55 and t <= 63) end
+-- wet: nil for anywhere with ground or sea; true or false to stay on that side of the shore
+local function walkable(tx, ty, wet)
   local t = map:GetTile(tx, ty)
-  return t > 1 and t < 128
+  if t <= 1 or t >= 128 then return false end
+  return wet == nil or iswater(t) == wet
 end
-function Map:IsWater() return false end
+-- Shipwrecked walls off the shore in both directions for whatever collides with the ground
+local function side(x, z)
+  if map.ctype ~= 1 then return nil end
+  return iswater(map:GetTile(map:GetTileCoordsAtPoint(x, 0, z)))
+end
+function Map:IsWater(t) return iswater(t or 1) end
+function Map:IsLand(t) return t ~= nil and t > 1 and t < 128 and not iswater(t) end
+function Map:IsShore(t) return t == 58 or t == 60 or t == 61 or t == 63 end
+function Map:IsBuildableWater(t) return t ~= nil and iswater(t) and t ~= 58 and t ~= 60 and t ~= 61 and t ~= 63 and t ~= 52 end
+function Map:Finalize(mode, ctype) self.ctype = ctype end
+function Map:GetTileXYAtPoint(x, y, z) return self:GetTileCoordsAtPoint(x, y, z) end
+-- distance in tiles to the nearest tile of a kind, looking at most `range` tiles away
+function Map:GetClosestTileDist(tx, ty, kind, range)
+  local best = range * range + 1
+  for dy = -range, range do
+    for dx = -range, range do
+      local d = dx * dx + dy * dy
+      if d < best and self:GetTile(tx + dx, ty + dy) == kind then best = d end
+    end
+  end
+  return math.min(math.sqrt(best), range)
+end
 function Map:AddRenderLayer(h) self.layers = self.layers or {}; self.layers[#self.layers + 1] = h end
 function Map:GetNumVisitedTiles() return self.nvisited or 0 end
 -- explored area for the map screen
@@ -345,7 +369,7 @@ end
 function Map:IsVisible() return true end
 function Map:GetIslandAtPoint() return 1 end
 function Map:ToggleVisibility() end
-quiet(Map, "RebuildLayer Finalize SetPhysicsWallDistance SetNavSize SetNavFromString EnableFogOfWar ClearRevealedAreas ShowArea SetAddColour SetMultColour SetUndergroundFadeHeight SetTransitionSkirt")
+quiet(Map, "RebuildLayer SetPhysicsWallDistance SetNavSize SetNavFromString EnableFogOfWar ClearRevealedAreas ShowArea SetAddColour SetMultColour SetUndergroundFadeHeight SetTransitionSkirt")
 function Map:SetOverlayTexture(path) self.overlayTex = path end
 function Map:SetOverlayLerp(v) self.overlay = v end   -- snow (or spring mud) on the ground
 -- Reign of Giants tints each of the overlay's three layers
@@ -361,15 +385,19 @@ function Pathfinder:RemoveWall(x, y, z) map.walls[wallkey(x, z)] = nil end
 function Pathfinder:IsClear(x1, y1, z1, x2, y2, z2)
   local dx, dz = x2 - x1, z2 - z1
   local n = max(1, floor(sqrt(dx * dx + dz * dz)))
+  local wet = side(x1, z1)
   for i = 0, n do
     local x, z = x1 + dx * i / n, z1 + dz * i / n
-    if not walkable(map:GetTileCoordsAtPoint(x, 0, z)) or map.walls[floor(x) * 65536 + floor(z)] then return false end
+    local tx, ty = map:GetTileCoordsAtPoint(x, 0, z)
+    if not walkable(tx, ty, wet) or map.walls[floor(x) * 65536 + floor(z)] then return false end
   end
   return true
 end
 function Pathfinder:GetPathTileIndexFromPoint(x, y, z) return map:GetTileCoordsAtPoint(x, y, z) end
 -- A* over tiles with a binary heap, bounded so one search cannot stall a frame
 local function astar(sx, sy, gx, gy)
+  local wet = nil
+  if map.ctype == 1 then wet = iswater(map:GetTile(sx, sy)) end
   local W = map.w
   local open, came, cost = {}, {}, {}
   local n = 0
@@ -414,7 +442,7 @@ local function astar(sx, sy, gx, gy)
     local x, y = cur % W, floor(cur / W)
     for dx = -1, 1 do
       for dy = -1, 1 do
-        if (dx ~= 0 or dy ~= 0) and walkable(x + dx, y + dy) and (dx == 0 or dy == 0 or (walkable(x + dx, y) and walkable(x, y + dy))) then
+        if (dx ~= 0 or dy ~= 0) and walkable(x + dx, y + dy, wet) and (dx == 0 or dy == 0 or (walkable(x + dx, y, wet) and walkable(x, y + dy, wet))) then
           local k = (y + dy) * W + x + dx
           local c = cost[cur] + ((dx ~= 0 and dy ~= 0) and 1.414 or 1)
           if not cost[k] or c < cost[k] then
@@ -888,9 +916,25 @@ Entity.AddPathfinder = adder("Pathfinder", "pf", function() return pathfinder en
 Entity.AddMiniMap = adder("MiniMap", "minimap", function() E.minimap = setmetatable({}, MiniMap); return E.minimap end)
 Entity.AddGroundCreep = adder("GroundCreep", "creep", plain(GroundCreep))
 Entity.AddRoadManager = adder("RoadManager", "roadm", plain(RoadManager))
-for _, n in ipairs({ "ShadowManager", "SplatManager", "EnvelopeManager", "PostProcessor", "FontManager", "MapLayerManager", "InteriorManager", "WaveComponent", "DebugRender", "GraphicsOptions", "BroadcastingOptions" }) do
+for _, n in ipairs({ "ShadowManager", "SplatManager", "EnvelopeManager", "PostProcessor", "FontManager", "MapLayerManager", "InteriorManager", "WaveComponent", "FloodingBlockerEntity", "DebugRender", "GraphicsOptions", "BroadcastingOptions" }) do
   Entity["Add" .. n] = adder(n, "g_" .. n, plain(Generic))
 end
+
+-- Shipwrecked tides and monsoon puddles are not simulated: the ground stays dry
+local Flooding = class("Flooding")
+function Flooding:AddRenderLayer() end
+function Flooding:GetTargetDepth() return self.depth or 0 end
+function Flooding:SetTargetDepth(d) self.depth = d end
+function Flooding:GetTideHeight() return 0 end
+function Flooding:GetModeData() return self.next or 1, self.current or 1 end
+function Flooding:SetModeData(n, c) self.next, self.current = n, c end
+function Flooding:GetSpawnerFrequency() return self.frequency or 0 end
+function Flooding:SetSpawnerFrequency(f) self.frequency = f end
+function Flooding:GetAsString() return "" end
+function Flooding:GetIsFloodSeason() return false end
+function Flooding:OnFlood() return false end
+quiet(Flooding, "SetFromString SetFloodSettings SetMaxTideModifier SetIsPositionBlocked SetPositionPuddleSource ChangeToFloodMode ChangeToTideMode BroadcastFloodChange")
+Entity.AddFlooding = adder("Flooding", "flood", plain(Flooding))
 
 function Entity:GetGUID() return self.guid end
 function Entity:IsValid() return not self.gone end
@@ -1310,10 +1354,13 @@ local function physics(dt)
         p.vx, p.vz = p.vx * f, p.vz * f
       end
       -- walls: stop at the edge of the land
-      if p.mass > 0 and map.w > 0 and not e.parent and walkable(map:GetTileCoordsAtPoint(t.x, 0, t.z)) then
-        if not walkable(map:GetTileCoordsAtPoint(nx, 0, nz)) then
-          if walkable(map:GetTileCoordsAtPoint(nx, 0, t.z)) then nz = t.z
-          elseif walkable(map:GetTileCoordsAtPoint(t.x, 0, nz)) then nx = t.x
+      local wet = nil
+      if floor(p.mask / 64) % 2 == 1 then wet = side(t.x, t.z) end
+      local function open(x, z) local tx, ty = map:GetTileCoordsAtPoint(x, 0, z); return walkable(tx, ty, wet) end
+      if p.mass > 0 and map.w > 0 and not e.parent and open(t.x, t.z) then
+        if not open(nx, nz) then
+          if open(nx, t.z) then nz = t.z
+          elseif open(t.x, nz) then nx = t.x
           else nx, nz = t.x, t.z end
         end
       end

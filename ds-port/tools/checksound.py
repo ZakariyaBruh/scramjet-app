@@ -1,9 +1,14 @@
 """Check every built sound against vgmstream decoding the game's own bank.
-Usage: checksound.py <game data/sound> <built data/sound> <vgmstream-cli>      (needs node)"""
+Usage: checksound.py <game data/sound> <built data/sound> <vgmstream-cli> [DLC sound dir ...]   (needs node)"""
 import os, sys, json, subprocess, tempfile, wave, io, struct
 from concurrent.futures import ThreadPoolExecutor
 
 src, built, cli = sys.argv[1:4]
+folders = [src, *sys.argv[4:]]
+
+
+def original(bank):
+    return next(p for p in (os.path.join(d, bank + '.fsb') for d in folders) if os.path.exists(p))
 here = os.path.dirname(os.path.abspath(__file__))
 table = json.load(open(os.path.join(built, 'events.json')))
 samples = sorted({(w[0], w[1]) for ws in table['defs'].values() for w in ws})
@@ -27,7 +32,7 @@ def pcm(args):
 
 def check(s):
     bank, i = table['banks'][s[0]], s[1]
-    want = pcm(['-s', str(i + 1), os.path.join(src, bank + '.fsb')])
+    want = pcm(['-s', str(i + 1), original(bank)])
     got = pcm([os.path.join(work, '%s.%d.ogg' % (bank, i))])
     name = '%s/%d' % (bank, i)
     if want is None or got is None:

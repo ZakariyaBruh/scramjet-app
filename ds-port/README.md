@@ -31,14 +31,29 @@ with `DSPORT_WORK` set to a scratch folder that has `shots/` and `build/` in it.
 
 ## Scope
 
-Base game, survival mode, surface world. No caves, Adventure mode or DLC.
-World seeds do not match the PC version.
+Base game (surface, caves, Adventure mode), Reign of Giants and Shipwrecked.
+Hamlet is not supported. World seeds do not match the PC version.
 
-Sound keeps the game's original Vorbis data (no re-encoding). `tools/checksound.py`
+The original engine is closed, so some things are approximations: world layout
+(Shipwrecked's islands especially), the shape of light falloff and the mix of
+ground types in noisy areas. Shipwrecked tides and monsoon flooding are not
+simulated. FMOD's random pitch and volume variation is not reproduced.
+
+The DLC folders are used if they are in your install. One expansion's files are
+active at a time, chosen on the new game screen.
+
+## Size and requirements
+
+Art and scripts are stored gzipped, identical art is stored once, and sound keeps
+the game's original Vorbis data, so nothing is re-encoded. With both expansions
+the build is about 600 MB, of which 360 MB is sound. The page needs
+`DecompressionStream` (Safari and iPadOS 16.4 or newer).
+
+`tools/checkpack.py` checks the art against the originals, `tools/checksound.py`
 compares every built sound with vgmstream decoding the game's bank, and
-`tools/soundweb.cjs` decodes them all in a browser. FMOD's random pitch and volume
-variation is not reproduced.
+`tools/soundweb.cjs` decodes them all in a browser.
 
-Particle effects are not drawn. Tested only in desktop Chromium with touch
-emulation, not on an iPad. Memory peaks near 620 MB (WebAssembly plus textures)
-over long play, which may be too much for a 3 GB iPad.
+Tested only in desktop Chromium with touch emulation, not on an iPad. A running
+world uses about 450 to 550 MB (WebAssembly plus textures) before sound, and
+the base game has reached 620 MB over long play, which
+may be too much for a 3 GB iPad.

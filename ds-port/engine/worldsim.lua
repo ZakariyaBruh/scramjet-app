@@ -6,7 +6,7 @@ local W = {}
 local S
 local ROOM_R, CHILD_R, CHILD_D = 12, 10, 14
 -- what each noise placeholder breaks up into (ground ids from constants.lua)
-local NOISE = { [123] = { 4, 31, 31 }, [124] = { 16, 13 }, [125] = { 8, 3, 4, 5, 6, 7 }, [126] = { 16, 17, 13 }, [127] = { 16, 14 } }
+local NOISE = { [121] = { 46, 46, 46, 6 }, [122] = { 43, 51, 53 }, [123] = { 4, 31, 31 }, [124] = { 16, 13 }, [125] = { 8, 3, 4, 5, 6, 7 }, [126] = { 16, 17, 13 }, [127] = { 16, 14 } }
 
 function W:ResetAll()
   S = { nodes = {}, order = {}, links = {}, w = 350, h = 350, tiles = {}, owner = {}, reserved = {},
@@ -150,10 +150,58 @@ local function layout(rooms)
   end
 end
 
+-- Shipwrecked: every task is an island. Lay each one out on its own, then scatter the
+-- islands over the sea with water between them, enlarging the map if they do not fit.
+local function islands(rooms)
+  local groups, order = {}, {}
+  for _, n in ipairs(rooms) do
+    if n.value ~= S.impass and n.kind ~= "blank" then
+      local g = groups[n.parent]
+      if not g then g = { rooms = {} }; groups[n.parent] = g; order[#order + 1] = g end
+      g.rooms[#g.rooms + 1] = n
+    else
+      n.x, n.y = 2, 2
+    end
+  end
+  for _, g in ipairs(order) do   -- rooms spiral out from the island's centre
+    for i, n in ipairs(g.rooms) do
+      local r, a = 13 * sqrt(i - 1), i * 2.39996 + random() * 0.4
+      n.x, n.y = cos(a) * r, sin(a) * r
+    end
+    g.r = 13 * sqrt(#g.rooms - 1) + ROOM_R + 4
+  end
+  table.sort(order, function(a, b) return a.r > b.r end)
+  local edge, gap = 44, 14
+  while true do
+    local placed, ok = {}, true
+    for _, g in ipairs(order) do
+      local found = false
+      for try = 1, 300 do
+        local x = edge + g.r + random() * max(0, S.w - 2 * (edge + g.r))
+        local y = edge + g.r + random() * max(0, S.h - 2 * (edge + g.r))
+        found = x + g.r <= S.w - edge and y + g.r <= S.h - edge
+        for _, o in ipairs(placed) do
+          if (o.x - x) ^ 2 + (o.y - y) ^ 2 < (o.r + g.r + gap) ^ 2 then found = false; break end
+        end
+        if found then g.x, g.y = x, y; break end
+      end
+      if not found then ok = false; break end
+      placed[#placed + 1] = g
+    end
+    if ok then break end
+    S.w, S.h = S.w + 25, S.h + 25
+    if S.w > 600 then gap = max(4, gap - 4) end
+  end
+  for _, g in ipairs(order) do
+    for _, n in ipairs(g.rooms) do n.x, n.y = n.x + g.x, n.y + g.y end
+  end
+  S.tight = 1
+end
+
 function W:GenerateVoronoiMap(seed)
   local rooms = leaves()
   if #rooms == 0 then return false end
-  layout(rooms)
+  if W.islands then islands(rooms) else layout(rooms) end
   for _, n in ipairs(rooms) do
     n.bg = {}
     if n.value ~= S.impass and n.kind ~= "blank" and S.tight >= 1 then
@@ -251,7 +299,9 @@ function W:ConvertToTileMap()
   end
   for _, l in ipairs(S.links) do
     local a, b = S.nodes[l[1]], S.nodes[l[2]]
-    if a and b and a.value ~= S.impass and b.value ~= S.impass then corridor(a, b, S.tight < 1 and 1 or 3, nx) end
+    if a and b and a.value ~= S.impass and b.value ~= S.impass and not (W.islands and a.parent ~= b.parent) then
+      corridor(a, b, S.tight < 1 and 1 or 3, nx)
+    end
   end
   -- "noise" tiles are placeholders the engine turns into a patchwork of real ground
   local patch, detail = makeNoise(), makeNoise()
@@ -259,7 +309,7 @@ function W:ConvertToTileMap()
     for x = 0, S.w - 1 do
       local i = idx(x, y)
       local t = S.tiles[i]
-      if t >= 123 and t < 128 then
+      if t >= 121 and t < 128 then
         local v = patch(x * 1.3, y * 1.3) + detail(x * 3, y * 3) * 0.35
         local set = NOISE[t]
         local k = floor((v + 0.75) / 1.5 * #set) + 1
@@ -272,7 +322,7 @@ end
 
 -- join separate land masses to the biggest one
 function W:ForceConnectivity()
-  for pass = 1, 40 do
+  for pass = 1, W.islands and 0 or 40 do
     local comp, comps = {}, {}
     for i = 1, S.w * S.h do
       if not comp[i] and passable(S.tiles[i]) then
@@ -344,8 +394,11 @@ end
 
 function W:GetPointsForSite(id)
   local cells = {}
+  -- a land room does not scatter its scenery over tiles the sea has since taken
+  local node = S.nodes[id]
+  local dry = W.islands and node and W:IsLand(node.value)
   for _, i in ipairs(cellsOf(id)) do
-    if not S.reserved[i] and passable(S.tiles[i]) then cells[#cells + 1] = i end
+    if not S.reserved[i] and passable(S.tiles[i]) and not (dry and not W:IsLand(S.tiles[i])) then cells[#cells + 1] = i end
   end
   for i = #cells, 2, -1 do
     local j = random(i)
@@ -390,7 +443,8 @@ function W:ReserveTile(x, y)
 end
 
 -- find a free square for a set piece; returns its bottom-left tile
-function W:ReserveSpace(id, half, start_mask, fill_mask, position, tiles)
+function W:ReserveSpace(id, half, start_mask, fill_mask, position, tiles, extra)
+  if type(tiles) == "number" then tiles = extra end   -- Shipwrecked adds a border argument
   local side = floor(half * 2 + 0.5)
   if side < 1 then side = 1 end
   local n = S.nodes[id]
@@ -690,6 +744,77 @@ function W:GetEncodedMap()
   end
   out[#out + 1] = table.concat(chunk)
   return table.concat(out), "", ""
+end
+
+-- ---- the sea
+local function iswater(t) return t == 52 or (t ~= nil and t >= 55 and t <= 63) end
+function W:IsWater(t) return iswater(t) end
+function W:IsLand(t) return t ~= nil and t > 1 and t < 121 and not iswater(t) end
+function W:IsShore(t) return t == 58 or t == 60 or t == 61 or t == 63 end
+function W:GetTile(x, y)
+  x, y = floor(x + 0.5), floor(y + 0.5)
+  if not inside(x, y) then return 1 end
+  return S.tiles[idx(x, y)]
+end
+function W:IsTileReserved(x, y)
+  x, y = floor(x + 0.5), floor(y + 0.5)
+  return inside(x, y) and S.reserved[idx(x, y)] or false
+end
+function W:AddIslandRegionMapping() end
+
+-- Perlin noise, 0..1
+local perm = {}
+local function hash(i, j, k)
+  local n = (i * 374761393 + j * 668265263 + k * 1274126177) % 2147483647
+  local h = perm[n]
+  if not h then h = random(0, 15); perm[n] = h end
+  return h
+end
+function W.perlin(x, y, z)
+  z = z or 0
+  local i, j, k = floor(x), floor(y), floor(z)
+  local fx, fy, fz = x - i, y - j, z - k
+  local function grad(a, b, c)
+    local h, u, v, w = hash(i + a, j + b, k + c), fx - a, fy - b, fz - c
+    local p = h < 8 and u or v
+    local q = h < 4 and v or ((h == 12 or h == 14) and u or w)
+    return (h % 2 == 0 and p or -p) + (floor(h / 2) % 2 == 0 and q or -q)
+  end
+  local function fade(t) return t * t * t * (t * (t * 6 - 15) + 10) end
+  local function mix(a, b, t) return a + (b - a) * t end
+  local u, v, w = fade(fx), fade(fy), fade(fz)
+  local r = mix(mix(mix(grad(0, 0, 0), grad(1, 0, 0), u), mix(grad(0, 1, 0), grad(1, 1, 0), u), v),
+    mix(mix(grad(0, 0, 1), grad(1, 0, 1), u), mix(grad(0, 1, 1), grad(1, 1, 1), u), v), w)
+  return max(0, min(1, r * 0.5 + 0.5))
+end
+
+-- a grey map (each tile's level by its ground type) blurred with a Gaussian
+function W:GenerateBlendedMap(size, sigma, levels, default)
+  local value = {}
+  for _, l in ipairs(levels) do value[l[1]] = l[2] end
+  local half, kernel, total = floor(size / 2), {}, 0
+  for i = -half, half do
+    kernel[i] = math.exp(-i * i / (2 * sigma * sigma))
+    total = total + kernel[i]
+  end
+  local w, h = S.w, S.h
+  local a, b, out = {}, {}, {}
+  for i = 1, w * h do a[i] = value[S.tiles[i]] or default or 0 end
+  for y = 0, h - 1 do
+    for x = 0, w - 1 do
+      local s = 0
+      for o = -half, half do s = s + kernel[o] * a[y * w + min(w - 1, max(0, x + o)) + 1] end
+      b[y * w + x + 1] = s / total
+    end
+  end
+  for y = 0, h - 1 do
+    for x = 0, w - 1 do
+      local s = 0
+      for o = -half, half do s = s + kernel[o] * b[min(h - 1, max(0, y + o)) * w + x + 1] end
+      out[y * w + x] = s / total
+    end
+  end
+  return out, w, h
 end
 
 W._state = function() return S end
